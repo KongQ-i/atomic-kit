@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>故事进度 · Story Bars</title>
+<meta name="description" content="分段依次填满，每个新故事都带着轻轻一跳出现。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 22px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card { background: var(--surface); border: 1px solid var(--rail); border-radius: 18px; box-shadow: var(--shadow); padding: 14px; }
+
+  .story {
+    position: relative; height: 214px; overflow: hidden;
+    border-radius: 14px; background: var(--raised);
+  }
+  .bars {
+    position: absolute; top: 10px; left: 10px; right: 10px; z-index: 3;
+    display: flex; gap: 4px; height: 4px; overflow: hidden;
+  }
+  .bars span {
+    flex: 1; min-width: 0; height: 4px; border-radius: 2px; overflow: hidden;
+    background: rgba(255, 255, 255, .45);
+  }
+  .bars b { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; }
+  .bars span.is-done b { transform: scaleX(1); }
+
+  .story__body { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 24px 16px 16px; }
+  .story__card {
+    border-radius: 12px; background: var(--surface); border: 1px solid var(--rail);
+    padding: 12px 14px; box-shadow: var(--shadow);
+  }
+  .story__who { margin: 0 0 2px; font-size: var(--fs-body); font-weight: 600; }
+  .story__cap { margin: 0; font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6; }
+  .story__n { display: flex; align-items: baseline; gap: 4px; margin: 0 0 8px; font-size: var(--fs-cap); color: var(--ink-2); }
+  .story__n b { font-size: var(--fs-num); font-weight: 620; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .story__body.is-jump .story__card { animation: jump .34s var(--spring); }
+  @keyframes jump {
+    0% { transform: translateY(6px) scale(.98); opacity: .55; }
+    60% { transform: translateY(-2px) scale(1.005); opacity: 1; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .row button {
+    flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--rail);
+    background: var(--surface); color: var(--ink); font: 600 var(--fs-body)/1 var(--font);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: border-color .18s, background .18s;
+  }
+  .row button:hover { border-color: var(--ink-3); }
+  .row button:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .row button:active { background: var(--raised); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 0 0; font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font); color: var(--ink-2); text-align: center;
+  }
+  .status { margin: 8px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .story__body.is-jump .story__card { animation: none; }
+    .row button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>故事进度</h1>
+  <p class="lede">分段依次填满，每个新故事轻轻一跳就位。</p>
+
+  <section class="card">
+    <div class="story">
+      <div class="bars" id="bars" aria-hidden="true">
+        <span><b></b></span><span><b></b></span><span><b></b></span><span><b></b></span><span><b></b></span>
+      </div>
+      <div class="story__body" id="storyBody">
+        <div class="story__card">
+          <p class="story__n"><b id="storyNo">1</b><span>/ 5 段</span></p>
+          <p class="story__who" id="storyWho">第七码头</p>
+          <p class="story__cap" id="storyCap">潮水刚退，栈桥还湿着。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="play" type="button">暂停</button>
+      <button id="next" type="button">下一段</button>
+    </div>
+
+    <p class="hint"><kbd>空格</kbd> 播放 / 暂停 <kbd>→</kbd> 下一段 <kbd>←</kbd> 上一段</p>
+    <p class="status" id="status" role="status" aria-live="polite">第 1 段播放中。</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const STORIES = [
+    { who: '第七码头', cap: '潮水刚退，栈桥还湿着。' },
+    { who: '夜班公交', cap: '末班车上只剩三个乘客。' },
+    { who: '楼顶天台', cap: '风口很大，外套被吹起来。' },
+    { who: '旧书店', cap: '老板在给一箱书贴价签。' },
+    { who: '雨停之后', cap: '路面把路灯摊成一片。' }
+  ];
+  const DURATION = 2600;
+
+  const bars = [...document.querySelectorAll('#bars span')];
+  const body = document.getElementById('storyBody');
+  const no = document.getElementById('storyNo');
+  const who = document.getElementById('storyWho');
+  const cap = document.getElementById('storyCap');
+  const status = document.getElementById('status');
+  const playBtn = document.getElementById('play');
+  const nextBtn = document.getElementById('next');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let index = 0;
+  let playing = true;
+  let elapsed = 0;
+  let last = 0;
+  let raf = 0;
+
+  function jump() {
+    if (reduce.matches) return;
+    body.classList.remove('is-jump');
+    void body.getBoundingClientRect();
+    body.classList.add('is-jump');
+  }
+
+  function paintBars() {
+    const pct = Math.min(1, elapsed / DURATION);
+    bars.forEach((seg, i) => {
+      seg.classList.toggle('is-done', i < index);
+      const fill = seg.firstElementChild;
+      if (i < index) fill.style.transform = 'scaleX(1)';
+      else if (i > index) fill.style.transform = 'scaleX(0)';
+      else fill.style.transform = 'scaleX(' + pct.toFixed(3) + ')';
+    });
+  }
+
+  function show(i, announce) {
+    index = (i + STORIES.length) % STORIES.length;
+    elapsed = 0;
+    const item = STORIES[index];
+    no.textContent = String(index + 1);
+    who.textContent = item.who;
+    cap.textContent = item.cap;
+    jump();
+    paintBars();
+    if (announce) status.textContent = '第 ' + (index + 1) + ' 段：' + item.who + '。';
+  }
+
+  function tick(now) {
+    if (!playing) return;
+    if (!last) last = now;
+    elapsed += now - last;
+    last = now;
+    if (elapsed >= DURATION) {
+      show(index + 1, true);
+    }
+    paintBars();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    last = 0;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    playing = false;
+    last = 0;
+    cancelAnimationFrame(raf);
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (reduce.matches) {
+      status.textContent = '已减弱动效，用下一段手动翻。';
+      return;
+    }
+    playing = !playing;
+    playBtn.textContent = playing ? '暂停' : '播放';
+    status.textContent = playing ? '第 ' + (index + 1) + ' 段播放中。' : '已暂停在第 ' + (index + 1) + ' 段。';
+    if (playing) start();
+    else stop();
+  });
+
+  nextBtn.addEventListener('click', () => {
+    show(index + 1, true);
+    if (!reduce.matches && playing) { stop(); playing = true; start(); }
+  });
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); nextBtn.click(); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); show(index - 1, true); if (!reduce.matches && playing) { stop(); playing = true; start(); } }
+    else if (ev.key === ' ') {
+      const tag = (ev.target && ev.target.tagName) || '';
+      if (tag === 'BUTTON') return;
+      ev.preventDefault();
+      playBtn.click();
+    }
+  });
+
+  if (reduce.matches) {
+    playing = false;
+    playBtn.textContent = '播放';
+    paintBars();
+    status.textContent = '已减弱动效，用下一段手动翻。';
+  } else {
+    start();
+  }
+  reduce.addEventListener('change', () => {
+    if (!reduce.matches) return;
+    stop();
+    playing = false;
+    playBtn.textContent = '播放';
+    paintBars();
+    status.textContent = '已减弱动效，用下一段手动翻。';
+  });
+})();
+</script>
+</body>
+</html>

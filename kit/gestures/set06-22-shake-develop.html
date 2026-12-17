@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>摇晃显影 · Shake Develop</title>
+<meta name="description" content="拍立得沿胶片曲线自己显影，摇一摇更快；显影完成后点一下再来一张。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+
+  .shot {
+    display: block; margin: 0 auto; padding: 0; border: 0; background: transparent;
+    cursor: grab; touch-action: none;
+  }
+  .shot:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); border-radius: 8px; }
+  .shot__frame {
+    display: block; width: 158px; padding: 9px 9px 26px;
+    border-radius: 6px; background: #f7f6f3;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .16), 0 18px 28px -18px rgba(0, 0, 0, .5);
+    transform-origin: 50% 60%; will-change: transform;
+  }
+  .shot__img {
+    display: block; width: 140px; height: 140px; border-radius: 2px;
+    background: var(--tone, linear-gradient(160deg, #7e8b93, #46525c 60%, #232a31));
+    filter: saturate(.25) contrast(1.28) brightness(1.12) blur(1.4px);
+  }
+  .shot__sheen {
+    position: absolute; inset: 9px 9px 26px;
+    display: block; border-radius: 2px; pointer-events: none;
+    background: #fbfaf6; opacity: .9; mix-blend-mode: screen;
+  }
+  .shot__frame { position: relative; }
+
+  .dev {
+    position: relative; height: 4px; margin: 14px 6px 0;
+    border-radius: 2px; background: var(--rail); overflow: hidden;
+  }
+  .dev__fill {
+    display: block; height: 100%; width: 0; border-radius: 2px;
+    background: var(--ink); transition: width .12s linear;
+  }
+  .cap {
+    margin: 10px 0 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 8px; margin: 10px 2px 0;
+    font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>摇晃显影</h1>
+  <p class="lede">照片沿胶片曲线自己显影，摇一摇会快一点；好了再点一下换一张。</p>
+
+  <section class="card">
+    <button class="shot" id="shot" type="button" aria-label="拍立得：拖动摇晃加速显影，完成后按一下拍新的">
+      <span class="shot__frame" id="frame">
+        <span class="shot__img" id="img"></span>
+        <span class="shot__sheen" id="sheen"></span>
+      </span>
+    </button>
+    <div class="dev" aria-hidden="true"><span class="dev__fill" id="devFill"></span></div>
+    <p class="cap" id="cap">显影中…</p>
+    <p class="hint"><kbd>拖动</kbd> 摇一摇 <kbd>空格</kbd> 抖一下</p>
+    <p class="status" id="live" role="status" aria-live="polite">照片正在显影</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const shot = document.getElementById('shot');
+  const frame = document.getElementById('frame');
+  const img = document.getElementById('img');
+  const sheen = document.getElementById('sheen');
+  const devFill = document.getElementById('devFill');
+  const cap = document.getElementById('cap');
+  const live = document.getElementById('live');
+
+  const TONES = [
+    'linear-gradient(160deg, #b7c3cb, #778a99 55%, #3d4c59)',
+    'linear-gradient(150deg, #d3c7b4, #b09a7c 55%, #6f5d47)',
+    'linear-gradient(165deg, #bfc7b2, #8f9b7b 55%, #4c553f)',
+    'linear-gradient(155deg, #c9c2c6, #96848f 55%, #574a53)'
+  ];
+
+  let p = 0.05;
+  let tone = 0;
+  let done = false;
+  let raf = 0;
+  let last = performance.now();
+  let lastX = null;
+  let dir = 0;
+  let shakeT = 0;
+  let suppressClick = false;
+
+  function say(t) { live.textContent = t; }
+
+  function paint() {
+    const q = p;
+    img.style.setProperty('--tone', TONES[tone]);
+    img.style.filter =
+      'saturate(' + (0.25 + 0.75 * q).toFixed(2) + ') contrast(' +
+      (1.28 - 0.28 * q).toFixed(2) + ') brightness(' +
+      (1.12 - 0.12 * q).toFixed(2) + ') blur(' + ((1 - q) * 1.4).toFixed(2) + 'px)';
+    sheen.style.opacity = ((1 - q) * 0.7).toFixed(2);
+    devFill.style.width = (q * 100).toFixed(1) + '%';
+    shot.setAttribute('aria-label',
+      done ? '显影完成，按一下再来一张'
+           : '拍立得正在显影 ' + Math.round(q * 100) + '%，拖动摇晃可以更快');
+  }
+
+  function finish() {
+    p = 1;
+    done = true;
+    paint();
+    cap.textContent = '显影完成';
+    say('显影完成，按一下再来一张');
+  }
+
+  function startPhoto() {
+    p = 0;
+    done = false;
+    tone = (tone + 1) % TONES.length;
+    cap.textContent = '显影中…';
+    if (reduce.matches) { p = 1; finish(); return; }
+    paint();
+    say('新的一张开始显影');
+    last = performance.now();
+    if (!raf) raf = requestAnimationFrame(frameTick);
+  }
+
+  function frameTick(now) {
+    raf = 0;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!done) {
+      const rate = 0.2 * Math.pow(1 - p, 1.25) + 0.014;
+      p = Math.min(1, p + rate * dt);
+      if (p >= 1) finish(); else paint();
+    }
+    if (shakeT > 0) {
+      shakeT = Math.max(0, shakeT - dt);
+      if (shakeT === 0 && !reduce.matches) frame.style.transform = '';
+    }
+    if (!done || shakeT > 0) raf = requestAnimationFrame(frameTick);
+  }
+
+  function jitter(strength) {
+    if (reduce.matches) return;
+    shakeT = 0.16;
+    frame.style.transform = 'rotate(' + ((Math.random() - 0.5) * strength).toFixed(2) + 'deg)';
+  }
+
+  function shake(amount, strength) {
+    if (done) return;
+    p = Math.min(1, p + amount);
+    jitter(strength);
+    if (p >= 1) finish(); else paint();
+  }
+
+  shot.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    shot.setPointerCapture(ev.pointerId);
+    lastX = ev.clientX;
+    dir = 0;
+    suppressClick = false;
+  });
+
+  shot.addEventListener('pointermove', ev => {
+    if (lastX === null) return;
+    const dx = ev.clientX - lastX;
+    lastX = ev.clientX;
+    if (Math.abs(dx) < 2) return;
+    const nd = Math.sign(dx);
+    if (dir !== 0 && nd !== dir) {
+      shake(0.05, 3.2);
+      suppressClick = true;
+    } else if (Math.abs(dx) > 9) {
+      shake(0.018, 1.8);
+      suppressClick = true;
+    }
+    dir = nd;
+  });
+
+  function endShake() {
+    lastX = null;
+    dir = 0;
+    say(done ? '显影完成，按一下再来一张' : '显影 ' + Math.round(p * 100) + '%');
+  }
+  shot.addEventListener('pointerup', endShake);
+  shot.addEventListener('pointercancel', endShake);
+
+  shot.addEventListener('click', () => {
+    if (suppressClick) { suppressClick = false; return; }
+    if (done) startPhoto();
+    else say('还在显影，摇一摇会快些');
+  });
+
+  shot.addEventListener('keydown', ev => {
+    if (ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      if (ev.repeat) return;
+      if (done) startPhoto();
+      else {
+        shake(0.16, 4);
+        if (!done) say('显影 ' + Math.round(p * 100) + '%');
+      }
+    }
+  });
+
+  if (reduce.matches) {
+    p = 1;
+    finish();
+  } else {
+    paint();
+    last = performance.now();
+    raf = requestAnimationFrame(frameTick);
+  }
+  reduce.addEventListener('change', () => {
+    if (reduce.matches) {
+      if (!done) finish();
+      shakeT = 0;
+      frame.style.transform = '';
+    } else if (!done && !raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(frameTick);
+    }
+  });
+})();
+</script>
+</body>
+</html>

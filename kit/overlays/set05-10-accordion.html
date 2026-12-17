@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>折叠面板 · Accordion</title>
+<meta name="description" content="各分区依次展开，箭头随之翻转。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body { min-height: 100dvh; }
+  body {
+    margin: 0; display: grid; place-items: center; align-content: center; padding: 48px 18px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 3px; font-size: var(--fs-title); line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.5; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 12px;
+  }
+
+  .list {
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--surface); overflow: hidden;
+  }
+  .item + .item { border-top: 1px solid var(--rail); }
+
+  .head {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; min-height: 56px; padding: 0 14px;
+    border: 0; background: transparent; text-align: left;
+    color: var(--ink-2); cursor: pointer;
+    font: 600 var(--fs-body)/1.3 var(--font);
+    transition: color .16s, background .16s;
+  }
+  .head:hover { color: var(--ink); background: var(--raised); }
+  .head:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .item.is-open > .head { color: var(--ink); }
+
+  .head__label { flex: 1 1 auto; min-width: 0; }
+  .chev {
+    flex: none; width: 16px; height: 16px; display: block;
+    color: var(--ink-2);
+    transition: transform .32s var(--spring), color .16s;
+  }
+  .item.is-open .chev { transform: rotate(180deg); color: var(--ink); }
+
+  .panel {
+    overflow: hidden; height: 0;
+    transition: height .36s var(--spring);
+  }
+  .item:not(.is-open) .panel {
+    visibility: hidden;
+    transition: height .36s var(--spring), visibility 0s linear .36s;
+  }
+  .item.is-open .panel {
+    visibility: visible;
+    transition: height .36s var(--spring), visibility 0s;
+  }
+  .panel__in {
+    padding: 0 14px 14px;
+    font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .btn:hover { color: var(--ink); border-color: var(--ink-3); }
+  .btn:active { background: var(--raised); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 17px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel, .chev, .head, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>折叠面板</h1>
+  <p class="lede">一次只展开一节，箭头同步翻过来。</p>
+
+  <section class="card">
+    <div class="list" id="list">
+      <div class="item is-open">
+        <button class="head" type="button" id="h0" aria-expanded="true" aria-controls="p0">
+          <span class="head__label">配送与运费</span>
+          <svg class="chev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+        </button>
+        <div class="panel" id="p0" role="region" aria-labelledby="h0">
+          <div class="panel__in">下午三点前下单当天发出，市区次日送达，偏远地区多加一天。</div>
+        </div>
+      </div>
+      <div class="item">
+        <button class="head" type="button" id="h1" aria-expanded="false" aria-controls="p1">
+          <span class="head__label">退换与保修</span>
+          <svg class="chev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+        </button>
+        <div class="panel" id="p1" role="region" aria-labelledby="h1">
+          <div class="panel__in">七天无理由退货，运费由我们承担；保修两年，人为损坏除外。</div>
+        </div>
+      </div>
+      <div class="item">
+        <button class="head" type="button" id="h2" aria-expanded="false" aria-controls="p2">
+          <span class="head__label">发票与对公</span>
+          <svg class="chev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+        </button>
+        <div class="panel" id="p2" role="region" aria-labelledby="h2">
+          <div class="panel__in">下单后可在订单里申请电子普票或专票，专票需要提前填好抬头。</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint"><kbd>↑</kbd><kbd>↓</kbd> 换一节 <kbd>Enter</kbd> 展开 / 收起</p>
+    <p class="status" id="live" role="status" aria-live="polite">已展开：配送与运费</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const items = Array.from(document.querySelectorAll('.item'));
+  const heads = items.map(it => it.querySelector('.head'));
+  const panels = items.map(it => it.querySelector('.panel'));
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let open = 0;
+
+  const say = t => { live.textContent = t; };
+
+  function sizePanel(i, animate) {
+    const p = panels[i];
+    const h = items[i].classList.contains('is-open') ? p.scrollHeight : 0;
+    if (!animate || reduce.matches) {
+      p.style.transition = 'none';
+      p.style.height = h + 'px';
+      void p.offsetHeight;
+      p.style.transition = '';
+      return;
+    }
+    p.style.height = h + 'px';
+  }
+
+  function setOpen(i, animate) {
+    items.forEach((it, k) => {
+      const isOpen = k === i;
+      it.classList.toggle('is-open', isOpen);
+      heads[k].setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+    panels.forEach((p, k) => {
+      if (k === i) { p.style.height = 'auto'; }
+      sizePanel(k, animate);
+    });
+    open = i;
+  }
+
+  function toggle(i) {
+    if (open === i) {
+      open = -1;
+      const p = panels[i];
+      if (!reduce.matches) { p.style.height = p.scrollHeight + 'px'; void p.offsetHeight; }
+      items[i].classList.remove('is-open');
+      heads[i].setAttribute('aria-expanded', 'false');
+      sizePanel(i, true);
+      say('已收起：' + heads[i].textContent.trim());
+    } else {
+      setOpen(i, true);
+      say('已展开：' + heads[i].textContent.trim());
+    }
+  }
+
+  heads.forEach((h, i) => {
+    h.addEventListener('click', () => toggle(i));
+    h.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        heads[(i + 1) % heads.length].focus();
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        heads[(i - 1 + heads.length) % heads.length].focus();
+      } else if (ev.key === 'Home') {
+        ev.preventDefault(); heads[0].focus();
+      } else if (ev.key === 'End') {
+        ev.preventDefault(); heads[heads.length - 1].focus();
+      }
+    });
+  });
+
+  addEventListener('resize', () => {
+    panels.forEach((p, i) => { if (items[i].classList.contains('is-open')) p.style.height = 'auto'; });
+  });
+
+  reduce.addEventListener('change', () => panels.forEach((p, i) => { if (items[i].classList.contains('is-open')) p.style.height = 'auto'; }));
+
+  panels.forEach(p => p.style.height = '0px');
+  panels[0].style.height = 'auto';
+})();
+</script>
+</body>
+</html>

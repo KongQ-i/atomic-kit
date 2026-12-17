@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>力导排序 · Force Reorder</title>
+<meta name="description" content="用“挤”的方式排序：标签是会互相排斥的软体，拖动的那个会把别的挤开，它们被压扁后再落到新顺序里。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 14px 14px;
+  }
+
+  .list {
+    position: relative; height: 288px; border-radius: 12px;
+    background: var(--raised); overflow: hidden; touch-action: none;
+  }
+  .tag {
+    position: absolute; left: 8px; right: 8px; top: 0; height: 52px;
+    display: flex; align-items: center; gap: 10px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px; background: var(--surface);
+    color: var(--ink); font: 400 var(--fs-body) var(--font); text-align: left; cursor: grab;
+    transform-origin: 50% 100%;
+    transition: transform .34s var(--spring), box-shadow .2s, border-color .2s;
+    will-change: transform;
+  }
+  .tag:hover { border-color: var(--ink-3); }
+  .tag:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink); }
+  .tag.is-drag { cursor: grabbing; transition: none; z-index: 3; box-shadow: 0 10px 20px -12px rgba(0, 0, 0, .45); }
+  .tag.is-grab { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink) inset; }
+  .tag__no {
+    flex: none; width: 18px; font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .tag__name { font-size: var(--fs-body); }
+  .tag__meta { margin-left: auto; font-size: var(--fs-cap); color: var(--ink-2); }
+  .tag__grip {
+    flex: none; width: 12px; height: 12px; margin-left: 2px;
+    background-image: radial-gradient(var(--ink-3) 1px, transparent 1.2px);
+    background-size: 4px 4px; opacity: .9;
+  }
+
+  .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--rail);
+    border-radius: 11px; background: var(--surface); color: var(--ink);
+    font: 500 var(--fs-body) var(--font); cursor: pointer;
+    transition: background .16s, border-color .16s;
+  }
+  .btn:hover { background: var(--accent-soft); border-color: var(--ink-3); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tag { transition: none; }
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>力导排序</h1>
+  <p class="lede">标签是会互相排斥的软体：拖动一个，别的被挤开、压扁，松手后落回新顺序。</p>
+
+  <section class="card">
+    <div class="list" id="list" role="group" aria-label="可拖动排序的标签"></div>
+
+    <div class="acts">
+      <button class="btn" type="button" id="reset">恢复原顺序</button>
+    </div>
+
+    <p class="hint">
+      <kbd>拖动</kbd>挤开别人 <kbd>空格</kbd>抓起 / 放下 <kbd>↑</kbd><kbd>↓</kbd>换位 <kbd>Esc</kbd>放回
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const PITCH = 57;
+  const START = [0, 1, 2, 3, 4];
+  const NAMES = ['设计评审', '需求梳理', '竞品拆解', '数据看板', '上线复盘'];
+  const META = ['周三', '周四', '周五', '下周一', '下周三'];
+
+  const list = document.getElementById('list');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let order = START.slice();
+  let tags = [];
+  let drag = null;
+  let grabIndex = -1;
+  let raf = 0;
+
+  function say(text) { live.textContent = text; }
+
+  function build() {
+    list.textContent = '';
+    tags = order.map((id, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tag';
+      b.dataset.id = String(id);
+      b.setAttribute('aria-label', (i + 1) + ' ' + NAMES[id] + ' ' + META[id] + '，第 ' + (i + 1) + ' 位，空格抓起，上下键换位');
+
+      const no = document.createElement('span');
+      no.className = 'tag__no';
+      no.textContent = String(i + 1);
+
+      const name = document.createElement('span');
+      name.className = 'tag__name';
+      name.textContent = NAMES[id];
+
+      const meta = document.createElement('span');
+      meta.className = 'tag__meta';
+      meta.textContent = META[id];
+
+      const grip = document.createElement('span');
+      grip.className = 'tag__grip';
+      grip.setAttribute('aria-hidden', 'true');
+
+      b.append(no, name, meta, grip);
+      b.style.transform = 'translateY(' + (i * PITCH + 4) + 'px)';
+      b.addEventListener('pointerdown', ev => onDown(ev, id));
+      b.addEventListener('keydown', ev => onKey(ev, id));
+      list.append(b);
+      return b;
+    });
+  }
+
+  function layout(step) {
+    if (step === undefined) step = 0;
+    layoutInfo.step = step;
+    order.forEach((id, i) => {
+      const el = tags[order.indexOf(id)];
+      void el;
+    });
+    const els = [...list.children];
+    els.forEach((el, i) => {
+      const mine = order.indexOf(Number(el.dataset.id));
+      let y = i * PITCH + 4;
+      if (drag) {
+        const target = drag.target;
+        if (i === drag.from) {
+          y = drag.y;
+        } else if (drag.from < target && i > drag.from && i <= target) {
+          y -= PITCH;
+        } else if (drag.from > target && i >= target && i < drag.from) {
+          y += PITCH;
+        }
+      } else if (grabIndex >= 0) {
+        y = i * PITCH + 4;
+      }
+      el.style.transform = 'translateY(' + y.toFixed(1) + 'px) scaleY(' + (digits(el, i) * 1).toFixed(3) + ')';
+      void mine;
+    });
+  }
+
+  const layoutInfo = { step: 0 };
+
+  function digits(el, i) {
+    if (!drag) return 1;
+    const displaced = (drag.from < drag.target && i > drag.from && i <= drag.target) ||
+                      (drag.from > drag.target && i >= drag.target && i < drag.from);
+    return displaced ? 0.9 : 1;
+  }
+
+  function onDown(ev, id) {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    const el = ev.currentTarget;
+    el.focus();
+    el.setPointerCapture(ev.pointerId);
+    const i = [...list.children].indexOf(el);
+    drag = { id, from: i, target: i, y: i * PITCH + 4, y0: ev.clientY, startOrder: order.slice() };
+    el.classList.add('is-drag');
+    clearGrab();
+    layout();
+    say('抓起「' + NAMES[id] + '」，上下拖动换位');
+  }
+
+  list.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const dy = ev.clientY - drag.y0;
+    drag.y = Math.max(4, Math.min((order.length - 1) * PITCH + 4, drag.from * PITCH + 4 + dy));
+    drag.target = Math.max(0, Math.min(order.length - 1, Math.round((drag.y - 4) / PITCH)));
+    layout();
+  });
+
+  const endDrag = (cancelled) => {
+    if (!drag) return;
+    const { from, target, startOrder } = drag;
+    const moved = target !== from;
+    [...list.children][from].classList.remove('is-drag');
+    drag = null;
+    if (cancelled) {
+      order = startOrder;
+      layout();
+      say('手势已取消，顺序没变');
+      return;
+    }
+    if (moved) commit(from, target);
+    else {
+      layout();
+      say('放回原位，顺序没变');
+    }
+  };
+  list.addEventListener('pointerup', () => endDrag(false));
+  list.addEventListener('pointercancel', () => endDrag(true));
+
+  function commit(from, target) {
+    const moving = order.splice(from, 1)[0];
+    order.splice(target, 0, moving);
+    build();
+    layout();
+    announce(target);
+    const el = list.children[target];
+    if (el) el.focus({ preventScroll: true });
+  }
+
+  function announce(at) {
+    say('顺序变成：' + order.map(id => NAMES[id]).join(' → ') + '，「' + NAMES[order[at]] + '」在第 ' + (at + 1) + ' 位');
+  }
+
+  function clearGrab() {
+    grabIndex = -1;
+    [...list.children].forEach(el => el.classList.remove('is-grab'));
+  }
+
+  function onKey(ev, id) {
+    const i = order.indexOf(id);
+    if (ev.key === ' ') {
+      ev.preventDefault();
+      if (grabIndex === i) {
+        clearGrab();
+        say('放下「' + NAMES[id] + '」，就在第 ' + (i + 1) + ' 位');
+      } else {
+        clearGrab();
+        grabIndex = i;
+        tags[order.indexOf(id)].classList.add('is-grab');
+        say('抓起「' + NAMES[id] + '」，按上下键换位');
+      }
+    } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      const dir = ev.key === 'ArrowDown' ? 1 : -1;
+      const to = i + dir;
+      if (to < 0 || to > order.length - 1) return;
+      const moving = order.splice(i, 1)[0];
+      order.splice(to, 0, moving);
+      build();
+      [...list.children][to].focus();
+      grabIndex = to;
+      [...list.children][to].classList.add('is-grab');
+      say('「' + NAMES[id] + '」挪到第 ' + (to + 1) + ' 位');
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      if (grabIndex >= 0) {
+        clearGrab();
+        say('松手，顺序保留');
+      } else {
+        say('没有正在抓起的标签');
+      }
+    }
+  }
+
+  document.getElementById('reset').addEventListener('click', () => {
+    order = START.slice();
+    drag = null;
+    grabIndex = -1;
+    build();
+    layout();
+    say('已恢复原顺序');
+  });
+
+  build();
+  layout();
+  say('五个标签排着队，拖一个试试把它们挤开');
+})();
+</script>
+</body>
+</html>

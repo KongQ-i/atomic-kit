@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>拆分按钮 · Split Button</title>
+<meta name="description" content="默认导出操作与备选格式只差一步：展开时箭头分离，选中的格式成为新的默认。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .doc {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px; border-radius: 12px; background: var(--raised);
+  }
+  .doc__icon {
+    width: 34px; height: 44px; flex: none; border-radius: 4px;
+    border: 1.5px solid var(--ink-3); position: relative;
+  }
+  .doc__icon::after {
+    content: ""; position: absolute; left: 7px; right: 7px; bottom: 11px; height: 12px;
+    background: repeating-linear-gradient(180deg, var(--ink-3) 0 1.5px, transparent 1.5px 4.5px);
+  }
+  .doc__name { font-weight: 600; font-size: var(--fs-body); }
+  .doc__meta { color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .panel { position: relative; margin-top: 16px; }
+
+  .split { display: flex; gap: 0; transition: gap .22s var(--spring); }
+  .split.is-open { gap: 8px; }
+
+  .split__main, .split__caret {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; border: 1px solid var(--accent); border-radius: 12px;
+    background: var(--accent); color: var(--page);
+    font: 600 var(--fs-body)/1 var(--font); cursor: pointer;
+    transition: transform .18s var(--spring), box-shadow .18s, opacity .18s, background .18s, color .18s;
+  }
+  .split__main { flex: 1; padding: 0 18px; }
+  .split__caret { width: 48px; flex: none; padding: 0; }
+  .split__main:focus-visible, .split__caret:focus-visible {
+    outline: none; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--ink-3);
+  }
+  .split__main:active { transform: scale(.985); }
+  .split.is-open .split__caret { background: var(--surface); color: var(--ink); }
+  .split__fmt {
+    padding: 2px 6px; border-radius: 5px; font-size: var(--fs-cap); font-weight: 600;
+    background: rgba(255, 255, 255, .18); color: inherit;
+  }
+  .split.is-open .split__fmt { background: var(--accent-soft); }
+  .split__caret svg { transition: transform .22s var(--spring); }
+  .split.is-open .split__caret svg { transform: rotate(180deg); }
+
+  .formats {
+    margin-top: 10px; padding: 5px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--rail); box-shadow: var(--shadow);
+    transform-origin: top center;
+    animation: drop .22s var(--spring) both;
+  }
+  @keyframes drop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  .fopt {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px;
+    padding: 0 10px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--ink); font: 400 var(--fs-body)/1 var(--font); text-align: left; cursor: pointer;
+    transition: background .14s;
+  }
+  .fopt span { flex: 1; }
+  .fopt i { font-style: normal; color: var(--ink-2); font-size: var(--fs-cap); opacity: 0; }
+  .fopt:hover, .fopt:focus-visible { background: var(--accent-soft); }
+  .fopt:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .fopt[aria-checked="true"] { font-weight: 600; }
+  .fopt[aria-checked="true"] i { opacity: 1; }
+
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  .hint { margin: 0; color: var(--ink-2); font-size: var(--fs-cap); }
+  .status { color: var(--ink-2); font-size: var(--fs-cap); }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .split, .split__main, .split__caret, .split__caret svg, .fopt { transition: none; }
+    .formats { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>拆分按钮</h1>
+  <p class="lede">点「导出」执行默认格式；展开箭头选另一种，它会成为新的默认。</p>
+
+  <section class="card">
+    <div class="doc">
+      <span class="doc__icon" aria-hidden="true"></span>
+      <span>
+        <span class="doc__name">季度汇报</span><br>
+        <span class="doc__meta">12 页 · 2.4 MB</span>
+      </span>
+    </div>
+
+    <div class="panel">
+      <div class="split" id="split" role="group" aria-label="导出">
+        <button class="split__main" id="main" type="button">
+          <span>导出</span><span class="split__fmt" id="fmt">PNG</span>
+        </button>
+        <button class="split__caret" id="caret" type="button"
+                aria-haspopup="menu" aria-expanded="false" aria-label="选择导出格式">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="formats" id="formats" role="menu" aria-label="导出格式" hidden>
+        <button class="fopt" role="menuitemradio" aria-checked="true" tabindex="-1" type="button" data-fmt="PNG"><span>PNG</span><i>当前默认</i></button>
+        <button class="fopt" role="menuitemradio" aria-checked="false" tabindex="-1" type="button" data-fmt="JPEG"><span>JPEG</span><i>当前默认</i></button>
+        <button class="fopt" role="menuitemradio" aria-checked="false" tabindex="-1" type="button" data-fmt="PDF"><span>PDF</span><i>当前默认</i></button>
+        <button class="fopt" role="menuitemradio" aria-checked="false" tabindex="-1" type="button" data-fmt="SVG"><span>SVG</span><i>当前默认</i></button>
+      </div>
+
+      <div class="foot">
+        <p class="hint"><kbd>Tab</kbd> 切换按钮 · <kbd>↑</kbd><kbd>↓</kbd><kbd>Esc</kbd></p>
+        <span class="status" id="status">等待导出</span>
+      </div>
+    </div>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const split = document.getElementById('split');
+  const main = document.getElementById('main');
+  const caret = document.getElementById('caret');
+  const fmtEl = document.getElementById('fmt');
+  const formats = document.getElementById('formats');
+  const statusEl = document.getElementById('status');
+  const live = document.getElementById('live');
+
+  const opts = [...formats.querySelectorAll('.fopt')];
+  let current = 0;
+  let open = false;
+
+  const say = t => { live.textContent = t; };
+
+  function setDefault(i) {
+    current = i;
+    opts.forEach((o, k) => o.setAttribute('aria-checked', String(k === i)));
+    fmtEl.textContent = opts[i].dataset.fmt;
+  }
+
+  function openMenu() {
+    if (open) return;
+    open = true;
+    formats.hidden = false;
+    split.classList.add('is-open');
+    caret.setAttribute('aria-expanded', 'true');
+    opts.forEach((o, k) => { o.tabIndex = -1; if (k === current) o.tabIndex = 0; });
+    opts[current].focus();
+    say('格式列表已展开');
+  }
+
+  function closeMenu(refocus) {
+    if (!open) return;
+    open = false;
+    formats.hidden = true;
+    split.classList.remove('is-open');
+    caret.setAttribute('aria-expanded', 'false');
+    if (refocus) caret.focus();
+  }
+
+  main.addEventListener('click', () => {
+    statusEl.textContent = '已导出 ' + opts[current].dataset.fmt;
+    say('已导出 ' + opts[current].dataset.fmt + ' 文件');
+  });
+
+  caret.addEventListener('click', ev => {
+    ev.stopPropagation();
+    if (open) closeMenu(true); else openMenu();
+  });
+
+  opts.forEach((opt, i) => {
+    opt.addEventListener('click', () => {
+      setDefault(i);
+      statusEl.textContent = '默认格式 ' + opt.dataset.fmt;
+      say('默认格式已改为 ' + opt.dataset.fmt);
+      closeMenu(true);
+    });
+  });
+
+  formats.addEventListener('keydown', ev => {
+    const i = opts.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      opts.forEach(o => { o.tabIndex = -1; });
+      const n = (i + 1) % opts.length;
+      opts[n].tabIndex = 0;
+      opts[n].focus();
+    } else if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      opts.forEach(o => { o.tabIndex = -1; });
+      const n = (i - 1 + opts.length) % opts.length;
+      opts[n].tabIndex = 0;
+      opts[n].focus();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeMenu(true);
+    } else if (ev.key === 'Tab') {
+      closeMenu(true);
+    }
+  });
+
+  document.addEventListener('pointerdown', ev => {
+    if (open && !formats.contains(ev.target) && !caret.contains(ev.target)) closeMenu(false);
+  });
+})();
+</script>
+</body>
+</html>

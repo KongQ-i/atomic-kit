@@ -1,0 +1,4 @@
+- insert:
+    - id: atomic-kit
+      name: '@local/atomic-kit'
+      config: {}

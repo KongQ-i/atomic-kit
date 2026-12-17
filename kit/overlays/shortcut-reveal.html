@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>快捷键浮现 · Shortcut Reveal</title>
+<meta name="description" content="按住 ⌘ 或 Ctrl 片刻，每个工具上方升起对应的键帽；再按 Shift 键帽随之变化。熟练的快捷操作不会触发提示。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 28px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 16px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .statebar {
+    display: flex; align-items: center; gap: 8px; height: 24px;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .statebar__dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3);
+    transition: background .2s, transform .25s var(--spring);
+  }
+  .card.is-live .statebar__dot { background: var(--ink); transform: scale(1.25); }
+
+  .board { position: relative; padding-top: 46px; }
+
+  .tools { display: flex; gap: 6px; }
+  .tool {
+    position: relative; flex: 1 1 0; min-width: 0; height: 56px;
+    display: grid; place-items: center; padding: 0 2px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--raised); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, background .15s, border-color .15s;
+  }
+  .tool:hover { color: var(--ink); border-color: var(--ink-3); }
+  .tool:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .card.is-live .tool { color: var(--ink-2); }
+
+  .cap {
+    position: absolute; left: 50%; top: -34px;
+    min-width: 26px; height: 26px; padding: 0 6px;
+    display: grid; place-items: center;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 7px;
+    background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-cap)/1 var(--font);
+    box-shadow: var(--shadow);
+    transform: translateX(-50%) translateY(8px);
+    opacity: 0; pointer-events: none;
+    transition: transform .3s var(--spring), opacity .18s;
+    white-space: nowrap;
+  }
+  .card.is-live .cap { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .tool:nth-child(1) .cap { transition-delay: 0s; }
+  .tool:nth-child(2) .cap { transition-delay: .03s; }
+  .tool:nth-child(3) .cap { transition-delay: .06s; }
+  .tool:nth-child(4) .cap { transition-delay: .09s; }
+  .tool:nth-child(5) .cap { transition-delay: .12s; }
+
+  .modline {
+    display: flex; align-items: center; gap: 6px; margin-top: 22px;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .modline kbd {
+    display: inline-block; min-width: 22px; padding: 0 6px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 14px 0 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 10px 4px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status:empty { min-height: 0; margin-top: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cap, .statebar__dot, .tool { transition: none; }
+    .card.is-live .cap { transition-delay: 0s; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>快捷键浮现</h1>
+  <p class="lede">按住 ⌘ / Ctrl 片刻，键帽升起；再按 Shift 换一套。快速按下组合键不会触发。</p>
+
+  <section class="card" id="card">
+    <div class="statebar">
+      <span class="statebar__dot" aria-hidden="true"></span>
+      <span id="statusText">按住 <span id="modLabel">⌘</span> 片刻</span>
+    </div>
+
+    <div class="board">
+      <div class="tools" role="toolbar" aria-label="编辑工具">
+        <button class="tool" type="button" data-key="Z" data-shift="⇧Z">撤销<span class="cap" aria-hidden="true">Z</span></button>
+        <button class="tool" type="button" data-key="C" data-shift="⇧C">复制<span class="cap" aria-hidden="true">C</span></button>
+        <button class="tool" type="button" data-key="V" data-shift="⇧V">粘贴<span class="cap" aria-hidden="true">V</span></button>
+        <button class="tool" type="button" data-key="F" data-shift="⇧F">查找<span class="cap" aria-hidden="true">F</span></button>
+        <button class="tool" type="button" data-key="S" data-shift="⇧S">保存<span class="cap" aria-hidden="true">S</span></button>
+      </div>
+    </div>
+
+    <p class="modline">
+      <kbd id="modKey">⌘</kbd> 按住显示
+      <kbd>Shift</kbd> 换键帽
+      <kbd>Esc</kbd> 收起
+    </p>
+    <p class="hint">键帽只在本页内生效，不拦截系统的快捷键。</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const REVEAL_MS = 180;
+
+  const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+  const MOD = isMac ? '⌘' : 'Ctrl';
+
+  const card = document.getElementById('card');
+  const statusText = document.getElementById('statusText');
+  const modLabel = document.getElementById('modLabel');
+  const modKey = document.getElementById('modKey');
+  const live = document.getElementById('live');
+  const tools = [...document.querySelectorAll('.tool')];
+  const caps = tools.map(t => t.querySelector('.cap'));
+
+  modLabel.textContent = MOD;
+  modKey.textContent = MOD;
+
+  let modDown = false;
+  let shiftDown = false;
+  let revealed = false;
+  let timer = 0;
+
+  const say = t => { live.textContent = t; };
+
+  function setCaps(shift) {
+    tools.forEach((t, i) => {
+      caps[i].textContent = shift ? t.dataset.shift : t.dataset.key;
+    });
+  }
+
+  function paintMods(announce) {
+    setCaps(shiftDown);
+    if (!revealed) return;
+    statusText.textContent = shiftDown
+      ? MOD + ' ⇧ 已按下 · 松开恢复'
+      : MOD + ' 已按下 · 加 Shift 看另一种';
+    if (announce) {
+      say((shiftDown ? '键帽已切到 Shift 组合：' : '已松开 Shift，键帽恢复：')
+        + tools.map((t, i) => caps[i].textContent).join('、'));
+    }
+  }
+
+  function reveal() {
+    if (revealed) return;
+    revealed = true;
+    card.classList.add('is-live');
+    paintMods(false);
+    say('键帽已升起：' + tools.map((t, i) => caps[i].textContent).join('、'));
+  }
+
+  function hide(reason) {
+    if (!revealed) return;
+    revealed = false;
+    card.classList.remove('is-live');
+    statusText.textContent = '按住 ' + MOD + ' 片刻';
+    setCaps(false);
+    if (reason) say(reason);
+  }
+
+  function isModKey(ev) {
+    return ev.key === 'Control' || ev.key === 'Meta'
+      || ev.key === 'OS' || ev.key === 'Win';
+  }
+
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') { hide('键帽已收起'); return; }
+
+    if (ev.key === 'Shift') {
+      shiftDown = true;
+      if (revealed) paintMods(true);
+      return;
+    }
+
+    if (isModKey(ev)) {
+      if (ev.repeat || modDown) return;
+      modDown = true;
+      clearTimeout(timer);
+      timer = setTimeout(reveal, REVEAL_MS);
+      return;
+    }
+
+    /* 修饰键按住期间按下了真正的快捷键：这是熟练操作，不显示提示 */
+    if (modDown) {
+      clearTimeout(timer);
+      hide();
+    }
+  });
+
+  document.addEventListener('keyup', ev => {
+    if (ev.key === 'Shift') {
+      shiftDown = false;
+      if (revealed) paintMods(true);
+      return;
+    }
+    if (isModKey(ev)) {
+      modDown = false;
+      clearTimeout(timer);
+      hide();
+    }
+  });
+
+  addEventListener('blur', () => {
+    modDown = false;
+    shiftDown = false;
+    clearTimeout(timer);
+    hide();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      modDown = false;
+      shiftDown = false;
+      clearTimeout(timer);
+      hide();
+    }
+  });
+
+  setCaps(false);
+})();
+</script>
+</body>
+</html>

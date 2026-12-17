@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>组件库面板 · Atomic Kit Panel</title>
+<style>
+  :root {
+    --page: #f4f4f5; --surface: #fff; --raised: #ececee; --rail: #e4e4e7;
+    --ink: #18181b; --ink-2: #616168; --ink-3: #8b8b92;
+    --accent: #18181b; --accent-soft: rgba(24, 24, 27, .07);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c; --surface: #141416; --raised: #1e1e21; --rail: #27272a;
+      --ink: #fafafa; --ink-2: #a8a8b0; --ink-3: #8a8a92;
+      --accent: #fafafa; --accent-soft: rgba(250, 250, 250, .09);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 13px/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .panel {
+    display: flex; flex-direction: column; width: 100%; max-width: 1120px; height: min(82vh, 720px);
+    border: 1px solid var(--rail); border-radius: 16px; background: var(--surface); overflow: hidden;
+    box-shadow: 0 24px 60px -32px rgba(0, 0, 0, .45);
+  }
+  .head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--rail); }
+  .title { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .count { color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+  .search {
+    flex: 1 1 auto; display: flex; align-items: center; min-width: 120px; height: 34px;
+    padding: 0 10px; border: 1px solid var(--rail); border-radius: 9px; background: var(--page);
+  }
+  .search input { width: 100%; height: 100%; min-height: 34px; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; }
+  .search:focus-within { border-color: var(--ink); }
+  .x { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--rail);
+    border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
+  .x:hover { background: var(--raised); }
+  .body { display: grid; grid-template-columns: 300px 1fr; min-height: 0; flex: 1 1 auto; }
+  .list { overflow: auto; border-right: 1px solid var(--rail); padding: 8px; }
+  .group {
+    position: sticky; top: -8px; z-index: 1;
+    display: flex; align-items: center; gap: 7px; width: 100%;
+    min-height: 36px; margin: 6px 0 2px; padding: 4px 8px;
+    border: 0; border-radius: 8px; background: var(--page);
+    color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  }
+  .group:hover { background: var(--raised); }
+  .group:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink); }
+  .group__name { font-size: 13px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+  .group__en { font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .group__count {
+    margin-left: auto; padding: 0 7px; min-width: 24px; height: 20px;
+    display: inline-grid; place-items: center; border-radius: 999px;
+    background: var(--raised); color: var(--ink-2);
+    font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .group__chev { flex: none; width: 11px; height: 11px; color: var(--ink-2); transition: transform .16s ease; }
+  .group[aria-expanded="false"] .group__chev { transform: rotate(-90deg); }
+  .item {
+    display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 34px; padding: 0 8px;
+    border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit;
+    text-align: left; cursor: pointer; font: inherit;
+  }
+  .item:hover { background: var(--raised); }
+  .item[aria-current="true"] { border-color: var(--ink); }
+  .item b { font-weight: 500; }
+  .item span { color: var(--ink-2); font-size: 12px; }
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--rail); }
+  .path { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--ink-2); font-size: 12px; }
+  .btn { height: 32px; padding: 0 12px; border: 1px solid var(--rail); border-radius: 8px;
+    background: transparent; color: inherit; cursor: pointer; font: inherit; white-space: nowrap; flex: none; }
+  .btn:hover { background: var(--raised); }
+  .toast { color: #16794b; font-size: 12px; opacity: 0; transition: opacity .18s; }
+  .toast[data-on="true"] { opacity: 1; }
+  iframe { flex: 1 1 auto; border: 0; width: 100%; min-height: 0; background: var(--page); }
+  .empty { margin: 24px; color: var(--ink-2); }
+  @media (max-width: 760px) {
+    .body { grid-template-columns: 1fr; }
+    .list { max-height: 34vh; border-right: 0; border-bottom: 1px solid var(--rail); }
+    .bar { flex-wrap: wrap; }
+    .path { flex: 1 1 100%; order: 0; }
+    .toast, .btn { order: 1; }
+    .head { flex-wrap: wrap; }
+    .title { flex: 1 1 auto; }
+    .search { order: 2; flex: 1 1 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .group__chev { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="panel">
+  <div class="head">
+    <div class="title">Atomic 组件库</div>
+    <div class="count" id="count"></div>
+    <label class="search"><input id="q" type="search" placeholder="按名称筛选，如 开关、上传" aria-label="按名称筛选组件"></label>
+    <button class="x" id="close" type="button" aria-label="关闭">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M4 4l8 8M12 4l-8 8"/>
+      </svg>
+    </button>
+  </div>
+  <div class="body">
+    <div class="list" id="list"></div>
+    <div class="main">
+      <div class="bar">
+        <div class="path" id="path"></div>
+        <span class="toast" id="toast"></span>
+        <button class="btn" id="copy" type="button">复制源码</button>
+        <button class="btn" id="tab" type="button">新标签打开</button>
+      </div>
+      <iframe id="frame" title="组件预览"></iframe>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const DATA = {"groups":[{"id":"controls","zh":"状态控件","en":"Controls","count":18},{"id":"sliders","zh":"滑块与刻度","en":"Sliders & Scales","count":10},{"id":"inputs","zh":"输入与编辑","en":"Inputs & Editing","count":11},{"id":"pickers","zh":"选择与排序","en":"Pickers & Sorting","count":12},{"id":"nav","zh":"导航与标签","en":"Navigation","count":4},{"id":"overlays","zh":"菜单与浮层","en":"Menus & Overlays","count":12},{"id":"feedback","zh":"反馈与状态","en":"Feedback & Status","count":13},{"id":"gestures","zh":"拖拽与手势","en":"Drag & Gestures","count":12},{"id":"motion","zh":"加载与动效","en":"Loading & Motion","count":29},{"id":"mechanisms","zh":"机械与模拟","en":"Mechanics & Simulation","count":12},{"id":"originals","zh":"UI Moments 原版","en":"Originals","count":54}],"components":[{"path":"controls/guarded-switch.html","slug":"guarded-switch","category":"controls","zh":"保险开关","en":"Guarded Switch"},{"path":"controls/optimistic-switch.html","slug":"optimistic-switch","category":"controls","zh":"乐观开关","en":"Optimistic Switch"},{"path":"controls/set04-17-bookmark.html","slug":"set04-17-bookmark","category":"controls","zh":"书签收藏","en":"Bookmark"},{"path":"controls/set04-18-stretch-toggle.html","slug":"set04-18-stretch-toggle","category":"controls","zh":"拉伸开关","en":"Stretch Toggle"},{"path":"controls/set05-19-star-spark.html","slug":"set05-19-star-spark","category":"controls","zh":"星标闪耀","en":"Star Spark"},{"path":"controls/set05-20-day-night.html","slug":"set05-20-day-night","category":"controls","zh":"日夜切换","en":"Day Night"},{"path":"controls/set05-21-padlock.html","slug":"set05-21-padlock","category":"controls","zh":"挂锁解锁","en":"Padlock"},{"path":"controls/set05-22-eye-reveal.html","slug":"set05-22-eye-reveal","category":"controls","zh":"密码可见","en":"Eye Reveal"},{"path":"controls/set08-01-follow-button.html","slug":"set08-01-follow-button","category":"controls","zh":"关注按钮","en":"Follow Button"},{"path":"controls/set08-06-mic-mute.html","slug":"set08-06-mic-mute","category":"controls","zh":"麦克风静音","en":"Mic Mute"},{"path":"controls/set08-14-radio-hop.html","slug":"set08-14-radio-hop","category":"controls","zh":"单选跳跃","en":"Radio Hop"},{"path":"controls/set08-17-upvote.html","slug":"set08-17-upvote","category":"controls","zh":"顶","en":"Upvote"},{"path":"controls/set08-21-flip-knob.html","slug":"set08-21-flip-knob","category":"controls","zh":"翻面开关","en":"Flip Knob"},{"path":"controls/set08-26-fullscreen.html","slug":"set08-26-fullscreen","category":"controls","zh":"全屏切换","en":"Fullscreen"},{"path":"controls/set08-32-sidebar-toggle.html","slug":"set08-32-sidebar-toggle","category":"controls","zh":"侧栏收起","en":"Sidebar Toggle"},{"path":"controls/swipe-check.html","slug":"swipe-check","category":"controls","zh":"划选勾选","en":"Swipe Check"},{"path":"controls/tristate-check.html","slug":"tristate-check","category":"controls","zh":"三态勾选","en":"Tri-state Check"},{"path":"controls/unit-toggle.html","slug":"unit-toggle","category":"controls","zh":"单位换算","en":"Unit Toggle"},{"path":"sliders/aspect-lock.html","slug":"aspect-lock","category":"sliders","zh":"比例锁","en":"Aspect Lock"},{"path":"sliders/log-duration.html","slug":"log-duration","category":"sliders","zh":"对数时长","en":"Log Duration"},{"path":"sliders/number-scrub.html","slug":"number-scrub","category":"sliders","zh":"拖拽数值","en":"Number Scrub"},{"path":"sliders/push-range.html","slug":"push-range","category":"sliders","zh":"推挤区间","en":"Push Range"},{"path":"sliders/reset-dot.html","slug":"reset-dot","category":"sliders","zh":"恢复默认","en":"Reset Dot"},{"path":"sliders/ring-range.html","slug":"ring-range","category":"sliders","zh":"环形区间","en":"Ring Range"},{"path":"sliders/set05-07-tilt-slider.html","slug":"set05-07-tilt-slider","category":"sliders","zh":"倾斜滑块","en":"Tilt Slider"},{"path":"sliders/set08-18-volume.html","slug":"set08-18-volume","category":"sliders","zh":"音量","en":"Volume"},{"path":"sliders/set08-31-brightness.html","slug":"set08-31-brightness","category":"sliders","zh":"亮度","en":"Brightness"},{"path":"sliders/tape-picker.html","slug":"tape-picker","category":"sliders","zh":"卷尺选择","en":"Tape Picker"},{"path":"inputs/count-ring.html","slug":"count-ring","category":"inputs","zh":"字数环","en":"Count Ring"},{"path":"inputs/find-bar.html","slug":"find-bar","category":"inputs","zh":"查找栏","en":"Find Bar"},{"path":"inputs/format-mask.html","slug":"format-mask","category":"inputs","zh":"格式化输入","en":"Format Mask"},{"path":"inputs/ghost-complete.html","slug":"ghost-complete","category":"inputs","zh":"幽灵补全","en":"Ghost Complete"},{"path":"inputs/hotkey-recorder.html","slug":"hotkey-recorder","category":"inputs","zh":"快捷键录制","en":"Hotkey Recorder"},{"path":"inputs/inline-edit.html","slug":"inline-edit","category":"inputs","zh":"就地编辑","en":"Inline Edit"},{"path":"inputs/set04-02-rubber-search.html","slug":"set04-02-rubber-search","category":"inputs","zh":"橡皮搜索框","en":"Rubber Search"},{"path":"inputs/set06-19-rack-focus-search.html","slug":"set06-19-rack-focus-search","category":"inputs","zh":"对焦搜索","en":"Rack Focus Search"},{"path":"inputs/set08-11-field-check.html","slug":"set08-11-field-check","category":"inputs","zh":"输入校验","en":"Field Check"},{"path":"inputs/set08-23-signature.html","slug":"set08-23-signature","category":"inputs","zh":"签名板","en":"Signature"},{"path":"inputs/token-search.html","slug":"token-search","category":"inputs","zh":"范围搜索","en":"Token Search"},{"path":"pickers/ellipsis-pager.html","slug":"ellipsis-pager","category":"pickers","zh":"省略分页","en":"Ellipsis Pager"},{"path":"pickers/fisheye-list.html","slug":"fisheye-list","category":"pickers","zh":"鱼眼列表","en":"Fisheye List"},{"path":"pickers/index-scrubber.html","slug":"index-scrubber","category":"pickers","zh":"索引滑条","en":"Index Scrubber"},{"path":"pickers/priority-toolbar.html","slug":"priority-toolbar","category":"pickers","zh":"优先级工具栏","en":"Priority Toolbar"},{"path":"pickers/set05-18-flip-date.html","slug":"set05-18-flip-date","category":"pickers","zh":"翻页日历","en":"Flip Date"},{"path":"pickers/set06-12-threaded-select.html","slug":"set06-12-threaded-select","category":"pickers","zh":"穿线排序","en":"Threaded Select"},{"path":"pickers/set06-13-liquid-dates.html","slug":"set06-13-liquid-dates","category":"pickers","zh":"液态日期","en":"Liquid Dates"},{"path":"pickers/set06-28-formation-switch.html","slug":"set06-28-formation-switch","category":"pickers","zh":"队形切换","en":"Formation Switch"},{"path":"pickers/set08-30-pin-to-top.html","slug":"set08-30-pin-to-top","category":"pickers","zh":"置顶","en":"Pin to Top"},{"path":"pickers/snooze-picker.html","slug":"snooze-picker","category":"pickers","zh":"稍后提醒","en":"Snooze Picker"},{"path":"pickers/sort-header.html","slug":"sort-header","category":"pickers","zh":"排序表头","en":"Sort Header"},{"path":"pickers/tree-branch.html","slug":"tree-branch","category":"pickers","zh":"树形展开","en":"Tree Branch"},{"path":"nav/set04-25-gooey-tab-bar.html","slug":"set04-25-gooey-tab-bar","category":"nav","zh":"粘滞标签栏","en":"Gooey Tab Bar"},{"path":"nav/set05-13-underline-tabs.html","slug":"set05-13-underline-tabs","category":"nav","zh":"下划线标签","en":"Underline Tabs"},{"path":"nav/set08-19-back-to-top.html","slug":"set08-19-back-to-top","category":"nav","zh":"回顶部","en":"Back to Top"},{"path":"nav/sibling-crumbs.html","slug":"sibling-crumbs","category":"nav","zh":"旁支路径","en":"Sibling Crumbs"},{"path":"overlays/intent-tooltip.html","slug":"intent-tooltip","category":"overlays","zh":"意图提示","en":"Intent Tooltip"},{"path":"overlays/peek-link.html","slug":"peek-link","category":"overlays","zh":"预览链接","en":"Peek Link"},{"path":"overlays/safe-triangle-menu.html","slug":"safe-triangle-menu","category":"overlays","zh":"安全三角菜单","en":"Safe-Triangle Menu"},{"path":"overlays/set04-29-menu-morph.html","slug":"set04-29-menu-morph","category":"overlays","zh":"菜单变形","en":"Menu Morph"},{"path":"overlays/set05-10-accordion.html","slug":"set05-10-accordion","category":"overlays","zh":"折叠面板","en":"Accordion"},{"path":"overlays/set06-07-concertina-menu.html","slug":"set06-07-concertina-menu","category":"overlays","zh":"折页菜单","en":"Concertina Menu"},{"path":"overlays/set06-10-pop-up-card.html","slug":"set06-10-pop-up-card","category":"overlays","zh":"立体卡片","en":"Pop-up Card"},{"path":"overlays/set08-05-bottom-sheet.html","slug":"set08-05-bottom-sheet","category":"overlays","zh":"底部弹层","en":"Bottom Sheet"},{"path":"overlays/set08-16-show-more.html","slug":"set08-16-show-more","category":"overlays","zh":"展开全文","en":"Show More"},{"path":"overlays/shortcut-reveal.html","slug":"shortcut-reveal","category":"overlays","zh":"快捷键浮现","en":"Shortcut Reveal"},{"path":"overlays/split-button.html","slug":"split-button","category":"overlays","zh":"拆分按钮","en":"Split Button"},{"path":"overlays/spotlight-hint.html","slug":"spotlight-hint","category":"overlays","zh":"聚光提示","en":"Spotlight Hint"},{"path":"feedback/set05-08-toast-stack.html","slug":"set05-08-toast-stack","category":"feedback","zh":"通知堆叠","en":"Toast Stack"},{"path":"feedback/set06-31-combo-clap.html","slug":"set06-31-combo-clap","category":"feedback","zh":"连击鼓掌","en":"Combo Clap"},{"path":"feedback/set06-33-checkpoint-save.html","slug":"set06-33-checkpoint-save","category":"feedback","zh":"存档旗帜","en":"Checkpoint Save"},{"path":"feedback/set06-34-cooldown-resend.html","slug":"set06-34-cooldown-resend","category":"feedback","zh":"冷却重发","en":"Cooldown Resend"},{"path":"feedback/set06-35-ghost-meter.html","slug":"set06-35-ghost-meter","category":"feedback","zh":"残影余量","en":"Ghost Meter"},{"path":"feedback/set06-36-streak-flame.html","slug":"set06-36-streak-flame","category":"feedback","zh":"连续打卡","en":"Streak Flame"},{"path":"feedback/set08-04-badge.html","slug":"set08-04-badge","category":"feedback","zh":"角标","en":"Badge"},{"path":"feedback/set08-08-story-bars.html","slug":"set08-08-story-bars","category":"feedback","zh":"故事进度","en":"Story Bars"},{"path":"feedback/set08-09-emoji-reactions.html","slug":"set08-09-emoji-reactions","category":"feedback","zh":"表情回应","en":"Emoji Reactions"},{"path":"feedback/set08-12-presence-dot.html","slug":"set08-12-presence-dot","category":"feedback","zh":"在线状态","en":"Presence Dot"},{"path":"feedback/set08-25-warning.html","slug":"set08-25-warning","category":"feedback","zh":"警示","en":"Warning"},{"path":"feedback/set08-27-satisfaction.html","slug":"set08-27-satisfaction","category":"feedback","zh":"满意度","en":"Satisfaction"},{"path":"feedback/set08-28-new-messages.html","slug":"set08-28-new-messages","category":"feedback","zh":"新消息提示","en":"New Messages"},{"path":"gestures/set05-25-trash-drop.html","slug":"set05-25-trash-drop","category":"gestures","zh":"拖入删除","en":"Trash Drop"},{"path":"gestures/set05-29-swipe-deck.html","slug":"set05-29-swipe-deck","category":"gestures","zh":"卡片滑动","en":"Swipe Deck"},{"path":"gestures/set06-14-magnetic-dock.html","slug":"set06-14-magnetic-dock","category":"gestures","zh":"磁力吸附","en":"Magnetic Dock"},{"path":"gestures/set06-17-force-reorder.html","slug":"set06-17-force-reorder","category":"gestures","zh":"力导排序","en":"Force Reorder"},{"path":"gestures/set06-18-flock-filter.html","slug":"set06-18-flock-filter","category":"gestures","zh":"鸟群筛选","en":"Flock Filter"},{"path":"gestures/set06-22-shake-develop.html","slug":"set06-22-shake-develop","category":"gestures","zh":"摇晃显影","en":"Shake Develop"},{"path":"gestures/set06-27-bowstring-send.html","slug":"set06-27-bowstring-send","category":"gestures","zh":"拉弓发送","en":"Bowstring Send"},{"path":"gestures/set06-32-rewind-undo.html","slug":"set06-32-rewind-undo","category":"gestures","zh":"回溯撤销","en":"Rewind Undo"},{"path":"gestures/set08-07-pin-drop.html","slug":"set08-07-pin-drop","category":"gestures","zh":"地图选点","en":"Pin Drop"},{"path":"gestures/set08-20-drop-zone.html","slug":"set08-20-drop-zone","category":"gestures","zh":"拖放上传","en":"Drop Zone"},{"path":"gestures/set08-34-drag-reorder.html","slug":"set08-34-drag-reorder","category":"gestures","zh":"拖动排序","en":"Drag Reorder"},{"path":"gestures/set08-35-locate-me.html","slug":"set08-35-locate-me","category":"gestures","zh":"定位","en":"Locate Me"},{"path":"motion/set04-07-dot-revolve.html","slug":"set04-07-dot-revolve","category":"motion","zh":"圆点公转","en":"Dot Revolve"},{"path":"motion/set04-08-blocks-scale.html","slug":"set04-08-blocks-scale","category":"motion","zh":"方块缩放","en":"Blocks Scale"},{"path":"motion/set04-09-worm-dots.html","slug":"set04-09-worm-dots","category":"motion","zh":"蠕虫指示点","en":"Worm Dots"},{"path":"motion/set04-11-eclipse-half.html","slug":"set04-11-eclipse-half","category":"motion","zh":"半月蚀","en":"Eclipse Half"},{"path":"motion/set04-15-squash-play.html","slug":"set04-15-squash-play","category":"motion","zh":"挤压播放","en":"Squash Play"},{"path":"motion/set04-24-depth-stack.html","slug":"set04-24-depth-stack","category":"motion","zh":"景深堆叠","en":"Depth Stack"},{"path":"motion/set04-28-bars-fade.html","slug":"set04-28-bars-fade","category":"motion","zh":"条形渐隐","en":"Bars Fade"},{"path":"motion/set04-35-card-fan.html","slug":"set04-35-card-fan","category":"motion","zh":"卡片扇形","en":"Card Fan"},{"path":"motion/set05-03-shape-morph.html","slug":"set05-03-shape-morph","category":"motion","zh":"形状变换","en":"Shape Morph"},{"path":"motion/set05-04-typing-bubble.html","slug":"set05-04-typing-bubble","category":"motion","zh":"正在输入","en":"Typing Bubble"},{"path":"motion/set05-11-cart-drop.html","slug":"set05-11-cart-drop","category":"motion","zh":"加入购物车","en":"Cart Drop"},{"path":"motion/set05-14-battery-charge.html","slug":"set05-14-battery-charge","category":"motion","zh":"电池充电","en":"Battery Charge"},{"path":"motion/set05-15-signal-scan.html","slug":"set05-15-signal-scan","category":"motion","zh":"信号扫描","en":"Signal Scan"},{"path":"motion/set05-24-cloud-upload.html","slug":"set05-24-cloud-upload","category":"motion","zh":"云端上传","en":"Cloud Upload"},{"path":"motion/set05-28-scroll-mouse.html","slug":"set05-28-scroll-mouse","category":"motion","zh":"滚动提示","en":"Scroll Mouse"},{"path":"motion/set05-31-text-scramble.html","slug":"set05-31-text-scramble","category":"motion","zh":"文字解码","en":"Text Scramble"},{"path":"motion/set05-33-avatar-stack.html","slug":"set05-33-avatar-stack","category":"motion","zh":"头像堆叠","en":"Avatar Stack"},{"path":"motion/set05-35-cube-spin.html","slug":"set05-35-cube-spin","category":"motion","zh":"立方旋转","en":"Cube Spin"},{"path":"motion/set05-36-infinity-path.html","slug":"set05-36-infinity-path","category":"motion","zh":"无限轨迹","en":"Infinity Path"},{"path":"motion/set06-15-device-sync.html","slug":"set06-15-device-sync","category":"motion","zh":"设备同步","en":"Device Sync"},{"path":"motion/set06-16-relay-share.html","slug":"set06-16-relay-share","category":"motion","zh":"分享送达","en":"Relay Share"},{"path":"motion/set06-21-loupe-preview.html","slug":"set06-21-loupe-preview","category":"motion","zh":"放大镜预览","en":"Loupe Preview"},{"path":"motion/set06-23-af-scanner.html","slug":"set06-23-af-scanner","category":"motion","zh":"对焦识别","en":"AF Scanner"},{"path":"motion/set08-10-edge-chase.html","slug":"set08-10-edge-chase","category":"motion","zh":"描边加载","en":"Edge Chase"},{"path":"motion/set08-13-searching.html","slug":"set08-13-searching","category":"motion","zh":"搜索中","en":"Searching"},{"path":"motion/set08-22-sync.html","slug":"set08-22-sync","category":"motion","zh":"同步","en":"Sync"},{"path":"motion/set08-24-blur-up-image.html","slug":"set08-24-blur-up-image","category":"motion","zh":"图片渐显","en":"Blur-up Image"},{"path":"motion/set08-29-progress-bar.html","slug":"set08-29-progress-bar","category":"motion","zh":"线性加载","en":"Progress Bar"},{"path":"motion/set08-33-next-track.html","slug":"set08-33-next-track","category":"motion","zh":"下一首","en":"Next Track"},{"path":"mechanisms/set06-01-gear-pairing.html","slug":"set06-01-gear-pairing","category":"mechanisms","zh":"齿轮配对","en":"Gear Pairing"},{"path":"mechanisms/set06-02-balance-poll.html","slug":"set06-02-balance-poll","category":"mechanisms","zh":"天平投票","en":"Balance Poll"},{"path":"mechanisms/set06-04-geneva-pager.html","slug":"set06-04-geneva-pager","category":"mechanisms","zh":"槽轮翻页","en":"Geneva Pager"},{"path":"mechanisms/set06-05-push-latch.html","slug":"set06-05-push-latch","category":"mechanisms","zh":"按压弹出","en":"Push Latch"},{"path":"mechanisms/set06-08-peel-reveal.html","slug":"set06-08-peel-reveal","category":"mechanisms","zh":"揭开贴纸","en":"Peel Reveal"},{"path":"mechanisms/set06-09-rubber-stamp.html","slug":"set06-09-rubber-stamp","category":"mechanisms","zh":"盖章批准","en":"Rubber Stamp"},{"path":"mechanisms/set06-11-receipt-print.html","slug":"set06-11-receipt-print","category":"mechanisms","zh":"小票打印","en":"Receipt Print"},{"path":"mechanisms/set06-20-privacy-iris.html","slug":"set06-20-privacy-iris","category":"mechanisms","zh":"隐私光圈","en":"Privacy Iris"},{"path":"mechanisms/set06-24-prism-split.html","slug":"set06-24-prism-split","category":"mechanisms","zh":"棱镜分账","en":"Prism Split"},{"path":"mechanisms/set06-25-beat-tuner.html","slug":"set06-25-beat-tuner","category":"mechanisms","zh":"拍频调音","en":"Beat Tuner"},{"path":"mechanisms/set06-26-knock-unlock.html","slug":"set06-26-knock-unlock","category":"mechanisms","zh":"节奏解锁","en":"Knock Unlock"},{"path":"mechanisms/set06-29-envelope-talk.html","slug":"set06-29-envelope-talk","category":"mechanisms","zh":"包络对讲","en":"Envelope Talk"},{"path":"originals/bell-toggle.html","slug":"bell-toggle","category":"originals","zh":"通知铃","en":"Bell Toggle"},{"path":"originals/bloom-toggle.html","slug":"bloom-toggle","category":"originals","zh":"花朵开关","en":"Bloom Toggle"},{"path":"originals/breath-orb.html","slug":"breath-orb","category":"originals","zh":"呼吸球","en":"Breath Orb"},{"path":"originals/chip-input.html","slug":"chip-input","category":"originals","zh":"标签输入","en":"Chip Input"},{"path":"originals/clock-hands.html","slug":"clock-hands","category":"originals","zh":"时针","en":"Clock Hands"},{"path":"originals/code-shake.html","slug":"code-shake","category":"originals","zh":"验证码输入","en":"Code Shake"},{"path":"originals/copy-morph.html","slug":"copy-morph","category":"originals","zh":"复制按钮","en":"Copy Button"},{"path":"originals/detent-dial.html","slug":"detent-dial","category":"originals","zh":"刻度旋钮","en":"Detent Dial"},{"path":"originals/domino-row.html","slug":"domino-row","category":"originals","zh":"多米诺","en":"Domino Row"},{"path":"originals/dot-field.html","slug":"dot-field","category":"originals","zh":"点阵波","en":"Dot Field"},{"path":"originals/download-ring.html","slug":"download-ring","category":"originals","zh":"下载进度环","en":"Download Ring"},{"path":"originals/draft-card.html","slug":"draft-card","category":"originals","zh":"文稿骨架","en":"Article Skeleton"},{"path":"originals/elastic-string.html","slug":"elastic-string","category":"originals","zh":"弹弦","en":"Elastic String"},{"path":"originals/flip-coin.html","slug":"flip-coin","category":"originals","zh":"抛硬币","en":"Flip Coin"},{"path":"originals/flip-tile.html","slug":"flip-tile","category":"originals","zh":"翻块","en":"Flip Tile"},{"path":"originals/gap-ring.html","slug":"gap-ring","category":"originals","zh":"缺环","en":"Broken Ring"},{"path":"originals/hold-confirm.html","slug":"hold-confirm","category":"originals","zh":"长按确认","en":"Hold to Confirm"},{"path":"originals/hue-orbit.html","slug":"hue-orbit","category":"originals","zh":"色轮","en":"Hue Orbit"},{"path":"originals/ink-switch.html","slug":"ink-switch","category":"originals","zh":"墨滴开关","en":"Ink Switch"},{"path":"originals/jelly-pad.html","slug":"jelly-pad","category":"originals","zh":"果冻方块","en":"Jelly Cube"},{"path":"originals/leaf-tabs.html","slug":"leaf-tabs","category":"originals","zh":"翻页标签","en":"Leaf Tabs"},{"path":"originals/level-bars.html","slug":"level-bars","category":"originals","zh":"电平","en":"Level Bars"},{"path":"originals/like-burst.html","slug":"like-burst","category":"originals","zh":"点赞爆发","en":"Like Burst"},{"path":"originals/magnet-grid.html","slug":"magnet-grid","category":"originals","zh":"磁吸点阵","en":"Magnet Grid"},{"path":"originals/merge-drops.html","slug":"merge-drops","category":"originals","zh":"融合水滴","en":"Merge Drops"},{"path":"originals/metronome-dot.html","slug":"metronome-dot","category":"originals","zh":"节拍弹跳","en":"Beat Bounce"},{"path":"originals/nested-squares.html","slug":"nested-squares","category":"originals","zh":"回字","en":"Nested Squares"},{"path":"originals/notch-slider.html","slug":"notch-slider","category":"originals","zh":"档位滑块","en":"Notch Slider"},{"path":"originals/odometer-stepper.html","slug":"odometer-stepper","category":"originals","zh":"滚轮步进器","en":"Odometer Stepper"},{"path":"originals/orbit-pair.html","slug":"orbit-pair","category":"originals","zh":"双星绕行","en":"Orbit Pair"},{"path":"originals/paper-fold.html","slug":"paper-fold","category":"originals","zh":"纸张折叠","en":"Paper Fold"},{"path":"originals/paper-plane.html","slug":"paper-plane","category":"originals","zh":"纸飞机发送","en":"Paper Plane"},{"path":"originals/pebble-rating.html","slug":"pebble-rating","category":"originals","zh":"石子评分","en":"Pebble Rating"},{"path":"originals/pendulum.html","slug":"pendulum","category":"originals","zh":"摆锤","en":"Pendulum"},{"path":"originals/pixel-snake.html","slug":"pixel-snake","category":"originals","zh":"方阵蛇","en":"Pixel Snake"},{"path":"originals/plan-picker.html","slug":"plan-picker","category":"originals","zh":"方案卡片","en":"Plan Picker"},{"path":"originals/pull-cord.html","slug":"pull-cord","category":"originals","zh":"拉绳灯","en":"Pull Cord Lamp"},{"path":"originals/pull-refresh.html","slug":"pull-refresh","category":"originals","zh":"下拉刷新","en":"Pull to Refresh"},{"path":"originals/radial-menu.html","slug":"radial-menu","category":"originals","zh":"扇形菜单","en":"Radial Menu"},{"path":"originals/ripple-pad.html","slug":"ripple-pad","category":"originals","zh":"涟漪画板","en":"Ripple Pad"},{"path":"originals/rising-words.html","slug":"rising-words","category":"originals","zh":"浮字","en":"Floating Text"},{"path":"originals/rocker-switch.html","slug":"rocker-switch","category":"originals","zh":"翘板开关","en":"Rocker Switch"},{"path":"originals/sand-turn.html","slug":"sand-turn","category":"originals","zh":"翻转沙漏","en":"Sand Turn"},{"path":"originals/scrub-wave.html","slug":"scrub-wave","category":"originals","zh":"波形拖动","en":"Scrub Wave"},{"path":"originals/signal-return.html","slug":"signal-return","category":"originals","zh":"信号回转","en":"Signal Return"},{"path":"originals/snap-grid.html","slug":"snap-grid","category":"originals","zh":"吸附网格","en":"Snap Grid"},{"path":"originals/square-lap.html","slug":"square-lap","category":"originals","zh":"绕方","en":"Square Track"},{"path":"originals/stack-blocks.html","slug":"stack-blocks","category":"originals","zh":"叠块","en":"Stack Blocks"},{"path":"originals/step-track.html","slug":"step-track","category":"originals","zh":"步骤条","en":"Step Track"},{"path":"originals/strength-meter.html","slug":"strength-meter","category":"originals","zh":"密码强度","en":"Strength Meter"},{"path":"originals/stroke-checklist.html","slug":"stroke-checklist","category":"originals","zh":"划线清单","en":"Stroke Checklist"},{"path":"originals/swipe-confirm.html","slug":"swipe-confirm","category":"originals","zh":"滑动确认","en":"Swipe to Confirm"},{"path":"originals/tide-progress.html","slug":"tide-progress","category":"originals","zh":"潮汐进度","en":"Tide Progress"},{"path":"originals/tide-ring.html","slug":"tide-ring","category":"originals","zh":"潮环","en":"Tide Ring"}]};
+  const list = document.getElementById('list');
+  const count = document.getElementById('count');
+  const q = document.getElementById('q');
+  const pathEl = document.getElementById('path');
+  const frame = document.getElementById('frame');
+  const toast = document.getElementById('toast');
+  let current = null;
+  const collapsed = new Set(DATA.groups.map((g) => g.id));
+
+  const pick = (c, btn) => {
+    current = c;
+    for (const el of list.querySelectorAll('.item')) el.removeAttribute('aria-current');
+    if (btn) btn.setAttribute('aria-current', 'true');
+    pathEl.textContent = c.path;
+    pathEl.title = c.path;
+    frame.src = c.path;
+    toast.dataset.on = 'false';
+  };
+
+  const chevron = () => {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'group__chev');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M2 4.2 6 8l4-3.8');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.6');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.append(path);
+    return svg;
+  };
+
+  const render = () => {
+    const k = q.value.trim().toLowerCase();
+    const shown = DATA.components.filter((c) =>
+      !k || (c.zh + ' ' + c.en + ' ' + c.slug + ' ' + c.category).toLowerCase().includes(k));
+    const scrollTop = list.scrollTop;
+    list.textContent = '';
+    count.textContent = shown.length + ' / ' + DATA.components.length;
+    if (!shown.length) {
+      const p = document.createElement('p');
+      p.className = 'empty';
+      p.textContent = '没有匹配的组件。';
+      list.append(p);
+      return;
+    }
+    for (const g of DATA.groups) {
+      const comps = shown.filter((c) => c.category === g.id);
+      if (!comps.length) continue;
+      const open = k ? true : !collapsed.has(g.id);   // 搜索时强制展开，便于看命中
+
+      const gh = document.createElement('button');
+      gh.type = 'button';
+      gh.className = 'group';
+      gh.setAttribute('aria-expanded', String(open));
+      const name = document.createElement('span');
+      name.className = 'group__name';
+      name.textContent = g.zh;
+      const en = document.createElement('span');
+      en.className = 'group__en';
+      en.textContent = g.en;
+      const num = document.createElement('span');
+      num.className = 'group__count';
+      num.textContent = String(comps.length);
+      gh.append(chevron(), name, en, num);
+      list.append(gh);
+
+      for (const c of comps) {
+        if (!open) break;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'item';
+        if (current && current.path === c.path) b.setAttribute('aria-current', 'true');
+        const zh = document.createElement('b');
+        zh.textContent = c.zh;
+        const en2 = document.createElement('span');
+        en2.textContent = c.en;
+        b.append(zh, en2);
+        b.addEventListener('click', () => pick(c, b));
+        list.append(b);
+      }
+
+      gh.addEventListener('click', () => {
+        if (open) collapsed.add(g.id); else collapsed.delete(g.id);
+        render();
+        list.scrollTop = scrollTop;
+      });
+    }
+  };
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    if (!current) return;
+    try {
+      const text = await (await fetch(current.path)).text();
+      await navigator.clipboard.writeText(text);
+      toast.textContent = '已复制';
+      toast.dataset.on = 'true';
+      setTimeout(() => { toast.dataset.on = 'false'; }, 1400);
+    } catch (e) {
+      toast.textContent = '复制失败';
+      toast.dataset.on = 'true';
+    }
+  });
+
+  document.getElementById('tab').addEventListener('click', () => {
+    if (current) window.open(current.path, '_blank', 'noopener');
+  });
+
+  document.getElementById('close').addEventListener('click', () => {});
+  q.addEventListener('input', render);
+
+  render();
+  if (!current && DATA.components.length) pick(DATA.components[0], null);
+})();
+</script>
+</body>
+</html>

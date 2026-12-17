@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>盖章批准 · Rubber Stamp</title>
+<meta name="description" content="盖章批准：按下时印章先抬起蓄势，按得越久压力越大，松手落下；按得越久，印泥越浓。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 16px 14px;
+  }
+
+  .desk {
+    position: relative; height: 216px; border-radius: 14px; overflow: hidden;
+    background: var(--raised); touch-action: none; cursor: pointer;
+    outline: none;
+  }
+  .desk:focus-visible { box-shadow: 0 0 0 3px var(--ink), 0 0 0 8px var(--accent-soft); }
+
+  .sheet {
+    position: absolute; left: 16px; right: 16px; top: 16px; bottom: 34px;
+    border-radius: 8px; background: var(--surface); border: 1px solid var(--rail);
+    padding: 12px 14px;
+  }
+  .sheet__title { margin: 0; font-size: var(--fs-body); font-weight: 620; }
+  .sheet__line { height: 1px; background: var(--rail); margin: 8px 0; }
+  .sheet__meta { margin: 0; font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.7; }
+  .sheet__sign {
+    position: absolute; left: 14px; bottom: 10px; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+
+  .marks { position: absolute; inset: 0; pointer-events: none; }
+  .mark {
+    position: absolute; left: 71%; top: 54%; width: 108px; height: 44px;
+    margin: -22px 0 0 -54px;
+    display: grid; place-items: center; border-radius: 6px;
+    border: 2px solid var(--ink); color: var(--ink);
+    font-size: var(--fs-body); font-weight: 650; letter-spacing: .16em;
+    transform: rotate(-7deg);
+  }
+  .mark span { padding-left: .16em; }
+
+  .tool {
+    position: absolute; left: 71%; top: 54%; width: 104px; height: 52px;
+    margin: -26px 0 0 -52px;
+    display: grid; place-items: center; border-radius: 8px;
+    background: var(--ink); color: var(--surface);
+    font-size: var(--fs-cap); font-weight: 600; letter-spacing: .14em;
+    box-shadow: 0 10px 18px -12px rgba(0, 0, 0, .6);
+    transition: transform .16s var(--spring), opacity .2s;
+    pointer-events: none;
+  }
+  .desk.is-press .tool { transform: translateY(-42px) rotate(-2deg) scale(1.04); }
+  .desk.is-fall .tool { transform: translateY(0) scale(.94); }
+
+  .meter {
+    position: absolute; left: 16px; right: 16px; bottom: 12px; height: 6px;
+    border-radius: 3px; background: var(--rail); overflow: hidden;
+  }
+  .meter i {
+    display: block; height: 100%; width: 100%; border-radius: 3px; background: var(--ink);
+    transform: scaleX(.02); transform-origin: left center;
+  }
+
+  .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--rail);
+    border-radius: 11px; background: var(--surface); color: var(--ink);
+    font: 500 var(--fs-body) var(--font); cursor: pointer;
+    transition: background .16s, border-color .16s;
+  }
+  .btn:hover { background: var(--accent-soft); border-color: var(--ink-3); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tool { transition: none; }
+    .desk.is-press .tool { transform: translateY(-24px); }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>盖章批准</h1>
+  <p class="lede">按住不放，印章先抬起蓄势；松手落下，按得越久印泥越浓。</p>
+
+  <section class="card">
+    <div class="desk" id="desk" role="button" tabindex="0"
+         aria-label="按住以盖章，松开落印">
+      <div class="sheet">
+        <p class="sheet__title">采购申请 · 编号 A-1042</p>
+        <div class="sheet__line"></div>
+        <p class="sheet__meta">申请人 林可<br>金额 ¥ 12,480<br>用途 会议室显示器 × 2</p>
+        <span class="sheet__sign">待批准</span>
+      </div>
+      <div class="marks" id="marks" aria-hidden="true"></div>
+      <div class="tool" id="tool">批准</div>
+      <div class="meter" aria-hidden="true"><i id="meterBar"></i></div>
+    </div>
+
+    <div class="acts">
+      <button class="btn" type="button" id="clear">擦掉一个印</button>
+    </div>
+
+    <p class="hint">
+      <kbd>按住</kbd><kbd>空格</kbd>蓄势，松开落印 <kbd>Esc</kbd>取消
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const desk = document.getElementById('desk');
+  const marks = document.getElementById('marks');
+  const meterBar = document.getElementById('meterBar');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let holding = false;
+  let t0 = 0;
+  let pressure = 0;
+  let raf = 0;
+  let count = 0;
+  const MAX = 6;
+
+  function say(text) { live.textContent = text; }
+
+  /* 可访问名称包含全部可见文字，满足 Label in Name；再加操作提示 */
+  function syncLabel() {
+    desk.setAttribute('aria-label',
+      desk.textContent.replace(/\s+/g, ' ').trim() + '。按住蓄势，松开落印，Esc 取消');
+  }
+
+  function setMeter(p) {
+    meterBar.style.transform = 'scaleX(' + (0.02 + p * 0.98).toFixed(3) + ')';
+  }
+
+  function start() {
+    if (holding) return;
+    holding = true;
+    pressure = 0;
+    t0 = performance.now();
+    desk.classList.add('is-press');
+    desk.classList.remove('is-fall');
+    cancelAnimationFrame(raf);
+    step();
+    say('印章抬起蓄势，按住越久印泥越浓');
+  }
+
+  function step() {
+    if (!holding) return;
+    pressure = Math.min(1, (performance.now() - t0) / 1250);
+    setMeter(pressure);
+    raf = requestAnimationFrame(step);
+  }
+
+  function fall(p) {
+    desk.classList.remove('is-press');
+    desk.classList.add('is-fall');
+    setTimeout(() => desk.classList.remove('is-fall'), 220);
+    stampMark(p);
+  }
+
+  function stampMark(p) {
+    if (count >= MAX) {
+      say('已经盖满六个印了，先擦掉一个');
+      setMeter(0);
+      pressure = 0;
+      return;
+    }
+    count += 1;
+    const mark = document.createElement('div');
+    mark.className = 'mark';
+    const span = document.createElement('span');
+    span.textContent = '已批准';
+    mark.append(span);
+
+    const strength = 0.22 + p * 0.78;
+    const dx = (count % 3 - 1) * 12;
+    const dy = ((count + 1) % 3 - 1) * 8;
+    mark.style.opacity = String(strength.toFixed(2));
+    mark.style.borderWidth = (1 + p * 2).toFixed(1) + 'px';
+    mark.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + (-7 - p * 3).toFixed(1) + 'deg) scale(' + (1 + p * 0.03).toFixed(2) + ')';
+    marks.append(mark);
+    syncLabel();
+
+    setMeter(0);
+    pressure = 0;
+    say('印章落下，压力 ' + Math.round(p * 100) + '%，印泥' +
+      (p > 0.72 ? '很浓' : p > 0.34 ? '适中' : '偏淡') + '，已盖 ' + count + ' 个');
+  }
+
+  function release() {
+    if (!holding) return;
+    holding = false;
+    cancelAnimationFrame(raf);
+    const p = Math.max(0.06, pressure);
+    if (pressure < 0.03) {
+      desk.classList.remove('is-press');
+      setMeter(0);
+      say('只按了一下，印章轻轻点过，没留下印');
+      return;
+    }
+    fall(p);
+  }
+
+  function cancel() {
+    if (!holding) return;
+    holding = false;
+    cancelAnimationFrame(raf);
+    desk.classList.remove('is-press');
+    setMeter(0);
+    pressure = 0;
+    say('已取消，印章收回去');
+  }
+
+  desk.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    desk.setPointerCapture(ev.pointerId);
+    desk.focus();
+    start();
+  });
+  desk.addEventListener('pointerup', release);
+  desk.addEventListener('pointercancel', cancel);
+  desk.addEventListener('lostpointercapture', () => { if (holding) cancel(); });
+
+  desk.addEventListener('keydown', ev => {
+    if (ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      if (!ev.repeat) start();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      cancel();
+    }
+  });
+  desk.addEventListener('keyup', ev => {
+    if (ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      release();
+    }
+  });
+
+  document.getElementById('clear').addEventListener('click', () => {
+    if (!marks.lastElementChild) { say('还没有盖过章'); return; }
+    marks.lastElementChild.remove();
+    count = Math.max(0, count - 1);
+    syncLabel();
+    say('擦掉一个印，还剩 ' + count + ' 个');
+  });
+
+  setMeter(0);
+  syncLabel();
+  say('按住这张申请单，松手就盖章');
+})();
+</script>
+</body>
+</html>

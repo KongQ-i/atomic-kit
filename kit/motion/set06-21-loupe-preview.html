@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>放大镜预览 · Loupe Preview</title>
+<meta name="description" content="放大镜滑过印样：2.6 倍、曲面玻璃边、会吸附到最近的照片，点击锁定显示名称。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+  .sheet-wrap {
+    position: relative; height: 226px; overflow: hidden;
+    border-radius: 12px; background: var(--raised);
+    cursor: crosshair; touch-action: none;
+  }
+  .sheet-wrap:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 1px var(--ink); }
+  .sheet {
+    position: absolute; inset: 0; display: grid;
+    grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr);
+    gap: 5px; padding: 5px;
+  }
+  .tile {
+    position: relative; border-radius: 5px; overflow: hidden;
+    background: var(--g);
+  }
+  .tile::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 42%, rgba(0, 0, 0, .18));
+  }
+  .motif {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at var(--sx, 70%) 24%, rgba(255, 255, 255, .8) 0 7%, transparent 8%),
+      linear-gradient(to bottom,
+        rgba(0, 0, 0, 0) var(--hz, 62%),
+        rgba(0, 0, 0, .2) var(--hz, 62%),
+        rgba(0, 0, 0, .2) calc(var(--hz, 62%) + 2px),
+        rgba(0, 0, 0, 0) calc(var(--hz, 62%) + 3px));
+  }
+  .loupe {
+    position: absolute; width: 118px; height: 118px; margin: -59px 0 0 -59px;
+    border-radius: 50%; overflow: hidden; pointer-events: none;
+    border: 2px solid var(--ink);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .28), inset 0 0 0 3px rgba(255, 255, 255, .55);
+    background: var(--raised);
+    will-change: left, top;
+  }
+  .loupe__inner {
+    position: absolute; top: 0; left: 0; transform-origin: 0 0;
+    display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr);
+    gap: 5px; padding: 5px; background: var(--raised);
+  }
+  .loupe__glass {
+    position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .5), transparent 46%);
+    box-shadow: inset 0 0 16px rgba(0, 0, 0, .28);
+  }
+  .cap {
+    margin: 10px 0 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>放大镜预览</h1>
+  <p class="lede">放大镜滑过印样，2.6 倍放大，会轻轻吸住最近的照片。</p>
+
+  <section class="card">
+    <div class="sheet-wrap" id="wrap" tabindex="0" role="group"
+         aria-label="印样：方向键选照片，回车锁定并读出名称">
+      <div class="sheet" id="sheet"></div>
+      <div class="loupe" id="loupe" aria-hidden="true">
+        <div class="loupe__inner" id="lens"></div>
+        <div class="loupe__glass"></div>
+      </div>
+    </div>
+    <p class="cap" id="cap">滑过印样看看</p>
+    <p class="hint">
+      <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 换照片
+      <kbd>Enter</kbd> 锁定
+      <kbd>Esc</kbd> 松开
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">方向键选照片，回车锁定并读出名称</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const wrap = document.getElementById('wrap');
+  const sheet = document.getElementById('sheet');
+  const lens = document.getElementById('lens');
+  const loupe = document.getElementById('loupe');
+  const cap = document.getElementById('cap');
+  const live = document.getElementById('live');
+
+  const ZOOM = 2.6;
+  const SNAP = 30;
+  const COLS = 4;
+
+  const SHOTS = [
+    { n: '海岬', g: 'linear-gradient(165deg, #b7c7d2, #6d879b 58%, #2f465a)' },
+    { n: '铁桥', g: 'linear-gradient(150deg, #cfd3d6, #8d949b 52%, #4c545c)' },
+    { n: '石阶', g: 'linear-gradient(170deg, #d6cdbf, #a79b88 55%, #6d6152)' },
+    { n: '树影', g: 'linear-gradient(160deg, #c3ccb9, #85937a 55%, #4a5745)' },
+    { n: '夜街', g: 'linear-gradient(155deg, #5c6472, #2f3540 62%, #171b22)' },
+    { n: '沙丘', g: 'linear-gradient(140deg, #e2d6c0, #c2a97f 56%, #8a7350)' },
+    { n: '窗光', g: 'linear-gradient(175deg, #e7e2d8, #bfae94 58%, #7b6a52)' },
+    { n: '旧墙', g: 'linear-gradient(165deg, #cbbfae, #a08f7a 55%, #6a5c4c)' },
+    { n: '雨棚', g: 'linear-gradient(150deg, #b9c6c4, #7d8f8d 58%, #47585a)' },
+    { n: '船坞', g: 'linear-gradient(160deg, #c2c8cb, #87919a 55%, #4e5862)' },
+    { n: '草坡', g: 'linear-gradient(145deg, #cdd3bb, #93a07a 58%, #56603f)' },
+    { n: '码头', g: 'linear-gradient(170deg, #c9cdd0, #9099a1 56%, #545d67)' }
+  ];
+
+  const tiles = [];
+  const lensTiles = [];
+  let centers = [];
+
+  function build(target, store) {
+    SHOTS.forEach((s, i) => {
+      const t = document.createElement('div');
+      t.className = 'tile';
+      t.style.setProperty('--g', s.g);
+      t.style.setProperty('--hz', (44 + (i * 13) % 26) + '%');
+      t.style.setProperty('--sx', (26 + (i * 27) % 48) + '%');
+      const motif = document.createElement('span');
+      motif.className = 'motif';
+      t.append(motif);
+      target.append(t);
+      store.push(t);
+    });
+  }
+
+  build(sheet, tiles);
+  build(lens, lensTiles);
+
+  let lx = 0, ly = 0, tx = 0, ty = 0;
+  let raf = 0;
+  let locked = false;
+  let sel = 0;
+  let press = null;
+  let moved = 0;
+
+  const W = 118;          // 镜片直径
+  const half = W / 2;
+
+  function measure() {
+    centers = tiles.map(t => ({
+      x: t.offsetLeft + t.offsetWidth / 2,
+      y: t.offsetTop + t.offsetHeight / 2
+    }));
+  }
+
+  function nearest(x, y) {
+    let best = 0, bestD = Infinity;
+    centers.forEach((c, i) => {
+      const d = (c.x - x) * (c.x - x) + (c.y - y) * (c.y - y);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return { i: best, d: Math.sqrt(bestD) };
+  }
+
+  function paintLens() {
+    loupe.style.left = lx.toFixed(1) + 'px';
+    loupe.style.top = ly.toFixed(1) + 'px';
+    lens.style.width = sheet.clientWidth + 'px';
+    lens.style.height = sheet.clientHeight + 'px';
+    lens.style.transform =
+      'translate(' + (half - lx * ZOOM).toFixed(1) + 'px,' +
+      (half - ly * ZOOM).toFixed(1) + 'px) scale(' + ZOOM + ')';
+  }
+
+  function loop() {
+    const k = 0.24;
+    lx += (tx - lx) * k;
+    ly += (ty - ly) * k;
+    if (Math.abs(tx - lx) < 0.2 && Math.abs(ty - ly) < 0.2) {
+      lx = tx; ly = ty;
+      paintLens();
+      raf = 0;
+      return;
+    }
+    paintLens();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function kick() {
+    if (reduce.matches) {
+      lx = tx; ly = ty; paintLens();
+      raf = 0;
+      return;
+    }
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+
+  function setName(i) {
+    sel = i;
+    cap.textContent = locked ? '已锁定：' + SHOTS[i].n : SHOTS[i].n;
+  }
+
+  function say(t) { live.textContent = t; }
+
+  function lockAt(i) {
+    locked = true;
+    sel = i;
+    tx = centers[i].x;
+    ty = centers[i].y;
+    kick();
+    setName(i);
+    say('已锁定「' + SHOTS[i].n + '」，再按回车松开');
+  }
+
+  function unlock(announce) {
+    locked = false;
+    setName(sel);
+    cap.textContent = SHOTS[sel].n;
+    if (announce) say('已松开，继续滑动查看');
+  }
+
+  function track(x, y) {
+    const n = nearest(x, y);
+    if (n.d < SNAP) {
+      /* 靠近就轻轻吸到照片中心 */
+      tx += (centers[n.i].x - tx) * 0.6;
+      ty += (centers[n.i].y - ty) * 0.6;
+      if (n.i !== sel) setName(n.i);
+    } else {
+      tx = x;
+      ty = y;
+      if (n.i !== sel) setName(n.i);
+    }
+    kick();
+  }
+
+  wrap.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    wrap.focus({ preventScroll: true });
+    wrap.setPointerCapture(ev.pointerId);
+    press = { x: ev.clientX, y: ev.clientY };
+    moved = 0;
+    if (!locked) {
+      const r = sheet.getBoundingClientRect();
+      track(ev.clientX - r.left, ev.clientY - r.top);
+    }
+  });
+
+  wrap.addEventListener('pointermove', ev => {
+    if (locked) return;
+    const r = sheet.getBoundingClientRect();
+    if (press !== null) moved = Math.max(moved, Math.hypot(ev.clientX - press.x, ev.clientY - press.y));
+    if (!centers.length) return;
+    track(ev.clientX - r.left, ev.clientY - r.top);
+  });
+
+  function release(ev) {
+    if (press === null) return;
+    press = null;
+    if (moved > 6 || locked) return;
+    const r = sheet.getBoundingClientRect();
+    const n = nearest(ev.clientX - r.left, ev.clientY - r.top);
+    lockAt(n.i);
+  }
+  wrap.addEventListener('pointerup', release);
+  wrap.addEventListener('pointercancel', () => { press = null; });
+
+  wrap.addEventListener('keydown', ev => {
+    const k = ev.key;
+    if (k === 'Enter') {
+      ev.preventDefault();
+      if (locked) unlock(true); else lockAt(sel);
+      return;
+    }
+    if (k === 'Escape') {
+      if (locked) { ev.preventDefault(); unlock(true); }
+      return;
+    }
+    let dx = 0, dy = 0;
+    if (k === 'ArrowLeft') dx = -1;
+    else if (k === 'ArrowRight') dx = 1;
+    else if (k === 'ArrowUp') dy = -1;
+    else if (k === 'ArrowDown') dy = 1;
+    else return;
+    ev.preventDefault();
+    const col = Math.min(COLS - 1, Math.max(0, (sel % COLS) + dx));
+    const row = Math.min(2, Math.max(0, Math.floor(sel / COLS) + dy));
+    const i = row * COLS + col;
+    setName(i);
+    tx = centers[i].x;
+    ty = centers[i].y;
+    kick();
+    say(SHOTS[i].n);
+  });
+
+  function init() {
+    measure();
+    if (!centers.length) return;
+    const start = Math.min(5, centers.length - 1);
+    const c = centers[start];
+    lx = c.x; ly = c.y; tx = c.x; ty = c.y;
+    paintLens();
+    setName(start);
+    say('停在「' + SHOTS[start].n + '」，方向键换照片，回车锁定');
+  }
+
+  addEventListener('resize', () => {
+    measure();
+    if (!centers.length) return;
+    if (locked) { tx = centers[sel].x; ty = centers[sel].y; lx = tx; ly = ty; paintLens(); return; }
+    const c = centers[sel];
+    if (!c) return;
+    lx = tx = c.x;
+    ly = ty = c.y;
+    paintLens();
+  });
+
+  requestAnimationFrame(init);
+})();
+</script>
+</body>
+</html>

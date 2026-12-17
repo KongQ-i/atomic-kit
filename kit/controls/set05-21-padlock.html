@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>挂锁解锁 · Padlock</title>
+<meta name="description" content="锁梁抬起并转开，锁孔由实心点变成透光小孔，状态一行同步变色。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --ok: #16794b;
+    --ok-soft: rgba(22, 121, 75, .16);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+    --act: 380ms;
+    --act-ease: cubic-bezier(.2, .9, .25, 1.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --ok: #6ad3a4;
+      --ok-soft: rgba(106, 211, 164, .2);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body { min-height: 100dvh; }
+  body {
+    margin: 0; display: grid; place-items: center; align-content: center; padding: 48px 18px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 3px; font-size: var(--fs-title); line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.5; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 12px;
+  }
+
+  .demo {
+    position: relative; height: 226px; display: grid; place-items: center;
+    border-radius: 12px; background: var(--raised); overflow: hidden;
+    box-shadow: inset 0 0 0 0 var(--ok-soft);
+    transition: box-shadow var(--act) ease;
+  }
+  .card.is-open .demo { box-shadow: inset 0 0 0 2px var(--ok-soft); }
+
+  .lock {
+    position: relative; width: 148px; height: 184px;
+  }
+  .shackle {
+    position: absolute; left: 50%; top: 2px;
+    width: 86px; height: 84px; margin-left: -43px;
+    border: 9px solid var(--ink);
+    border-bottom: 0;
+    border-radius: 43px 43px 0 0;
+    transform-origin: 76% 100%;
+    transform: translateY(22px) rotate(0deg);
+    transition: transform var(--act) var(--act-ease), border-color var(--act) ease;
+  }
+  .card.is-open .shackle {
+    transform: translateY(2px) rotate(15deg);
+  }
+  .body {
+    position: absolute; left: 50%; bottom: 0;
+    width: 116px; height: 104px; margin-left: -58px;
+    border-radius: 18px; border: 2px solid var(--ink);
+    background: var(--surface);
+    display: grid; place-items: center;
+    transition: border-color var(--act) ease;
+  }
+  .card.is-open .body { border-color: var(--ok); }
+
+  .keyhole { position: relative; width: 16px; height: 30px; }
+  .keyhole .dot {
+    position: absolute; left: 0; top: 0; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--ink);
+    transition: background-color var(--act) ease, box-shadow var(--act) ease, transform var(--act) var(--act-ease);
+  }
+  .keyhole .stem {
+    position: absolute; left: 50%; top: 10px; width: 9px; height: 17px; margin-left: -4.5px;
+    background: var(--ink); border-radius: 0 0 4px 4px;
+    transform-origin: 50% 0;
+    transition: opacity 260ms ease, transform var(--act) ease;
+  }
+  .card.is-open .keyhole .dot {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 2px var(--ok), 0 0 0 4px var(--ok-soft);
+    transform: scale(.78);
+  }
+  .card.is-open .keyhole .stem { opacity: 0; transform: scaleY(.35); }
+
+  .led {
+    position: absolute; right: 12px; bottom: 12px;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--rail);
+    transition: background-color var(--act) ease, box-shadow var(--act) ease;
+  }
+  .card.is-open .led { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
+
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .btn:hover { color: var(--ink); border-color: var(--ink-3); }
+  .btn:active { background: var(--raised); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 17px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+    transition: color var(--act) ease;
+  }
+  .card.is-open .status { color: var(--ok); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shackle, .body, .keyhole .dot, .keyhole .stem, .led, .demo, .status, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>挂锁解锁</h1>
+  <p class="lede">锁梁抬起并转开 15°，锁孔从实心点变成透光小孔。</p>
+
+  <section class="card" id="card">
+    <div class="demo" id="demo">
+      <div class="lock" aria-hidden="true">
+        <div class="shackle"></div>
+        <div class="body">
+          <span class="keyhole"><i class="dot"></i><i class="stem"></i></span>
+          <span class="led"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="toggle" type="button" aria-pressed="false">开锁</button>
+    </div>
+
+    <p class="hint"><kbd>Enter</kbd> / <kbd>空格</kbd> 开锁 / 上锁</p>
+    <p class="status" id="live" role="status" aria-live="polite">已上锁</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const card = document.getElementById('card');
+  const btn = document.getElementById('toggle');
+  const live = document.getElementById('live');
+  let open = false;
+
+  const say = t => { live.textContent = t; };
+
+  function paint() {
+    card.classList.toggle('is-open', open);
+    btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+    btn.textContent = open ? '上锁' : '开锁';
+    btn.setAttribute('aria-label', open ? '上锁，锁梁会落回' : '开锁，锁梁抬起并转开');
+  }
+
+  btn.addEventListener('click', () => {
+    open = !open;
+    paint();
+    say(open ? '已解锁 · 锁梁抬起 15°' : '已上锁');
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

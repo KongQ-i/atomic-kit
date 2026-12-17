@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>槽轮翻页 · Geneva Pager</title>
+<meta name="description" content="由槽轮机构驱动的翻页：主动轮每转一圈恰好拨动一页，起停平顺，随后停歇锁定；连续点击会排队转动。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 14px 16px;
+  }
+
+  .win {
+    position: relative; height: 172px; border-radius: 14px; overflow: hidden;
+    background: var(--raised);
+  }
+  .page {
+    position: absolute; inset: 0; padding: 14px 14px 16px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    background: var(--raised);
+  }
+  .page + .page { transform: translateX(100%); }
+  .page__art {
+    position: absolute; left: 14px; right: 14px; top: 14px; height: 62px;
+    border-radius: 10px; border: 1px solid var(--rail); background: var(--surface);
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .page__art i {
+    display: block; position: absolute; right: 18px; top: 12px;
+    width: 16px; height: 16px; border-radius: 50%; background: var(--ink-2); opacity: .55;
+  }
+  /* 抽象的山与地平线，比一排灰条更像一张图 */
+  .page__art::after {
+    content: ''; position: absolute; inset: auto 0 0 0; height: 34px;
+    background: var(--rail);
+    clip-path: polygon(0 100%, 0 62%, 24% 24%, 42% 58%, 60% 20%, 80% 52%, 100% 30%, 100% 100%);
+  }
+  .page__no {
+    font-size: var(--fs-cap); font-weight: 500; color: var(--ink-2);
+    font-variant-numeric: tabular-nums; letter-spacing: .08em;
+  }
+  .page__title { margin: 2px 0 0; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .page__meta { margin: 2px 0 0; font-size: var(--fs-cap); color: var(--ink-2); }
+
+  /* 槽轮机构：拨销轮 + 四槽轮，同一张 SVG 里按 d = a / sin(π/z) 摆位 */
+  .mech {
+    position: relative; height: 116px; margin-top: 10px;
+    border-radius: 12px; background: var(--raised); overflow: hidden;
+  }
+  .mech__svg { display: block; width: 100%; height: 100%; }
+  .wheel__body { fill: var(--surface); stroke: var(--ink); stroke-width: 1.1; stroke-linejoin: round; }
+  .wheel__hub { fill: none; stroke: var(--ink); stroke-width: 1.1; opacity: .35; }
+  .wheel__dot { fill: var(--ink); opacity: .55; }
+  .wheel__mark { fill: var(--ink); opacity: .5; }
+  .crank__disc { fill: var(--raised); stroke: var(--ink); stroke-width: 1.1; }
+  .crank__arm { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+  .crank__pin { fill: var(--ink); }
+
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i {
+    display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--rail);
+    transition: background .2s, width .2s;
+  }
+  .dots i.on { background: var(--ink); width: 16px; border-radius: 3px; }
+
+  .controls { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .nav {
+    min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--rail);
+    border-radius: 11px; background: var(--surface); color: var(--ink);
+    font: 500 var(--fs-body) var(--font); cursor: pointer;
+    transition: background .16s, border-color .16s;
+  }
+  .nav:hover { background: var(--accent-soft); border-color: var(--ink-3); }
+  .nav:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .counter {
+    margin-left: auto; font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dots i, .nav { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>槽轮翻页</h1>
+  <p class="lede">主动轮转一圈，槽轮只拨过一格；拨完就停歇锁定。</p>
+
+  <section class="card">
+    <div class="win" id="win"></div>
+
+    <div class="mech" aria-hidden="true">
+      <svg class="mech__svg" viewBox="0 0 86 58" preserveAspectRatio="xMidYMid meet">
+        <g id="wheelG" transform="translate(60.31 29)">
+          <path id="wheelPath" class="wheel__body" fill-rule="evenodd"></path>
+          <circle class="wheel__mark" cx="11.3" cy="11.3" r="1.3"></circle>
+          <circle class="wheel__hub" r="4.2"></circle>
+          <circle class="wheel__dot" r="1.5"></circle>
+        </g>
+        <g transform="translate(29.2 29)">
+          <circle class="crank__disc" r="12"></circle>
+          <g id="crankRot">
+            <line class="crank__arm" x1="0" y1="0" x2="22" y2="0"></line>
+            <circle class="crank__pin" cx="22" cy="0" r="2.6"></circle>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="dots" id="dots" aria-hidden="true"></div>
+
+    <div class="controls">
+      <button class="nav" type="button" id="prev" aria-label="上一页">上一页</button>
+      <button class="nav" type="button" id="next" aria-label="下一页">下一页</button>
+      <span class="counter" id="counter">1 / 4</span>
+    </div>
+
+    <p class="hint">
+      <kbd>←</kbd><kbd>→</kbd>翻页 <kbd>Home</kbd><kbd>End</kbd>首尾，连按会排队转动
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const PAGES = [
+    { no: '01', title: '清晨的渡口', meta: '06:20 · 逆光' },
+    { no: '02', title: '雨后的石阶', meta: '09:40 · 微距' },
+    { no: '03', title: '午后的车站', meta: '13:05 · 长焦' },
+    { no: '04', title: '夜里的桥', meta: '21:30 · 慢门' }
+  ];
+  const DWELL = 150;
+  const TURN = 640;
+
+  /* —— 槽轮几何：z 槽、主动轮半径 a、圆心距 d = a / sin(π/z) —— */
+  const Z = 4;                              // 槽数 = 页数
+  const A = 22;                             // 主动轮半径（拨销回转半径）
+  const CD = A / Math.sin(Math.PI / Z);     // 31.11
+  const RW = A;                             // 槽轮外径 = a·cot(π/z) = a
+  const HW = 3.8;                           // 槽半宽（拨销直径 5.2 + 1.2 余量）
+  const RIN = 6.2;                          // 槽内端半径（拨销最深 9.11，销半径 2.6）
+  const CX = 29.2, CY = 29, WX = CX + CD, WY = CY;   // 60.31
+  const PSI0 = 315;                         // 起动角：拨销正对槽口（相切对齐）
+  const ENGAGE = 45;                        // 啮合期间槽轮转角的一半 = π/z
+
+  const win = document.getElementById('win');
+  const dots = document.getElementById('dots');
+  const counter = document.getElementById('counter');
+  const live = document.getElementById('live');
+  const wheelG = document.getElementById('wheelG');
+  const wheelPath = document.getElementById('wheelPath');
+  const crankRot = document.getElementById('crankRot');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let index = 0;
+  let busy = false;
+  let queue = [];
+  let pendingTarget = 0;      // 当前正在执行（或刚完成）的拨动目标页
+  let turns = 0;
+  let current = null;
+
+  /* —— 槽轮轮廓：轮缘圆弧 + 四条径向槽 —— */
+  (function buildWheel() {
+    const step = 2 * Math.PI / Z;
+    const ha = Math.asin(HW / RW);
+    const u = Math.sqrt(RW * RW - HW * HW);
+    const f = n => n.toFixed(2);
+    const at = (a, r) => [r * Math.cos(a), r * Math.sin(a)];
+    let d = '';
+    for (let i = 0; i < Z; i++) {
+      const a1 = (i + 1) * step;
+      if (i === 0) {
+        const p = at(ha, RW);
+        d += 'M' + f(p[0]) + ' ' + f(p[1]);
+      }
+      const e = at(a1 - ha, RW);
+      d += 'A' + RW + ' ' + RW + ' 0 0 1 ' + f(e[0]) + ' ' + f(e[1]);
+      [[u, -HW], [RIN, -HW], [RIN, HW], [u, HW]].forEach(([pu, pv]) => {
+        const x = pu * Math.cos(a1) - pv * Math.sin(a1);
+        const y = pu * Math.sin(a1) + pv * Math.cos(a1);
+        d += 'L' + f(x) + ' ' + f(y);
+      });
+    }
+    wheelPath.setAttribute('d', d + 'Z');
+  })();
+
+  /* 槽轮转角由几何直接解出：槽的中心线始终对准拨销，其余时间锁止 */
+  function wheelPhase(psi) {
+    const m = ((psi % 360) + 360) % 360;
+    if (m < ENGAGE || m >= 360 - ENGAGE) {
+      const px = CX + A * Math.cos(psi * Math.PI / 180);
+      const py = CY + A * Math.sin(psi * Math.PI / 180);
+      let d = Math.atan2(py - WY, px - WX) * 180 / Math.PI;
+      if (d > -90) d -= 360;
+      return d + 180;
+    }
+    return -ENGAGE;
+  }
+
+  function drawMechanism(psi) {
+    const f = wheelPhase(psi);
+    wheelG.setAttribute('transform',
+      'translate(' + f2(WX) + ' ' + f2(WY) + ') rotate(' + (f - 90 * turns).toFixed(2) + ')');
+    crankRot.setAttribute('transform', 'rotate(' + psi.toFixed(2) + ')');
+    return f;
+  }
+  const f2 = n => n.toFixed(2);
+
+  function pageProgress(f) {
+    return Math.min(1, Math.max(0, (ENGAGE - f) / (ENGAGE * 2)));
+  }
+
+  PAGES.forEach(() => dots.append(document.createElement('i')));
+  const dotEls = [...dots.children];
+
+  function say(text) { live.textContent = text; }
+
+  function buildPage(i) {
+    const data = PAGES[i];
+    const page = document.createElement('div');
+    page.className = 'page';
+    page.setAttribute('role', 'group');
+    page.setAttribute('aria-roledescription', '幻灯片');
+    page.setAttribute('aria-label', (i + 1) + ' / ' + PAGES.length + '，' + data.title);
+
+    const art = document.createElement('div');
+    art.className = 'page__art';
+    art.append(document.createElement('i'));
+
+    const no = document.createElement('span');
+    no.className = 'page__no';
+    no.textContent = data.no;
+
+    const title = document.createElement('p');
+    title.className = 'page__title';
+    title.textContent = data.title;
+
+    const meta = document.createElement('p');
+    meta.className = 'page__meta';
+    meta.textContent = data.meta;
+
+    page.append(art, no, title, meta);
+    return page;
+  }
+
+  function paintChrome() {
+    counter.textContent = (index + 1) + ' / ' + PAGES.length;
+    dotEls.forEach((d, i) => d.classList.toggle('on', i === index));
+  }
+
+  function mount(i) {
+    if (current) current.remove();
+    current = buildPage(i);
+    current.style.transform = 'none';
+    win.append(current);
+    index = i;
+    paintChrome();
+  }
+
+  function step(to) {
+    const from = index;
+    const dir = to > from ? 1 : -1;
+    pendingTarget = to;
+    busy = true;
+    const start = performance.now();
+
+    if (reduce.matches) {
+      turns += 1;
+      drawMechanism(PSI0);
+      mount(to);
+      busy = false;
+      say('已切到第 ' + (index + 1) + ' 页，' + PAGES[index].title + '，槽轮锁定');
+      finishTurn();
+      return;
+    }
+
+    const outgoing = current;
+    const incoming = buildPage(to);
+    incoming.style.transform = 'translateX(' + (dir * 100) + '%)';
+    win.append(incoming);
+
+    function frame(ts) {
+      const p = Math.min(1, (ts - start) / TURN);
+      const cp = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const f = drawMechanism(PSI0 + 360 * cp);
+      const prog = pageProgress(f);
+      outgoing.style.transform = 'translateX(' + (-dir * prog * 100) + '%)';
+      incoming.style.transform = 'translateX(' + (dir * (1 - prog) * 100) + '%)';
+      if (p < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        turns += 1;
+        drawMechanism(PSI0);
+        outgoing.remove();
+        incoming.style.transform = 'none';
+        current = incoming;
+        index = to;
+        paintChrome();
+        say('已切到第 ' + (index + 1) + ' 页，' + PAGES[index].title + '，槽轮锁定');
+        setTimeout(finishTurn, DWELL);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function finishTurn() {
+    busy = false;
+    pendingTarget = index;
+    if (queue.length) request(queue.shift());
+  }
+
+  function request(dir) {
+    if (busy) {
+      const projected = pendingTarget + queue.reduce((sum, d) => sum + d, 0) + dir;
+      if (projected < 0 || projected > PAGES.length - 1) {
+        say(projected < 0 ? '已经是第一页' : '已经是最后一页');
+        return;
+      }
+      if (queue.length >= 3) {
+        say('已排满 3 次，等前面的拨完再按');
+        return;
+      }
+      queue.push(dir);
+      say('已排队：第 ' + (projected + 1) + ' 页，前一次拨动还没停');
+      return;
+    }
+    const to = index + dir;
+    if (to < 0 || to > PAGES.length - 1) {
+      say(dir < 0 ? '已经是第一页' : '已经是最后一页');
+      return;
+    }
+    step(to);
+  }
+
+  document.getElementById('prev').addEventListener('click', () => request(-1));
+  document.getElementById('next').addEventListener('click', () => request(1));
+
+  addEventListener('keydown', ev => {
+    if (ev.target && /input|textarea/i.test(ev.target.tagName)) return;
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); request(-1); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); request(1); }
+    else if (ev.key === 'Home') { ev.preventDefault(); if (!busy && index !== 0) step(0); }
+    else if (ev.key === 'End') { ev.preventDefault(); if (!busy && index !== PAGES.length - 1) step(PAGES.length - 1); }
+  });
+
+  mount(0);
+  drawMechanism(PSI0);
+  say('第 1 页，' + PAGES[0].title + '。按右箭头拨动槽轮');
+})();
+</script>
+</body>
+</html>

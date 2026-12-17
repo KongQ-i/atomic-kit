@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>设备同步 · Device Sync</title>
+<meta name="description" content="每台设备按自己的节奏闪烁，像萤火虫。点同步后耦合逐渐增强，闪光慢慢对齐；点某台设备可以把它排除。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 14px 14px;
+  }
+
+  .pen {
+    position: relative; height: 196px; border-radius: 14px;
+    background: var(--raised); overflow: hidden;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 6px; padding: 12px;
+  }
+  .dev {
+    position: relative; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 6px;
+    min-height: 74px; padding: 4px;
+    border: 1px solid transparent; border-radius: 12px;
+    background: var(--surface); color: var(--ink);
+    font: 400 var(--fs-cap) var(--font); cursor: pointer;
+    transition: background .2s, border-color .2s, opacity .2s;
+  }
+  .dev:hover { border-color: var(--ink-3); }
+  .dev:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .dev.is-out { border-style: dashed; border-color: var(--ink-3); }
+  .dev.is-out .dev__name { color: var(--ink-2); }
+  .dev:last-child { grid-column: 2 / 3; }
+  .dev__dot {
+    display: block; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--ink); transform: scale(.55); opacity: .3;
+    will-change: transform, opacity;
+  }
+  .dev.is-out .dev__dot { background: var(--ink-2); }
+  .dev__name { line-height: 1.3; }
+  .dev__state { font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.2; }
+
+  .couple {
+    display: flex; align-items: center; gap: 8px; margin-top: 12px;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .couple__bar {
+    flex: 1 1 auto; height: 6px; border-radius: 3px; background: var(--rail); overflow: hidden;
+  }
+  .couple__bar i {
+    display: block; height: 100%; width: 100%; border-radius: 3px; background: var(--ink);
+    transform: scaleX(0); transform-origin: left center;
+  }
+  .couple b { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 620; }
+
+  .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--ink);
+    border-radius: 11px; background: var(--ink); color: var(--surface);
+    font: 500 var(--fs-body) var(--font); cursor: pointer;
+    transition: opacity .16s, background .2s;
+  }
+  .btn:hover { opacity: .88; }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 5px var(--ink); }
+  .btn.is-on { background: var(--surface); color: var(--ink); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dev, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>设备同步</h1>
+  <p class="lede">各设备按自己的节奏闪，开启同步后耦合加强，闪光会锁在一起。</p>
+
+  <section class="card">
+    <div class="pen" id="pen" role="group" aria-label="设备列表，空格可排除某台设备"></div>
+
+    <div class="couple">
+      <span>耦合</span>
+      <span class="couple__bar" aria-hidden="true"><i id="bar"></i></span>
+      <b id="pct">0%</b>
+    </div>
+
+    <div class="acts">
+      <button class="btn" type="button" id="sync" aria-pressed="false">开始同步</button>
+    </div>
+
+    <p class="hint">
+      <kbd>空格</kbd>排除 / 加入设备 <kbd>S</kbd>开关同步 <kbd>R</kbd>重置
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const DEVICES = [
+    { name: '手机', w0: 1.05 },
+    { name: '耳机', w0: 1.32 },
+    { name: '手表', w0: 0.86 },
+    { name: '音箱', w0: 1.17 },
+    { name: '台灯', w0: 0.97 }
+  ];
+
+  const pen = document.getElementById('pen');
+  const bar = document.getElementById('bar');
+  const pct = document.getElementById('pct');
+  const syncBtn = document.getElementById('sync');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const nodes = [];
+  let syncing = false;
+  let coupling = 0;
+  let raf = 0;
+  let last = 0;
+
+  function say(text) { live.textContent = text; }
+
+  DEVICES.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dev';
+    b.dataset.i = String(i);
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', d.name + '独立，正在按自己的节奏闪');
+
+    const dot = document.createElement('span');
+    dot.className = 'dev__dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    const name = document.createElement('span');
+    name.className = 'dev__name';
+    name.textContent = d.name;
+
+    const state = document.createElement('span');
+    state.className = 'dev__state';
+    state.textContent = '独立';
+
+    b.append(dot, name, state);
+    b.addEventListener('click', () => toggleDevice(i));
+    nodes.push({ el: b, dot, state, theta: Math.random() * Math.PI * 2, out: false });
+    pen.append(b);
+  });
+
+  function labelFor(i) {
+    const n = nodes[i];
+    return DEVICES[i].name + n.state.textContent +
+      (n.out ? '，已排除，不再参与同步' : '，参与同步，按空格切换');
+  }
+
+  function toggleDevice(i) {
+    const n = nodes[i];
+    n.out = !n.out;
+    n.el.setAttribute('aria-pressed', n.out ? 'true' : 'false');
+    n.el.classList.toggle('is-out', n.out);
+    n.state.textContent = n.out ? '排除' : (syncing ? '跟随' : '独立');
+    n.el.setAttribute('aria-label', labelFor(i));
+    say(DEVICES[i].name + (n.out ? ' 已排除，不再参与同步' : ' 已加入同步'));
+    if (reduce.matches) {
+      if (syncing) settledReduced();
+      else draw(16);
+    }
+  }
+
+  function setSync(on) {
+    syncing = on;
+    syncBtn.classList.toggle('is-on', on);
+    syncBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    syncBtn.textContent = on ? '停止同步' : '开始同步';
+    nodes.forEach((n, i) => {
+      if (!n.out) n.state.textContent = on ? '跟随' : '独立';
+      n.el.setAttribute('aria-label', labelFor(i));
+    });
+    say(on ? '开始同步，耦合逐步加强，闪光会慢慢对齐' : '同步停了，各设备又跑回自己的节奏');
+    if (reduce.matches) settledReduced();
+  }
+
+  /* 减弱动态：不跑循环，直接给出终态（同步时对齐，停止时散开） */
+  function settledReduced() {
+    const active = nodes.filter(n => !n.out);
+    if (syncing) {
+      coupling = 1;
+      if (active.length) {
+        const a = active[0].theta;
+        active.forEach(n => { n.theta = a; });
+      }
+    } else {
+      coupling = 0;
+      active.forEach((n, i) => { n.theta = i * 2 * Math.PI / Math.max(1, active.length); });
+    }
+    draw(0);
+  }
+
+  function order() {
+    const active = nodes.filter(n => !n.out);
+    if (!active.length) return 0;
+    let sx = 0, sy = 0;
+    active.forEach(n => { sx += Math.cos(n.theta); sy += Math.sin(n.theta); });
+    sx /= active.length; sy /= active.length;
+    return Math.min(1, Math.hypot(sx, sy));
+  }
+
+  function frame(ts) {
+    raf = 0;
+    const dt = last ? Math.min(48, ts - last) : 16;
+    last = ts;
+    draw(dt);
+    if (!reduce.matches) raf = requestAnimationFrame(frame);
+    else last = 0;
+  }
+
+  function draw(dt) {
+    const target = syncing ? 1 : 0;
+    coupling += (target - coupling) * Math.min(1, dt / 620);
+
+    const K = 2.7 * coupling;
+    let sx = 0, sy = 0;
+    const active = nodes.filter(n => !n.out);
+    active.forEach(n => { sx += Math.cos(n.theta); sy += Math.sin(n.theta); });
+    const len = active.length || 1;
+    const mx = sx / len, my = sy / len;
+
+    nodes.forEach((n, i) => {
+      if (n.out) {
+        n.theta += DEVICES[i].w0 * dt / 1000 * 1.4;
+      } else {
+        n.theta += DEVICES[i].w0 * dt / 1000;
+        n.theta += K * Math.sin(Math.atan2(my, mx) - n.theta) * dt / 1000;
+      }
+      const pulse = (Math.sin(n.theta) + 1) / 2;
+      n.dot.style.opacity = String((0.22 + pulse * 0.78).toFixed(3));
+      n.dot.style.transform = 'scale(' + (0.5 + pulse * 0.7).toFixed(3) + ')';
+    });
+
+    const o = order();
+    bar.style.transform = 'scaleX(' + o.toFixed(3) + ')';
+    pct.textContent = Math.round(o * 100) + '%';
+  }
+
+  function tick() {
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+
+  syncBtn.addEventListener('click', () => setSync(!syncing));
+
+  addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 's' || ev.key === 'S') { ev.preventDefault(); setSync(!syncing); }
+    else if (ev.key === 'r' || ev.key === 'R') { ev.preventDefault(); reset(); }
+  });
+
+  function reset() {
+    nodes.forEach((n, i) => {
+      n.out = false;
+      n.theta = Math.random() * Math.PI * 2;
+      n.el.classList.remove('is-out');
+      n.el.setAttribute('aria-pressed', 'false');
+      n.state.textContent = '独立';
+      n.el.setAttribute('aria-label', labelFor(i));
+    });
+    coupling = 0;
+    syncing = false;
+    syncBtn.classList.remove('is-on');
+    syncBtn.setAttribute('aria-pressed', 'false');
+    syncBtn.textContent = '开始同步';
+    bar.style.transform = 'scaleX(0)';
+    pct.textContent = '0%';
+    say('已重置，五台设备各自闪烁');
+    if (reduce.matches) draw(16); else tick();
+  }
+
+  reduce.addEventListener('change', () => {
+    if (reduce.matches) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      last = 0;
+      if (syncing) settledReduced(); else draw(0);
+    } else {
+      last = 0;
+      tick();
+    }
+  });
+
+  if (reduce.matches) {
+    draw(16);
+    say('已按你的动效偏好关掉循环闪烁，开关同步会直接显示对齐或散开的结果');
+  } else {
+    say('五台设备节奏各不相同，点开始同步试试');
+    tick();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# 依赖与构建产物
+node_modules/
+__pycache__/
+*.pyc
+
+# 发布包按版本号重新生成；离线合集随 GitHub Releases 提供，不入库
+dist/*.zip
+dist/*.tmp-*
+
+# 系统与编辑器杂项
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/

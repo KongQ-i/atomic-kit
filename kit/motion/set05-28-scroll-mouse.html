@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>滚动提示 · Scroll Mouse</title>
+<meta name="description" content="滚轮圆点向下滚动，提示页面可以滚动。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body { min-height: 100dvh; }
+  body {
+    margin: 0; display: grid; place-items: center; align-content: center; padding: 48px 18px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 3px; font-size: var(--fs-title); line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.5; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 12px;
+  }
+
+  .demo {
+    position: relative; border-radius: 12px; background: var(--raised);
+    overflow: hidden;
+  }
+
+  .view {
+    position: relative; height: 196px; overflow: hidden;
+    border-radius: 12px 12px 0 0;
+  }
+  .view:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .page {
+    position: absolute; left: 10px; right: 10px; top: 10px;
+    transition: transform .42s var(--spring);
+  }
+  .brick {
+    height: 54px; margin-bottom: 8px; padding: 12px;
+    border-radius: 10px; background: var(--surface);
+    border: 1px solid var(--rail);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .brick i { display: block; height: 8px; border-radius: 4px; background: var(--rail); }
+  .brick i:first-child { width: 46%; background: var(--ink-2); opacity: .75; }
+  .brick i:last-child { width: 72%; }
+
+  .cue {
+    position: relative; height: 74px;
+    display: grid; place-items: center;
+    border-top: 1px solid var(--rail);
+    background: var(--raised);
+    transition: opacity .3s;
+  }
+  .cue.is-off { opacity: 0; }
+  .cue.is-off .mouse i { animation-play-state: paused; }
+
+  .mouse {
+    position: relative; width: 26px; height: 42px;
+    border: 2px solid var(--ink); border-radius: 13px;
+    overflow: hidden;
+  }
+  .mouse i {
+    position: absolute; left: 50%; top: 7px;
+    width: 3px; height: 8px; margin-left: -1.5px;
+    border-radius: 2px; background: var(--ink);
+    animation: roll 1.7s ease-in-out infinite;
+  }
+  @keyframes roll {
+    0% { transform: translateY(0); opacity: 0; }
+    18% { opacity: 1; }
+    70% { transform: translateY(16px); opacity: 1; }
+    100% { transform: translateY(16px); opacity: 0; }
+  }
+
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .btn:hover { color: var(--ink); border-color: var(--ink-3); }
+  .btn:active { background: var(--raised); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 17px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mouse i { animation: none; transform: translateY(6px); opacity: .8; }
+    .cue, .btn, .page { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>滚动提示</h1>
+  <p class="lede">底下那个小滚轮一直往下走，告诉你还有内容。</p>
+
+  <section class="card">
+    <div class="demo">
+      <div class="view" id="view" tabindex="0" role="region" aria-label="内容预览">
+        <div class="page" id="page">
+          <div class="brick"><i></i><i></i></div>
+          <div class="brick"><i></i><i></i></div>
+          <div class="brick"><i></i><i></i></div>
+          <div class="brick"><i></i><i></i></div>
+          <div class="brick"><i></i><i></i></div>
+          <div class="brick"><i></i><i></i></div>
+        </div>
+      </div>
+
+      <div class="cue" id="cue">
+        <div class="mouse" aria-hidden="true"><i></i></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="go" type="button">滚到底部</button>
+      <button class="btn" id="reset" type="button">回到顶部</button>
+    </div>
+
+    <p class="hint"><kbd>Tab</kbd> 到预览 <kbd>↑</kbd><kbd>↓</kbd><kbd>Home</kbd><kbd>End</kbd> 滚动</p>
+    <p class="status" id="live" role="status" aria-live="polite">下面还有内容，可以往下看</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const view = document.getElementById('view');
+  const page = document.getElementById('page');
+  const cue = document.getElementById('cue');
+  const live = document.getElementById('live');
+
+  let offset = 0;
+
+  const say = t => { live.textContent = t; };
+
+  function max() {
+    return Math.max(0, page.offsetHeight - view.clientHeight + 10);
+  }
+
+  function apply(next, announce) {
+    offset = Math.max(0, Math.min(max(), next));
+    page.style.transform = 'translateY(' + (-offset) + 'px)';
+    const atEnd = offset >= max() - 1;
+    cue.classList.toggle('is-off', atEnd);
+    cue.setAttribute('aria-hidden', atEnd ? 'true' : 'false');
+    if (announce) say(atEnd ? '已到底，提示收起' : '继续往下还有内容');
+  }
+
+  view.addEventListener('keydown', ev => {
+    const step = 56;
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); apply(offset + step, true); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); apply(offset - step, true); }
+    else if (ev.key === 'PageDown') { ev.preventDefault(); apply(offset + view.clientHeight, true); }
+    else if (ev.key === 'PageUp') { ev.preventDefault(); apply(offset - view.clientHeight, true); }
+    else if (ev.key === 'Home') { ev.preventDefault(); apply(0, true); }
+    else if (ev.key === 'End') { ev.preventDefault(); apply(max(), true); }
+  });
+
+  document.getElementById('go').addEventListener('click', () => apply(max(), true));
+  document.getElementById('reset').addEventListener('click', () => apply(0, true));
+  addEventListener('resize', () => apply(offset, false));
+
+  apply(0, false);
+})();
+</script>
+</body>
+</html>

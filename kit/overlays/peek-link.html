@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>预览链接 · Peek Link</title>
+<meta name="description" content="按住链接即可预览目标页面而不离开；松手收回，向上滑动打开，横向滑开取消。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 28px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 16px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    position: relative; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow);
+    padding: 14px 14px 18px;
+  }
+  .card__title {
+    margin: 0 0 6px; padding: 0 4px;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+
+  .links { list-style: none; margin: 0; padding: 0; }
+  .links li + li { border-top: 1px solid var(--rail); }
+  .link {
+    display: block; width: 100%; min-height: 76px; padding: 12px 8px;
+    border: 0; border-radius: 10px; background: transparent;
+    color: inherit; font: inherit; text-align: left; cursor: pointer;
+    -webkit-user-select: none; user-select: none; touch-action: none;
+    transition: background .15s;
+  }
+  .link:hover { background: var(--accent-soft); }
+  .link:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .link__title { display: block; font-size: var(--fs-body); font-weight: 560; }
+  .link__url {
+    display: block; margin-top: 2px; font-size: var(--fs-cap); color: var(--ink-2);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .scrim {
+    position: absolute; inset: 0; z-index: 2;
+    background: rgba(0, 0, 0, .28); opacity: 0; pointer-events: none;
+    transition: opacity .2s;
+  }
+  .card.is-peek .scrim { opacity: 1; }
+
+  .peek {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+    padding: 10px 18px 18px;
+    border-radius: 18px 18px 0 0; border-top: 1px solid var(--rail);
+    background: var(--surface); box-shadow: 0 -8px 30px -16px rgba(0, 0, 0, .4);
+    transform: translateY(102%);
+    visibility: hidden;
+    transition: transform .28s var(--spring), visibility 0s linear .28s;
+  }
+  .card.is-peek .peek {
+    transform: translateY(0);
+    visibility: visible;
+    transition: transform .28s var(--spring), visibility 0s;
+  }
+  .peek__grab { width: 34px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: var(--rail); }
+  .peek__site { margin: 0; font-size: var(--fs-body); font-weight: 600; }
+  .peek__url { margin: 2px 0 8px; font-size: var(--fs-cap); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .peek__desc { margin: 0 0 12px; font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.7; }
+  .peek__hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0;
+    min-width: 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .peek__hint > span { min-width: 0; overflow-wrap: anywhere; }
+  .peek__arrow {
+    transition: transform .2s var(--spring), color .2s;
+  }
+  .card.is-armed .peek { transform: translateY(-6px); }
+  .card.is-armed .peek__arrow { transform: translateY(-3px); color: var(--ink); }
+  .card.is-armed .peek__hint { color: var(--ink); }
+
+  .toast {
+    position: absolute; left: 50%; bottom: 16px; z-index: 4;
+    transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+    padding: 8px 12px; border-radius: 10px;
+    background: var(--ink); color: var(--surface);
+    font-size: var(--fs-cap); white-space: nowrap;
+    transition: opacity .18s, transform .22s var(--spring);
+  }
+  .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 16px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint--note { margin-top: 6px; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .peek, .peek__arrow, .toast, .scrim, .link { transition: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>预览链接</h1>
+  <p class="lede">按住链接先看目标，松手收回；上滑打开，横滑取消。</p>
+
+  <section class="card" id="card">
+    <p class="card__title">这周的阅读列表</p>
+    <ul class="links" id="links">
+      <li>
+        <button class="link" type="button"
+                data-site="GitHub · vercel/next.js"
+                data-url="github.com/vercel/next.js"
+                data-desc="交互样例仓库，36 个控件的说明与演示页面。">
+          <span class="link__title">一个把控件做成标本的仓库</span>
+          <span class="link__url">github.com/vercel/next.js</span>
+        </button>
+      </li>
+      <li>
+        <button class="link" type="button"
+                data-site="MDN · prefers-reduced-motion"
+                data-url="developer.mozilla.org/zh-CN/docs/Web/CSS/@media/prefers-reduced-motion"
+                data-desc="如何检测用户的减弱动效偏好，以及样式里该怎么写。">
+          <span class="link__title">减弱动效的那条媒体查询</span>
+          <span class="link__url">developer.mozilla.org · prefers-reduced-motion</span>
+        </button>
+      </li>
+      <li>
+        <button class="link" type="button"
+                data-site="web.dev · Interaction to Next Paint"
+                data-url="web.dev/articles/inp"
+                data-desc="测量点击到下一帧的延迟，以及常见的卡顿来源。">
+          <span class="link__title">点击到下一帧到底有多快</span>
+          <span class="link__url">web.dev · articles/inp</span>
+        </button>
+      </li>
+    </ul>
+
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="peek" id="peek" role="dialog" aria-label="链接预览" aria-modal="false">
+      <div class="peek__grab" aria-hidden="true"></div>
+      <p class="peek__site" id="peekSite"></p>
+      <p class="peek__url" id="peekUrl"></p>
+      <p class="peek__desc" id="peekDesc"></p>
+      <p class="peek__hint"><span class="peek__arrow" aria-hidden="true">↑</span><span id="peekHint">上滑或按 ↑ 打开 · 松手收起</span></p>
+    </div>
+
+    <div class="toast" id="toast" aria-hidden="true"></div>
+
+    <p class="hint">
+      <kbd>←</kbd><kbd>→</kbd> 选链接 按住 <kbd>空格</kbd> 预览
+    </p>
+    <p class="hint hint--note">
+      <kbd>↑</kbd> 打开 <kbd>Esc</kbd> 取消
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const HOLD_MS = 240;
+  const OPEN_DY = -52;
+  const CANCEL_DX = 52;
+
+  const card = document.getElementById('card');
+  const links = [...document.querySelectorAll('.link')];
+  const peekSite = document.getElementById('peekSite');
+  const peekUrl = document.getElementById('peekUrl');
+  const peekDesc = document.getElementById('peekDesc');
+  const peekHint = document.getElementById('peekHint');
+  const toast = document.getElementById('toast');
+  const live = document.getElementById('live');
+
+  let peeking = false;
+  let armed = false;
+  let active = null;
+  let holdTimer = 0;
+  let startX = 0;
+  let startY = 0;
+  let toastTimer = 0;
+  let suppressClick = false;
+  let peekedThisPress = false;
+
+  const say = t => { live.textContent = t; };
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('is-on'), 1800);
+  }
+
+  function startPeek(link) {
+    if (peeking) return;
+    peeking = true;
+    armed = false;
+    peekedThisPress = true;
+    active = link;
+    peekSite.textContent = link.dataset.site;
+    peekUrl.textContent = link.dataset.url;
+    peekDesc.textContent = link.dataset.desc;
+    peekHint.textContent = '上滑或按 ↑ 打开 · 松手收起';
+    card.classList.add('is-peek');
+    card.classList.remove('is-armed');
+    say('正在预览 ' + link.dataset.site);
+  }
+
+  function setArmed(on) {
+    if (armed === on) return;
+    armed = on;
+    card.classList.toggle('is-armed', on);
+    peekHint.textContent = on ? '松手就打开 · 横滑仍可取消' : '上滑或按 ↑ 打开 · 松手收起';
+    if (on) say('松手就会打开 ' + active.dataset.site);
+  }
+
+  function endPeek(open) {
+    if (!peeking) return;
+    const link = active;
+    peeking = false;
+    clearTimeout(holdTimer);
+    card.classList.remove('is-peek', 'is-armed');
+    active = null;
+
+    if (open && link) {
+      showToast('已在浏览器打开 ' + link.dataset.url.split('/')[0]);
+      say('已打开 ' + link.dataset.site);
+    } else if (link) {
+      say('预览已收起');
+    }
+    armed = false;
+  }
+
+  function cancelPeek() {
+    if (!peeking) return;
+    endPeek(false);
+    showToast('已取消，没有打开');
+    say('横向滑动，已取消');
+  }
+
+  function clearHold() {
+    clearTimeout(holdTimer);
+    holdTimer = 0;
+  }
+
+  links.forEach(link => {
+    link.addEventListener('pointerdown', ev => {
+      if (ev.button > 0) return;
+      ev.preventDefault();
+      suppressClick = false;
+      peekedThisPress = false;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      try { link.setPointerCapture(ev.pointerId); } catch (_) {}
+      clearHold();
+      holdTimer = setTimeout(() => startPeek(link), HOLD_MS);
+    });
+
+    link.addEventListener('pointermove', ev => {
+      if (!peeking) {
+        if (holdTimer && (Math.abs(ev.clientX - startX) > 10 || Math.abs(ev.clientY - startY) > 10)) clearHold();
+        return;
+      }
+      const dy = ev.clientY - startY;
+      const dx = ev.clientX - startX;
+      if (Math.abs(dx) > CANCEL_DX) { cancelPeek(); return; }
+      setArmed(dy < OPEN_DY);
+    });
+
+    link.addEventListener('pointerup', () => {
+      const wasPeeking = peeking;
+      clearHold();
+      if (wasPeeking) endPeek(armed);
+      else endPeek(false);
+      if (wasPeeking || peekedThisPress) {
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 0);
+      }
+      peekedThisPress = false;
+    });
+
+    link.addEventListener('pointercancel', () => {
+      const wasPeeking = peeking;
+      clearHold();
+      endPeek(false);
+      if (wasPeeking || peekedThisPress) {
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 0);
+      }
+      peekedThisPress = false;
+    });
+
+    link.addEventListener('click', () => {
+      if (suppressClick) { suppressClick = false; return; }
+      if (peeking) return;
+      showToast('按住不放可以预览');
+      say('按住链接不放即可预览');
+    });
+
+    link.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        const i = links.indexOf(link);
+        const d = ev.key === 'ArrowRight' ? 1 : -1;
+        links[(i + d + links.length) % links.length].focus();
+        return;
+      }
+      if (ev.key === ' ' && !ev.repeat) {
+        ev.preventDefault();
+        startPeek(link);
+        return;
+      }
+      if (ev.key === 'ArrowUp' && peeking) {
+        ev.preventDefault();
+        setArmed(true);
+        return;
+      }
+      if (ev.key === 'Escape' && peeking) {
+        ev.preventDefault();
+        endPeek(false);
+      }
+    });
+
+    link.addEventListener('keyup', ev => {
+      if (ev.key === ' ' && peeking) {
+        ev.preventDefault();
+        endPeek(armed);
+      }
+    });
+
+    link.addEventListener('blur', () => { if (peeking) endPeek(false); });
+  });
+
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && peeking) { ev.preventDefault(); endPeek(false); }
+  });
+})();
+</script>
+</body>
+</html>

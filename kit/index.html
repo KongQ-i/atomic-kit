@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>Atomic · 187 个交互组件</title>
+<style>
+  :root {
+    --page: #f4f4f5; --surface: #fff; --raised: #ececee;
+    --ink: #18181b; --ink-2: #616168; --ink-3: #8b8b92; --rail: #e4e4e7;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c; --surface: #141416; --raised: #1e1e21;
+      --ink: #fafafa; --ink-2: #a8a8b0; --ink-3: #8a8a92; --rail: #27272a;
+      --accent-soft: rgba(250, 250, 250, .09);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 16px 48px; background: var(--page); color: var(--ink);
+    font: 400 13px/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  header {
+    position: sticky; top: 0; z-index: 2; padding: 14px 0 10px;
+    background: var(--page); border-bottom: 1px solid var(--rail);
+  }
+  .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+  h1 span { font-weight: 500; color: var(--ink-2); margin-left: 6px; }
+  .search {
+    flex: 1 1 200px; min-height: 44px; display: flex; align-items: center;
+    padding: 0 12px; border: 1px solid var(--rail); border-radius: 11px;
+    background: var(--surface);
+  }
+  .search input {
+    min-width: 0; width: 100%; height: 42px; border: 0; background: transparent;
+    color: var(--ink); font: 400 13px/1 var(--font); outline: none;
+  }
+  .search input::placeholder { color: var(--ink-2); }
+  .search:focus-within { border-color: var(--ink); }
+  main { max-width: 1080px; margin: 0 auto; }
+  .group { margin-top: 22px; }
+  h2 {
+    margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--ink-2);
+    display: flex; align-items: center; gap: 8px;
+  }
+  h2 .count { font-weight: 400; color: var(--ink-2); }
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); }
+  .grid a {
+    display: flex; flex-direction: column; gap: 2px; min-height: 56px;
+    justify-content: center; padding: 8px 12px; text-decoration: none;
+    border: 1px solid var(--rail); border-radius: 11px; background: var(--surface);
+    color: var(--ink); transition: border-color .15s, background .15s;
+  }
+  .grid a:hover { border-color: var(--ink); background: var(--raised); }
+  .grid a:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .grid b { font-size: 13px; font-weight: 550; }
+  .grid span { font-size: 12px; color: var(--ink-2); }
+  .empty { margin: 24px 0; color: var(--ink-2); }
+  footer { max-width: 1080px; margin: 28px auto 0; color: var(--ink-2); font-size: 12px; }
+  .tab { position: fixed; right: 16px; bottom: 16px; }
+  .tab a {
+    display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 14px;
+    border: 1px solid var(--rail); border-radius: 22px; background: var(--surface);
+    color: var(--ink); text-decoration: none; box-shadow: 0 8px 24px -12px rgba(0,0,0,.4);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Atomic<span>187 个交互组件</span></h1>
+    <label class="search">
+      <input type="search" id="q" placeholder="按名称或分类筛选，如 开关、滑块、上传" aria-label="按名称筛选组件">
+    </label>
+  </div>
+</header>
+<main>
+
+  <section class="group">
+    <h2>状态控件 · Controls <span class="count">18</span></h2>
+    <ul class="grid">
+      <li><a href="controls/guarded-switch.html"><b>保险开关</b><span>Guarded Switch</span></a></li>
+      <li><a href="controls/optimistic-switch.html"><b>乐观开关</b><span>Optimistic Switch</span></a></li>
+      <li><a href="controls/set04-17-bookmark.html"><b>书签收藏</b><span>Bookmark</span></a></li>
+      <li><a href="controls/set04-18-stretch-toggle.html"><b>拉伸开关</b><span>Stretch Toggle</span></a></li>
+      <li><a href="controls/set05-19-star-spark.html"><b>星标闪耀</b><span>Star Spark</span></a></li>
+      <li><a href="controls/set05-20-day-night.html"><b>日夜切换</b><span>Day Night</span></a></li>
+      <li><a href="controls/set05-21-padlock.html"><b>挂锁解锁</b><span>Padlock</span></a></li>
+      <li><a href="controls/set05-22-eye-reveal.html"><b>密码可见</b><span>Eye Reveal</span></a></li>
+      <li><a href="controls/set08-01-follow-button.html"><b>关注按钮</b><span>Follow Button</span></a></li>
+      <li><a href="controls/set08-06-mic-mute.html"><b>麦克风静音</b><span>Mic Mute</span></a></li>
+      <li><a href="controls/set08-14-radio-hop.html"><b>单选跳跃</b><span>Radio Hop</span></a></li>
+      <li><a href="controls/set08-17-upvote.html"><b>顶</b><span>Upvote</span></a></li>
+      <li><a href="controls/set08-21-flip-knob.html"><b>翻面开关</b><span>Flip Knob</span></a></li>
+      <li><a href="controls/set08-26-fullscreen.html"><b>全屏切换</b><span>Fullscreen</span></a></li>
+      <li><a href="controls/set08-32-sidebar-toggle.html"><b>侧栏收起</b><span>Sidebar Toggle</span></a></li>
+      <li><a href="controls/swipe-check.html"><b>划选勾选</b><span>Swipe Check</span></a></li>
+      <li><a href="controls/tristate-check.html"><b>三态勾选</b><span>Tri-state Check</span></a></li>
+      <li><a href="controls/unit-toggle.html"><b>单位换算</b><span>Unit Toggle</span></a></li>
+    </ul>
+  </section>
+
+  <section class="group">
+    <h2>滑块与刻度 · Sliders &amp; Scales <span class="count">10</span></h2>
+    <ul class="grid">
+      <li><a href="sliders/aspect-lock.html"><b>比例锁</b><span>Aspect Lock</span></a></li>
+      <li><a href="sliders/log-duration.html"><b>对数时长</b><span>Log Duration</span></a></li>
+      <li><a href="sliders/number-scrub.html"><b>拖拽数值</b><span>Number Scrub</span></a></li>
+      <li><a href="sliders/push-range.html"><b>推挤区间</b><span>Push Range</span></a></li>
+      <li><a href="sliders/reset-dot.html"><b>恢复默认</b><span>Reset Dot</span></a></li>
+      <li><a href="sliders/ring-range.html"><b>环形区间</b><span>Ring Range</span></a></li>
+      <li><a href="sliders/set05-07-tilt-slider.html"><b>倾斜滑块</b><span>Tilt Slider</span></a></li>
+      <li><a href="sliders/set08-18-volume.html"><b>音量</b><span>Volume</span></a></li>
+      <li><a href="sliders/set08-31-brightness.html"><b>亮度</b><span>Brightness</span></a></li>
+      <li><a href="sliders/tape-picker.html"><b>卷尺选择</b><span>Tape Picker</span></a></li>
+    </ul>
+  </section>
+
+  <section class="group">
+    <h2>输入与编辑 · Inputs &amp; Editing <span class="count">11</span></h2>
+    <ul class="grid">
+      <li><a href="inputs/count-ring.html"><b>字数环</b><span>Count Ring</span></a></li>
+      <li><a href="inputs/find-bar.html"><b>查找栏</b><span>Find Bar</span></a></li>
+      <li><a href="inputs/format-mask.html"><b>格式化输入</b><span>Format Mask</span></a></li>
+      <li><a href="inputs/ghost-complete.html"><b>幽灵补全</b><span>Ghost Complete</span></a></li>
+      <li><a href="inputs/hotkey-recorder.html"><b>快捷键录制</b><span>Hotkey Recorder</span></a></li>
+      <li><a href="inputs/inline-edit.html"><b>就地编辑</b><span>Inline Edit</span></a></li>
+      <li><a href="inputs/set04-02-rubber-search.html"><b>橡皮搜索框</b><span>Rubber Search</span></a></li>
+      <li><a href="inputs/set06-19-rack-focus-search.html"><b>对焦搜索</b><span>Rack Focus Search</span></a></li>
+      <li><a href="inputs/set08-11-field-check.html"><b>输入校验</b><span>Field Check</span></a></li>
+      <li><a href="inputs/set08-23-signature.html"><b>签名板</b><span>Signature</span></a></li>
+      <li><a href="inputs/token-search.html"><b>范围搜索</b><span>Token Search</span></a></li>
+    </ul>
+  </section>
+
+  <section class="group">
+    <h2>选择与排序 · Pickers &amp; Sorting <span class="count">12</span></h2>
+    <ul class="grid">
+      <li><a href="pickers/ellipsis-pager.html"><b>省略分页</b><span>Ellipsis Pager</span></a></li>
+      <li><a href="pickers/fisheye-list.html"><b>鱼眼列表</b><span>Fisheye List</span></a></li>
+      <li><a href="pickers/index-scrubber.html"><b>索引滑条</b><span>Index Scrubber</span></a></li>
+      <li><a href="pickers/priority-toolbar.html"><b>优先级工具栏</b><span>Priority Toolbar</span></a></li>
+      <li><a href="pickers/set05-18-flip-date.html"><b>翻页日历</b><span>Flip Date</span></a></li>
+      <li><a href="pickers/set06-12-threaded-select.html"><b>穿线排序</b><span>Threaded Select</span></a></li>
+      <li><a href="pickers/set06-13-liquid-dates.html"><b>液态日期</b><span>Liquid Dates</span></a></li>
+      <li><a href="pickers/set06-28-formation-switch.html"><b>队形切换</b><span>Formation Switch</span></a></li>
+      <li><a href="pickers/set08-30-pin-to-top.html"><b>置顶</b><span>Pin to Top</span></a></li>
+      <li><a href="pickers/snooze-picker.html"><b>稍后提醒</b><span>Snooze Picker</span></a></li>
+      <li><a href="pickers/sort-header.html"><b>排序表头</b><span>Sort Header</span></a></li>
+      <li><a href="pickers/tree-branch.html"><b>树形展开</b><span>Tree Branch</span></a></li>
+    </ul>
+  </section>
+
+  <section class="group">
+    <h2>导航与标签 · Navigation <span class="count">4</span></h2>
+    <ul class="grid">
+      <li><a href="nav/set04-25-gooey-tab-bar.html"><b>粘滞标签栏</b><span>Gooey Tab Bar</span></a></li>
+      <li><a href="nav/set05-13-underline-tabs.html"><b>下划线标签</b><span>Underline Tabs</span></a></li>
+      <li><a href="nav/set08-19-back-to-top.html"><b>回顶部</b><span>Back to Top</span></a></li>
+      <li><a href="nav/sibling-crumbs.html"><b>旁支路径</b><span>Sibling Crumbs</span></a></li>
+    </ul>
+  </section>
+
+  <section class="group">
+    <h2>菜单与浮层 · Menus &amp; Overlays <span class="count">12</span></h2>
+    <ul class="grid">
+      <li><a href="overlays/intent-tooltip.html"><b>意图提示</b><span>Intent Tooltip</span></a></li>
+      <li><a href="overlays/peek-link.html"><b>预览链接</b><span>Peek Link</span></a></li>
+      <li><a href="overlays/safe-triangle-menu.html"><b>安全三角菜单</b><span>Safe-Triangle Menu</span></a></li>
+      <li><a href="overlays/set04-29-menu-morph.html"><b>菜单变形</b><span>Menu Morph</span></a></li>
+      <li><a href="overlays/set05-10-accordion.html"><b>折叠面板</b><span>Accordion</span></a></li>
+      <li><a href="overlays/set06-07-concertina-menu.html"><b>折页菜单</b><span>Concertina Menu</span></a></li>
+      <li><a href="overlays/set06-10-pop-up-card.html"><b>立体卡片</b><span>Pop-up Card</span></a></li>
+      <li><a href="overlays/set08-05-bottom-sheet.html"><b>底部弹层</b><span>Bottom Sheet</span></a></li>
+      <li><a href="overlays/set08-16-show-more.html"><b>展开全文</b><span>Show More</span></a></li>
+      <li><a href="overlays/shortcut-reveal.html"><b>快捷键浮现</b><span>Shortcut Reveal</span></a></li>
+      <li><a href="overlays/split-button.html"><b>拆分按钮</b><span>Split Button</span></a></li>
+      <li><a href="overlays/spotlight-hint.html"><b>聚光提示</b><span>Spotlight Hint</span></a></li>
+    </ul>
+  </section>
+
+  <section class="group">
+    <h2>反馈与状态 · Feedback &amp; Status <span class="count">13</span></h2>
+    <ul class="grid">
+      <li><a href="feedback/set05-08-toast-stack.html"><b>通知堆叠</b><span>Toast Stack</span></a></li>
+      <li><a href="feedback/set06-31-combo-clap.html"><b>连击鼓掌</b><span>Combo Clap</span></a></li>
+      <li><a href="feedback/set06-33-checkpoint-save.html"><b>存档旗帜</b><span>Checkpoint Save</span></a></li>
+      <li><a href="feedback/set06-34-cooldown-resend.html"><b>冷却重发</b><span>Cooldown Resend</span></a></li>
+      <li><a href="feedback/set06-35-ghost-meter.html"><b>残影余量</b><span>Ghost Meter</span></a></li>
+      <li><a href="feedback/set06-36-streak-flame.html"><b>连续打卡</b><span>Streak Flame</span></a></li>
+      <li><a href="feedback/set08-04-badge.html"><b>角标</b><span>Badge</span></a></li>
+      <li><a href="feedback/set08-08-story-bars.html"><b>故事进度</b><span>Story Bars</span></a></li>
+      <li><a href="feedback/set08-09-emoji-reactions.html"><b>表情回应</b><span>Emoji Reactions</span></a></li>
+      <li><a href="feedback/set08-12-presence-dot.html"><b>在线状态</b><span>Presence Dot</span></a></li>
+      <li><a href="feedback/set08-25-warning.html"><b>警示</b><span>Warning</span></a></li>
+      <li><a href="feedback/set08-27-satisfaction.html"><b>满意度</b><span>Satisfaction</span></a></li>
+      <li><a href="feedback/set08-28-new-messages.html"><b>新消息提示</b><span>New Messages</span></a></li>
+    </ul>
+  </section>
+
+  <section class="group">
+    <h2>拖拽与手势 · Drag &amp; Gestures <span class="count">12</span></h2>
+    <ul class="grid">
+      <li><a href="gestures/set05-25-trash-drop.html"><b>拖入删除</b><span>Trash Drop</span></a></li>
+      <li><a href="gestures/set05-29-swipe-deck.html"><b>卡片滑动</b><span>Swipe Deck</span></a></li>
+      <li><a href="gestures/set06-14-magnetic-dock.html"><b>磁力吸附</b><span>Magnetic Dock</span></a></li>
+      <li><a href="gestures/set06-17-force-reorder.html"><b>力导排序</b><span>Force Reorder</span></a></li>
+      <li><a href="gestures/set06-18-flock-filter.html"><b>鸟群筛选</b><span>Flock Filter</span></a></li>
+      <li><a href="gestures/set06-22-shake-develop.html"><b>摇晃显影</b><span>Shake Develop</span></a></li>
+      <li><a href="gestures/set06-27-bowstring-send.html"><b>拉弓发送</b><span>Bowstring Send</span></a></li>
+      <li><a href="gestures/set06-32-rewind-undo.html"><b>回溯撤销</b><span>Rewind Undo</span></a></li>
+      <li><a href="gestures/set08-07-pin-drop.html"><b>地图选点</b><span>Pin Drop</span></a></li>
+      <li><a href="gestures/set08-20-drop-zone.html"><b>拖放上传</b><span>Drop Zone</span></a></li>
+      <li><a href="gestures/set08-34-drag-reorder.html"><b>拖动排序</b><span>Drag Reorder</span></a></li>
+      <li><a href="gestures/set08-35-locate-me.html"><b>定位</b><span>Locate Me</span></a></li>
+    </ul>
+  </section>
+
+  <section class="group">
+    <h2>加载与动效 · Loading &amp; Motion <span class="count">29</span></h2>
+    <ul class="grid">
+      <li><a href="motion/set04-07-dot-revolve.html"><b>圆点公转</b><span>Dot Revolve</span></a></li>
+      <li><a href="motion/set04-08-blocks-scale.html"><b>方块缩放</b><span>Blocks Scale</span></a></li>
+      <li><a href="motion/set04-09-worm-dots.html"><b>蠕虫指示点</b><span>Worm Dots</span></a></li>
+      <li><a href="motion/set04-11-eclipse-half.html"><b>半月蚀</b><span>Eclipse Half</span></a></li>
+      <li><a href="motion/set04-15-squash-play.html"><b>挤压播放</b><span>Squash Play</span></a></li>
+      <li><a href="motion/set04-24-depth-stack.html"><b>景深堆叠</b><span>Depth Stack</span></a></li>
+      <li><a href="motion/set04-28-bars-fade.html"><b>条形渐隐</b><span>Bars Fade</span></a></li>
+      <li><a href="motion/set04-35-card-fan.html"><b>卡片扇形</b><span>Card Fan</span></a></li>
+      <li><a href="motion/set05-03-shape-morph.html"><b>形状变换</b><span>Shape Morph</span></a></li>
+      <li><a href="motion/set05-04-typing-bubble.html"><b>正在输入</b><span>Typing Bubble</span></a></li>
+      <li><a href="motion/set05-11-cart-drop.html"><b>加入购物车</b><span>Cart Drop</span></a></li>
+      <li><a href="motion/set05-14-battery-charge.html"><b>电池充电</b><span>Battery Charge</span></a></li>
+      <li><a href="motion/set05-15-signal-scan.html"><b>信号扫描</b><span>Signal Scan</span></a></li>
+      <li><a href="motion/set05-24-cloud-upload.html"><b>云端上传</b><span>Cloud Upload</span></a></li>
+      <li><a href="motion/set05-28-scroll-mouse.html"><b>滚动提示</b><span>Scroll Mouse</span></a></li>
+      <li><a href="motion/set05-31-text-scramble.html"><b>文字解码</b><span>Text Scramble</span></a></li>
+      <li><a href="motion/set05-33-avatar-stack.html"><b>头像堆叠</b><span>Avatar Stack</span></a></li>
+      <li><a href="motion/set05-35-cube-spin.html"><b>立方旋转</b><span>Cube Spin</span></a></li>
+      <li><a href="motion/set05-36-infinity-path.html"><b>无限轨迹</b><span>Infinity Path</span></a></li>
+      <li><a href="motion/set06-15-device-sync.html"><b>设备同步</b><span>Device Sync</span></a></li>
+      <li><a href="motion/set06-16-relay-share.html"><b>分享送达</b><span>Relay Share</span></a></li>
+      <li><a href="motion/set06-21-loupe-preview.html"><b>放大镜预览</b><span>Loupe Preview</span></a></li>
+      <li><a href="motion/set06-23-af-scanner.html"><b>对焦识别</b><span>AF Scanner</span></a></li>
+      <li><a href="motion/set08-10-edge-chase.html"><b>描边加载</b><span>Edge Chase</span></a></li>
+      <li><a href="motion/set08-13-searching.html"><b>搜索中</b><span>Searching</span></a></li>
+      <li><a href="motion/set08-22-sync.html"><b>同步</b><span>Sync</span></a></li>
+      <li><a href="motion/set08-24-blur-up-image.html"><b>图片渐显</b><span>Blur-up Image</span></a></li>
+      <li><a href="motion/set08-29-progress-bar.html"><b>线性加载</b><span>Progress Bar</span></a></li>
+      <li><a href="motion/set08-33-next-track.html"><b>下一首</b><span>Next Track</span></a></li>
+    </ul>
+  </section>
+
+  <section class="group">
+    <h2>机械与模拟 · Mechanics &amp; Simulation <span class="count">12</span></h2>
+    <ul class="grid">
+      <li><a href="mechanisms/set06-01-gear-pairing.html"><b>齿轮配对</b><span>Gear Pairing</span></a></li>
+      <li><a href="mechanisms/set06-02-balance-poll.html"><b>天平投票</b><span>Balance Poll</span></a></li>
+      <li><a href="mechanisms/set06-04-geneva-pager.html"><b>槽轮翻页</b><span>Geneva Pager</span></a></li>
+      <li><a href="mechanisms/set06-05-push-latch.html"><b>按压弹出</b><span>Push Latch</span></a></li>
+      <li><a href="mechanisms/set06-08-peel-reveal.html"><b>揭开贴纸</b><span>Peel Reveal</span></a></li>
+      <li><a href="mechanisms/set06-09-rubber-stamp.html"><b>盖章批准</b><span>Rubber Stamp</span></a></li>
+      <li><a href="mechanisms/set06-11-receipt-print.html"><b>小票打印</b><span>Receipt Print</span></a></li>
+      <li><a href="mechanisms/set06-20-privacy-iris.html"><b>隐私光圈</b><span>Privacy Iris</span></a></li>
+      <li><a href="mechanisms/set06-24-prism-split.html"><b>棱镜分账</b><span>Prism Split</span></a></li>
+      <li><a href="mechanisms/set06-25-beat-tuner.html"><b>拍频调音</b><span>Beat Tuner</span></a></li>
+      <li><a href="mechanisms/set06-26-knock-unlock.html"><b>节奏解锁</b><span>Knock Unlock</span></a></li>
+      <li><a href="mechanisms/set06-29-envelope-talk.html"><b>包络对讲</b><span>Envelope Talk</span></a></li>
+    </ul>
+  </section>
+
+  <section class="group">
+    <h2>UI Moments 原版 · Originals <span class="count">54</span></h2>
+    <ul class="grid">
+      <li><a href="originals/bell-toggle.html"><b>通知铃</b><span>Bell Toggle</span></a></li>
+      <li><a href="originals/bloom-toggle.html"><b>花朵开关</b><span>Bloom Toggle</span></a></li>
+      <li><a href="originals/breath-orb.html"><b>呼吸球</b><span>Breath Orb</span></a></li>
+      <li><a href="originals/chip-input.html"><b>标签输入</b><span>Chip Input</span></a></li>
+      <li><a href="originals/clock-hands.html"><b>时针</b><span>Clock Hands</span></a></li>
+      <li><a href="originals/code-shake.html"><b>验证码输入</b><span>Code Shake</span></a></li>
+      <li><a href="originals/copy-morph.html"><b>复制按钮</b><span>Copy Button</span></a></li>
+      <li><a href="originals/detent-dial.html"><b>刻度旋钮</b><span>Detent Dial</span></a></li>
+      <li><a href="originals/domino-row.html"><b>多米诺</b><span>Domino Row</span></a></li>
+      <li><a href="originals/dot-field.html"><b>点阵波</b><span>Dot Field</span></a></li>
+      <li><a href="originals/download-ring.html"><b>下载进度环</b><span>Download Ring</span></a></li>
+      <li><a href="originals/draft-card.html"><b>文稿骨架</b><span>Article Skeleton</span></a></li>
+      <li><a href="originals/elastic-string.html"><b>弹弦</b><span>Elastic String</span></a></li>
+      <li><a href="originals/flip-coin.html"><b>抛硬币</b><span>Flip Coin</span></a></li>
+      <li><a href="originals/flip-tile.html"><b>翻块</b><span>Flip Tile</span></a></li>
+      <li><a href="originals/gap-ring.html"><b>缺环</b><span>Broken Ring</span></a></li>
+      <li><a href="originals/hold-confirm.html"><b>长按确认</b><span>Hold to Confirm</span></a></li>
+      <li><a href="originals/hue-orbit.html"><b>色轮</b><span>Hue Orbit</span></a></li>
+      <li><a href="originals/ink-switch.html"><b>墨滴开关</b><span>Ink Switch</span></a></li>
+      <li><a href="originals/jelly-pad.html"><b>果冻方块</b><span>Jelly Cube</span></a></li>
+      <li><a href="originals/leaf-tabs.html"><b>翻页标签</b><span>Leaf Tabs</span></a></li>
+      <li><a href="originals/level-bars.html"><b>电平</b><span>Level Bars</span></a></li>
+      <li><a href="originals/like-burst.html"><b>点赞爆发</b><span>Like Burst</span></a></li>
+      <li><a href="originals/magnet-grid.html"><b>磁吸点阵</b><span>Magnet Grid</span></a></li>
+      <li><a href="originals/merge-drops.html"><b>融合水滴</b><span>Merge Drops</span></a></li>
+      <li><a href="originals/metronome-dot.html"><b>节拍弹跳</b><span>Beat Bounce</span></a></li>
+      <li><a href="originals/nested-squares.html"><b>回字</b><span>Nested Squares</span></a></li>
+      <li><a href="originals/notch-slider.html"><b>档位滑块</b><span>Notch Slider</span></a></li>
+      <li><a href="originals/odometer-stepper.html"><b>滚轮步进器</b><span>Odometer Stepper</span></a></li>
+      <li><a href="originals/orbit-pair.html"><b>双星绕行</b><span>Orbit Pair</span></a></li>
+      <li><a href="originals/paper-fold.html"><b>纸张折叠</b><span>Paper Fold</span></a></li>
+      <li><a href="originals/paper-plane.html"><b>纸飞机发送</b><span>Paper Plane</span></a></li>
+      <li><a href="originals/pebble-rating.html"><b>石子评分</b><span>Pebble Rating</span></a></li>
+      <li><a href="originals/pendulum.html"><b>摆锤</b><span>Pendulum</span></a></li>
+      <li><a href="originals/pixel-snake.html"><b>方阵蛇</b><span>Pixel Snake</span></a></li>
+      <li><a href="originals/plan-picker.html"><b>方案卡片</b><span>Plan Picker</span></a></li>
+      <li><a href="originals/pull-cord.html"><b>拉绳灯</b><span>Pull Cord Lamp</span></a></li>
+      <li><a href="originals/pull-refresh.html"><b>下拉刷新</b><span>Pull to Refresh</span></a></li>
+      <li><a href="originals/radial-menu.html"><b>扇形菜单</b><span>Radial Menu</span></a></li>
+      <li><a href="originals/ripple-pad.html"><b>涟漪画板</b><span>Ripple Pad</span></a></li>
+      <li><a href="originals/rising-words.html"><b>浮字</b><span>Floating Text</span></a></li>
+      <li><a href="originals/rocker-switch.html"><b>翘板开关</b><span>Rocker Switch</span></a></li>
+      <li><a href="originals/sand-turn.html"><b>翻转沙漏</b><span>Sand Turn</span></a></li>
+      <li><a href="originals/scrub-wave.html"><b>波形拖动</b><span>Scrub Wave</span></a></li>
+      <li><a href="originals/signal-return.html"><b>信号回转</b><span>Signal Return</span></a></li>
+      <li><a href="originals/snap-grid.html"><b>吸附网格</b><span>Snap Grid</span></a></li>
+      <li><a href="originals/square-lap.html"><b>绕方</b><span>Square Track</span></a></li>
+      <li><a href="originals/stack-blocks.html"><b>叠块</b><span>Stack Blocks</span></a></li>
+      <li><a href="originals/step-track.html"><b>步骤条</b><span>Step Track</span></a></li>
+      <li><a href="originals/strength-meter.html"><b>密码强度</b><span>Strength Meter</span></a></li>
+      <li><a href="originals/stroke-checklist.html"><b>划线清单</b><span>Stroke Checklist</span></a></li>
+      <li><a href="originals/swipe-confirm.html"><b>滑动确认</b><span>Swipe to Confirm</span></a></li>
+      <li><a href="originals/tide-progress.html"><b>潮汐进度</b><span>Tide Progress</span></a></li>
+      <li><a href="originals/tide-ring.html"><b>潮环</b><span>Tide Ring</span></a></li>
+    </ul>
+  </section>
+  <p class="empty" id="empty" hidden>没有匹配的组件。</p>
+</main>
+<footer>每个文件自包含，单开也完整；语言跟随系统深浅色。</footer>
+<div class="tab"><a href="README.md">README</a></div>
+<script>
+(() => {
+  const q = document.getElementById('q');
+  const empty = document.getElementById('empty');
+  const groups = [...document.querySelectorAll('.group')];
+  function run() {
+    const k = q.value.trim().toLowerCase();
+    let shown = 0;
+    groups.forEach(g => {
+      let n = 0;
+      g.querySelectorAll('li').forEach(li => {
+        const hit = !k || li.textContent.toLowerCase().includes(k);
+        li.hidden = !hit;
+        if (hit) n++;
+      });
+      g.hidden = n === 0;
+      shown += n;
+    });
+    empty.hidden = shown > 0;
+  }
+  q.addEventListener('input', run);
+  q.addEventListener('keydown', ev => { if (ev.key === 'Escape') { q.value = ''; run(); } });
+})();
+</script>
+</body>
+</html>

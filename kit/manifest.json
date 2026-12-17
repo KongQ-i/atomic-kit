@@ -1,0 +1,2439 @@
+{
+  "name": "atomic-kit",
+  "version": "1.1.3",
+  "license": "MIT",
+  "builtAt": "2026-12-17T12:05:54.440Z",
+  "components": [
+    {
+      "path": "controls/guarded-switch.html",
+      "slug": "guarded-switch",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "保险开关",
+        "en": "Guarded Switch"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/optimistic-switch.html",
+      "slug": "optimistic-switch",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "乐观开关",
+        "en": "Optimistic Switch"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set04-17-bookmark.html",
+      "slug": "set04-17-bookmark",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "书签收藏",
+        "en": "Bookmark"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set04-18-stretch-toggle.html",
+      "slug": "set04-18-stretch-toggle",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "拉伸开关",
+        "en": "Stretch Toggle"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set05-19-star-spark.html",
+      "slug": "set05-19-star-spark",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "星标闪耀",
+        "en": "Star Spark"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set05-20-day-night.html",
+      "slug": "set05-20-day-night",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "日夜切换",
+        "en": "Day Night"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set05-21-padlock.html",
+      "slug": "set05-21-padlock",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "挂锁解锁",
+        "en": "Padlock"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set05-22-eye-reveal.html",
+      "slug": "set05-22-eye-reveal",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "密码可见",
+        "en": "Eye Reveal"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set08-01-follow-button.html",
+      "slug": "set08-01-follow-button",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "关注按钮",
+        "en": "Follow Button"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set08-06-mic-mute.html",
+      "slug": "set08-06-mic-mute",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "麦克风静音",
+        "en": "Mic Mute"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set08-14-radio-hop.html",
+      "slug": "set08-14-radio-hop",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "单选跳跃",
+        "en": "Radio Hop"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set08-17-upvote.html",
+      "slug": "set08-17-upvote",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "顶",
+        "en": "Upvote"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set08-21-flip-knob.html",
+      "slug": "set08-21-flip-knob",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "翻面开关",
+        "en": "Flip Knob"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set08-26-fullscreen.html",
+      "slug": "set08-26-fullscreen",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "全屏切换",
+        "en": "Fullscreen"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/set08-32-sidebar-toggle.html",
+      "slug": "set08-32-sidebar-toggle",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "侧栏收起",
+        "en": "Sidebar Toggle"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/swipe-check.html",
+      "slug": "swipe-check",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "划选勾选",
+        "en": "Swipe Check"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/tristate-check.html",
+      "slug": "tristate-check",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "三态勾选",
+        "en": "Tri-state Check"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "controls/unit-toggle.html",
+      "slug": "unit-toggle",
+      "set": "controls",
+      "category": "controls",
+      "group": "状态控件 · Controls",
+      "name": {
+        "zh": "单位换算",
+        "en": "Unit Toggle"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "sliders/aspect-lock.html",
+      "slug": "aspect-lock",
+      "set": "sliders",
+      "category": "sliders",
+      "group": "滑块与刻度 · Sliders & Scales",
+      "name": {
+        "zh": "比例锁",
+        "en": "Aspect Lock"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "sliders/log-duration.html",
+      "slug": "log-duration",
+      "set": "sliders",
+      "category": "sliders",
+      "group": "滑块与刻度 · Sliders & Scales",
+      "name": {
+        "zh": "对数时长",
+        "en": "Log Duration"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "sliders/number-scrub.html",
+      "slug": "number-scrub",
+      "set": "sliders",
+      "category": "sliders",
+      "group": "滑块与刻度 · Sliders & Scales",
+      "name": {
+        "zh": "拖拽数值",
+        "en": "Number Scrub"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "sliders/push-range.html",
+      "slug": "push-range",
+      "set": "sliders",
+      "category": "sliders",
+      "group": "滑块与刻度 · Sliders & Scales",
+      "name": {
+        "zh": "推挤区间",
+        "en": "Push Range"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "sliders/reset-dot.html",
+      "slug": "reset-dot",
+      "set": "sliders",
+      "category": "sliders",
+      "group": "滑块与刻度 · Sliders & Scales",
+      "name": {
+        "zh": "恢复默认",
+        "en": "Reset Dot"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "sliders/ring-range.html",
+      "slug": "ring-range",
+      "set": "sliders",
+      "category": "sliders",
+      "group": "滑块与刻度 · Sliders & Scales",
+      "name": {
+        "zh": "环形区间",
+        "en": "Ring Range"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "sliders/set05-07-tilt-slider.html",
+      "slug": "set05-07-tilt-slider",
+      "set": "sliders",
+      "category": "sliders",
+      "group": "滑块与刻度 · Sliders & Scales",
+      "name": {
+        "zh": "倾斜滑块",
+        "en": "Tilt Slider"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "sliders/set08-18-volume.html",
+      "slug": "set08-18-volume",
+      "set": "sliders",
+      "category": "sliders",
+      "group": "滑块与刻度 · Sliders & Scales",
+      "name": {
+        "zh": "音量",
+        "en": "Volume"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "sliders/set08-31-brightness.html",
+      "slug": "set08-31-brightness",
+      "set": "sliders",
+      "category": "sliders",
+      "group": "滑块与刻度 · Sliders & Scales",
+      "name": {
+        "zh": "亮度",
+        "en": "Brightness"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "sliders/tape-picker.html",
+      "slug": "tape-picker",
+      "set": "sliders",
+      "category": "sliders",
+      "group": "滑块与刻度 · Sliders & Scales",
+      "name": {
+        "zh": "卷尺选择",
+        "en": "Tape Picker"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/count-ring.html",
+      "slug": "count-ring",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "字数环",
+        "en": "Count Ring"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/find-bar.html",
+      "slug": "find-bar",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "查找栏",
+        "en": "Find Bar"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/format-mask.html",
+      "slug": "format-mask",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "格式化输入",
+        "en": "Format Mask"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/ghost-complete.html",
+      "slug": "ghost-complete",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "幽灵补全",
+        "en": "Ghost Complete"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/hotkey-recorder.html",
+      "slug": "hotkey-recorder",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "快捷键录制",
+        "en": "Hotkey Recorder"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/inline-edit.html",
+      "slug": "inline-edit",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "就地编辑",
+        "en": "Inline Edit"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/set04-02-rubber-search.html",
+      "slug": "set04-02-rubber-search",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "橡皮搜索框",
+        "en": "Rubber Search"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/set06-19-rack-focus-search.html",
+      "slug": "set06-19-rack-focus-search",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "对焦搜索",
+        "en": "Rack Focus Search"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/set08-11-field-check.html",
+      "slug": "set08-11-field-check",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "输入校验",
+        "en": "Field Check"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/set08-23-signature.html",
+      "slug": "set08-23-signature",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "签名板",
+        "en": "Signature"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "inputs/token-search.html",
+      "slug": "token-search",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "范围搜索",
+        "en": "Token Search"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/ellipsis-pager.html",
+      "slug": "ellipsis-pager",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "省略分页",
+        "en": "Ellipsis Pager"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/fisheye-list.html",
+      "slug": "fisheye-list",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "鱼眼列表",
+        "en": "Fisheye List"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/index-scrubber.html",
+      "slug": "index-scrubber",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "索引滑条",
+        "en": "Index Scrubber"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/priority-toolbar.html",
+      "slug": "priority-toolbar",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "优先级工具栏",
+        "en": "Priority Toolbar"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/set05-18-flip-date.html",
+      "slug": "set05-18-flip-date",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "翻页日历",
+        "en": "Flip Date"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/set06-12-threaded-select.html",
+      "slug": "set06-12-threaded-select",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "穿线排序",
+        "en": "Threaded Select"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/set06-13-liquid-dates.html",
+      "slug": "set06-13-liquid-dates",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "液态日期",
+        "en": "Liquid Dates"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/set06-28-formation-switch.html",
+      "slug": "set06-28-formation-switch",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "队形切换",
+        "en": "Formation Switch"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/set08-30-pin-to-top.html",
+      "slug": "set08-30-pin-to-top",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "置顶",
+        "en": "Pin to Top"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/snooze-picker.html",
+      "slug": "snooze-picker",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "稍后提醒",
+        "en": "Snooze Picker"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/sort-header.html",
+      "slug": "sort-header",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "排序表头",
+        "en": "Sort Header"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/tree-branch.html",
+      "slug": "tree-branch",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "树形展开",
+        "en": "Tree Branch"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "nav/set04-25-gooey-tab-bar.html",
+      "slug": "set04-25-gooey-tab-bar",
+      "set": "nav",
+      "category": "nav",
+      "group": "导航与标签 · Navigation",
+      "name": {
+        "zh": "粘滞标签栏",
+        "en": "Gooey Tab Bar"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "nav/set05-13-underline-tabs.html",
+      "slug": "set05-13-underline-tabs",
+      "set": "nav",
+      "category": "nav",
+      "group": "导航与标签 · Navigation",
+      "name": {
+        "zh": "下划线标签",
+        "en": "Underline Tabs"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "nav/set08-19-back-to-top.html",
+      "slug": "set08-19-back-to-top",
+      "set": "nav",
+      "category": "nav",
+      "group": "导航与标签 · Navigation",
+      "name": {
+        "zh": "回顶部",
+        "en": "Back to Top"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "nav/sibling-crumbs.html",
+      "slug": "sibling-crumbs",
+      "set": "nav",
+      "category": "nav",
+      "group": "导航与标签 · Navigation",
+      "name": {
+        "zh": "旁支路径",
+        "en": "Sibling Crumbs"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/intent-tooltip.html",
+      "slug": "intent-tooltip",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "意图提示",
+        "en": "Intent Tooltip"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/peek-link.html",
+      "slug": "peek-link",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "预览链接",
+        "en": "Peek Link"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/safe-triangle-menu.html",
+      "slug": "safe-triangle-menu",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "安全三角菜单",
+        "en": "Safe-Triangle Menu"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/set04-29-menu-morph.html",
+      "slug": "set04-29-menu-morph",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "菜单变形",
+        "en": "Menu Morph"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/set05-10-accordion.html",
+      "slug": "set05-10-accordion",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "折叠面板",
+        "en": "Accordion"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/set06-07-concertina-menu.html",
+      "slug": "set06-07-concertina-menu",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "折页菜单",
+        "en": "Concertina Menu"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/set06-10-pop-up-card.html",
+      "slug": "set06-10-pop-up-card",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "立体卡片",
+        "en": "Pop-up Card"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/set08-05-bottom-sheet.html",
+      "slug": "set08-05-bottom-sheet",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "底部弹层",
+        "en": "Bottom Sheet"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/set08-16-show-more.html",
+      "slug": "set08-16-show-more",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "展开全文",
+        "en": "Show More"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/shortcut-reveal.html",
+      "slug": "shortcut-reveal",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "快捷键浮现",
+        "en": "Shortcut Reveal"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/split-button.html",
+      "slug": "split-button",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "拆分按钮",
+        "en": "Split Button"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/spotlight-hint.html",
+      "slug": "spotlight-hint",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "聚光提示",
+        "en": "Spotlight Hint"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set05-08-toast-stack.html",
+      "slug": "set05-08-toast-stack",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "通知堆叠",
+        "en": "Toast Stack"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set06-31-combo-clap.html",
+      "slug": "set06-31-combo-clap",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "连击鼓掌",
+        "en": "Combo Clap"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set06-33-checkpoint-save.html",
+      "slug": "set06-33-checkpoint-save",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "存档旗帜",
+        "en": "Checkpoint Save"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set06-34-cooldown-resend.html",
+      "slug": "set06-34-cooldown-resend",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "冷却重发",
+        "en": "Cooldown Resend"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set06-35-ghost-meter.html",
+      "slug": "set06-35-ghost-meter",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "残影余量",
+        "en": "Ghost Meter"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set06-36-streak-flame.html",
+      "slug": "set06-36-streak-flame",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "连续打卡",
+        "en": "Streak Flame"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set08-04-badge.html",
+      "slug": "set08-04-badge",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "角标",
+        "en": "Badge"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set08-08-story-bars.html",
+      "slug": "set08-08-story-bars",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "故事进度",
+        "en": "Story Bars"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set08-09-emoji-reactions.html",
+      "slug": "set08-09-emoji-reactions",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "表情回应",
+        "en": "Emoji Reactions"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set08-12-presence-dot.html",
+      "slug": "set08-12-presence-dot",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "在线状态",
+        "en": "Presence Dot"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set08-25-warning.html",
+      "slug": "set08-25-warning",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "警示",
+        "en": "Warning"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set08-27-satisfaction.html",
+      "slug": "set08-27-satisfaction",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "满意度",
+        "en": "Satisfaction"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "feedback/set08-28-new-messages.html",
+      "slug": "set08-28-new-messages",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "新消息提示",
+        "en": "New Messages"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set05-25-trash-drop.html",
+      "slug": "set05-25-trash-drop",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "拖入删除",
+        "en": "Trash Drop"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set05-29-swipe-deck.html",
+      "slug": "set05-29-swipe-deck",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "卡片滑动",
+        "en": "Swipe Deck"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set06-14-magnetic-dock.html",
+      "slug": "set06-14-magnetic-dock",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "磁力吸附",
+        "en": "Magnetic Dock"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set06-17-force-reorder.html",
+      "slug": "set06-17-force-reorder",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "力导排序",
+        "en": "Force Reorder"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set06-18-flock-filter.html",
+      "slug": "set06-18-flock-filter",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "鸟群筛选",
+        "en": "Flock Filter"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set06-22-shake-develop.html",
+      "slug": "set06-22-shake-develop",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "摇晃显影",
+        "en": "Shake Develop"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set06-27-bowstring-send.html",
+      "slug": "set06-27-bowstring-send",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "拉弓发送",
+        "en": "Bowstring Send"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set06-32-rewind-undo.html",
+      "slug": "set06-32-rewind-undo",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "回溯撤销",
+        "en": "Rewind Undo"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set08-07-pin-drop.html",
+      "slug": "set08-07-pin-drop",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "地图选点",
+        "en": "Pin Drop"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set08-20-drop-zone.html",
+      "slug": "set08-20-drop-zone",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "拖放上传",
+        "en": "Drop Zone"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set08-34-drag-reorder.html",
+      "slug": "set08-34-drag-reorder",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "拖动排序",
+        "en": "Drag Reorder"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/set08-35-locate-me.html",
+      "slug": "set08-35-locate-me",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "定位",
+        "en": "Locate Me"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set04-07-dot-revolve.html",
+      "slug": "set04-07-dot-revolve",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "圆点公转",
+        "en": "Dot Revolve"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set04-08-blocks-scale.html",
+      "slug": "set04-08-blocks-scale",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "方块缩放",
+        "en": "Blocks Scale"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set04-09-worm-dots.html",
+      "slug": "set04-09-worm-dots",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "蠕虫指示点",
+        "en": "Worm Dots"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set04-11-eclipse-half.html",
+      "slug": "set04-11-eclipse-half",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "半月蚀",
+        "en": "Eclipse Half"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set04-15-squash-play.html",
+      "slug": "set04-15-squash-play",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "挤压播放",
+        "en": "Squash Play"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set04-24-depth-stack.html",
+      "slug": "set04-24-depth-stack",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "景深堆叠",
+        "en": "Depth Stack"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set04-28-bars-fade.html",
+      "slug": "set04-28-bars-fade",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "条形渐隐",
+        "en": "Bars Fade"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set04-35-card-fan.html",
+      "slug": "set04-35-card-fan",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "卡片扇形",
+        "en": "Card Fan"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-03-shape-morph.html",
+      "slug": "set05-03-shape-morph",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "形状变换",
+        "en": "Shape Morph"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-04-typing-bubble.html",
+      "slug": "set05-04-typing-bubble",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "正在输入",
+        "en": "Typing Bubble"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-11-cart-drop.html",
+      "slug": "set05-11-cart-drop",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "加入购物车",
+        "en": "Cart Drop"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-14-battery-charge.html",
+      "slug": "set05-14-battery-charge",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "电池充电",
+        "en": "Battery Charge"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-15-signal-scan.html",
+      "slug": "set05-15-signal-scan",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "信号扫描",
+        "en": "Signal Scan"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-24-cloud-upload.html",
+      "slug": "set05-24-cloud-upload",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "云端上传",
+        "en": "Cloud Upload"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-28-scroll-mouse.html",
+      "slug": "set05-28-scroll-mouse",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "滚动提示",
+        "en": "Scroll Mouse"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-31-text-scramble.html",
+      "slug": "set05-31-text-scramble",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "文字解码",
+        "en": "Text Scramble"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-33-avatar-stack.html",
+      "slug": "set05-33-avatar-stack",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "头像堆叠",
+        "en": "Avatar Stack"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-35-cube-spin.html",
+      "slug": "set05-35-cube-spin",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "立方旋转",
+        "en": "Cube Spin"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set05-36-infinity-path.html",
+      "slug": "set05-36-infinity-path",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "无限轨迹",
+        "en": "Infinity Path"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set06-15-device-sync.html",
+      "slug": "set06-15-device-sync",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "设备同步",
+        "en": "Device Sync"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set06-16-relay-share.html",
+      "slug": "set06-16-relay-share",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "分享送达",
+        "en": "Relay Share"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set06-21-loupe-preview.html",
+      "slug": "set06-21-loupe-preview",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "放大镜预览",
+        "en": "Loupe Preview"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set06-23-af-scanner.html",
+      "slug": "set06-23-af-scanner",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "对焦识别",
+        "en": "AF Scanner"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set08-10-edge-chase.html",
+      "slug": "set08-10-edge-chase",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "描边加载",
+        "en": "Edge Chase"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set08-13-searching.html",
+      "slug": "set08-13-searching",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "搜索中",
+        "en": "Searching"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set08-22-sync.html",
+      "slug": "set08-22-sync",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "同步",
+        "en": "Sync"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set08-24-blur-up-image.html",
+      "slug": "set08-24-blur-up-image",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "图片渐显",
+        "en": "Blur-up Image"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set08-29-progress-bar.html",
+      "slug": "set08-29-progress-bar",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "线性加载",
+        "en": "Progress Bar"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "motion/set08-33-next-track.html",
+      "slug": "set08-33-next-track",
+      "set": "motion",
+      "category": "motion",
+      "group": "加载与动效 · Loading & Motion",
+      "name": {
+        "zh": "下一首",
+        "en": "Next Track"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-01-gear-pairing.html",
+      "slug": "set06-01-gear-pairing",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "齿轮配对",
+        "en": "Gear Pairing"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-02-balance-poll.html",
+      "slug": "set06-02-balance-poll",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "天平投票",
+        "en": "Balance Poll"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-04-geneva-pager.html",
+      "slug": "set06-04-geneva-pager",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "槽轮翻页",
+        "en": "Geneva Pager"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-05-push-latch.html",
+      "slug": "set06-05-push-latch",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "按压弹出",
+        "en": "Push Latch"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-08-peel-reveal.html",
+      "slug": "set06-08-peel-reveal",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "揭开贴纸",
+        "en": "Peel Reveal"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-09-rubber-stamp.html",
+      "slug": "set06-09-rubber-stamp",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "盖章批准",
+        "en": "Rubber Stamp"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-11-receipt-print.html",
+      "slug": "set06-11-receipt-print",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "小票打印",
+        "en": "Receipt Print"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-20-privacy-iris.html",
+      "slug": "set06-20-privacy-iris",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "隐私光圈",
+        "en": "Privacy Iris"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-24-prism-split.html",
+      "slug": "set06-24-prism-split",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "棱镜分账",
+        "en": "Prism Split"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-25-beat-tuner.html",
+      "slug": "set06-25-beat-tuner",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "拍频调音",
+        "en": "Beat Tuner"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-26-knock-unlock.html",
+      "slug": "set06-26-knock-unlock",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "节奏解锁",
+        "en": "Knock Unlock"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "mechanisms/set06-29-envelope-talk.html",
+      "slug": "set06-29-envelope-talk",
+      "set": "mechanisms",
+      "category": "mechanisms",
+      "group": "机械与模拟 · Mechanics & Simulation",
+      "name": {
+        "zh": "包络对讲",
+        "en": "Envelope Talk"
+      },
+      "license": "MIT",
+      "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "originals/bell-toggle.html",
+      "slug": "bell-toggle",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "通知铃",
+        "en": "Bell Toggle"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/bloom-toggle.html",
+      "slug": "bloom-toggle",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "花朵开关",
+        "en": "Bloom Toggle"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/breath-orb.html",
+      "slug": "breath-orb",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "呼吸球",
+        "en": "Breath Orb"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/chip-input.html",
+      "slug": "chip-input",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "标签输入",
+        "en": "Chip Input"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/clock-hands.html",
+      "slug": "clock-hands",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "时针",
+        "en": "Clock Hands"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/code-shake.html",
+      "slug": "code-shake",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "验证码输入",
+        "en": "Code Shake"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/copy-morph.html",
+      "slug": "copy-morph",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "复制按钮",
+        "en": "Copy Button"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/detent-dial.html",
+      "slug": "detent-dial",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "刻度旋钮",
+        "en": "Detent Dial"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/domino-row.html",
+      "slug": "domino-row",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "多米诺",
+        "en": "Domino Row"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/dot-field.html",
+      "slug": "dot-field",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "点阵波",
+        "en": "Dot Field"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/download-ring.html",
+      "slug": "download-ring",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "下载进度环",
+        "en": "Download Ring"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/draft-card.html",
+      "slug": "draft-card",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "文稿骨架",
+        "en": "Article Skeleton"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/elastic-string.html",
+      "slug": "elastic-string",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "弹弦",
+        "en": "Elastic String"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/flip-coin.html",
+      "slug": "flip-coin",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "抛硬币",
+        "en": "Flip Coin"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/flip-tile.html",
+      "slug": "flip-tile",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "翻块",
+        "en": "Flip Tile"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/gap-ring.html",
+      "slug": "gap-ring",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "缺环",
+        "en": "Broken Ring"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/hold-confirm.html",
+      "slug": "hold-confirm",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "长按确认",
+        "en": "Hold to Confirm"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/hue-orbit.html",
+      "slug": "hue-orbit",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "色轮",
+        "en": "Hue Orbit"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/ink-switch.html",
+      "slug": "ink-switch",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "墨滴开关",
+        "en": "Ink Switch"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/jelly-pad.html",
+      "slug": "jelly-pad",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "果冻方块",
+        "en": "Jelly Cube"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/leaf-tabs.html",
+      "slug": "leaf-tabs",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "翻页标签",
+        "en": "Leaf Tabs"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/level-bars.html",
+      "slug": "level-bars",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "电平",
+        "en": "Level Bars"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/like-burst.html",
+      "slug": "like-burst",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "点赞爆发",
+        "en": "Like Burst"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/magnet-grid.html",
+      "slug": "magnet-grid",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "磁吸点阵",
+        "en": "Magnet Grid"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/merge-drops.html",
+      "slug": "merge-drops",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "融合水滴",
+        "en": "Merge Drops"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/metronome-dot.html",
+      "slug": "metronome-dot",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "节拍弹跳",
+        "en": "Beat Bounce"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/nested-squares.html",
+      "slug": "nested-squares",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "回字",
+        "en": "Nested Squares"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/notch-slider.html",
+      "slug": "notch-slider",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "档位滑块",
+        "en": "Notch Slider"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/odometer-stepper.html",
+      "slug": "odometer-stepper",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "滚轮步进器",
+        "en": "Odometer Stepper"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/orbit-pair.html",
+      "slug": "orbit-pair",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "双星绕行",
+        "en": "Orbit Pair"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/paper-fold.html",
+      "slug": "paper-fold",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "纸张折叠",
+        "en": "Paper Fold"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/paper-plane.html",
+      "slug": "paper-plane",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "纸飞机发送",
+        "en": "Paper Plane"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/pebble-rating.html",
+      "slug": "pebble-rating",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "石子评分",
+        "en": "Pebble Rating"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/pendulum.html",
+      "slug": "pendulum",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "摆锤",
+        "en": "Pendulum"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/pixel-snake.html",
+      "slug": "pixel-snake",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "方阵蛇",
+        "en": "Pixel Snake"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/plan-picker.html",
+      "slug": "plan-picker",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "方案卡片",
+        "en": "Plan Picker"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/pull-cord.html",
+      "slug": "pull-cord",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "拉绳灯",
+        "en": "Pull Cord Lamp"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/pull-refresh.html",
+      "slug": "pull-refresh",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "下拉刷新",
+        "en": "Pull to Refresh"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/radial-menu.html",
+      "slug": "radial-menu",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "扇形菜单",
+        "en": "Radial Menu"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/ripple-pad.html",
+      "slug": "ripple-pad",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "涟漪画板",
+        "en": "Ripple Pad"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/rising-words.html",
+      "slug": "rising-words",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "浮字",
+        "en": "Floating Text"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/rocker-switch.html",
+      "slug": "rocker-switch",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "翘板开关",
+        "en": "Rocker Switch"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/sand-turn.html",
+      "slug": "sand-turn",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "翻转沙漏",
+        "en": "Sand Turn"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/scrub-wave.html",
+      "slug": "scrub-wave",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "波形拖动",
+        "en": "Scrub Wave"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/signal-return.html",
+      "slug": "signal-return",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "信号回转",
+        "en": "Signal Return"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/snap-grid.html",
+      "slug": "snap-grid",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "吸附网格",
+        "en": "Snap Grid"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/square-lap.html",
+      "slug": "square-lap",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "绕方",
+        "en": "Square Track"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/stack-blocks.html",
+      "slug": "stack-blocks",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "叠块",
+        "en": "Stack Blocks"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/step-track.html",
+      "slug": "step-track",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "步骤条",
+        "en": "Step Track"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/strength-meter.html",
+      "slug": "strength-meter",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "密码强度",
+        "en": "Strength Meter"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/stroke-checklist.html",
+      "slug": "stroke-checklist",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "划线清单",
+        "en": "Stroke Checklist"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/swipe-confirm.html",
+      "slug": "swipe-confirm",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "滑动确认",
+        "en": "Swipe to Confirm"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/tide-progress.html",
+      "slug": "tide-progress",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "潮汐进度",
+        "en": "Tide Progress"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    },
+    {
+      "path": "originals/tide-ring.html",
+      "slug": "tide-ring",
+      "set": "originals",
+      "category": "originals",
+      "group": "UI Moments 原版 · Originals",
+      "name": {
+        "zh": "潮环",
+        "en": "Tide Ring"
+      },
+      "license": "MIT (derived from guanmo-ai/ui-moments)",
+      "source": "https://github.com/guanmo-ai/ui-moments"
+    }
+  ]
+}

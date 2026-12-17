@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>新消息提示 · New Messages</title>
+<meta name="description" content="带数字的提示从下方滑入，新消息来时数字滚动，点一下就滚到最新。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  /* 外层是带动效的固定尺寸容器，内层才是真正的滚动区 */
+  .chat {
+    position: relative; height: 232px; border-radius: 14px;
+    background: var(--raised); overflow: hidden;
+  }
+  .list {
+    position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain; scrollbar-width: none;
+    outline: none;
+  }
+  .list::-webkit-scrollbar { width: 0; height: 0; }
+  .list:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
+  .track {
+    display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 56px;
+  }
+  .m {
+    align-self: flex-start; max-width: 84%; padding: 7px 10px;
+    border-radius: 11px; border-bottom-left-radius: 4px;
+    background: var(--surface); color: var(--ink);
+    font-size: var(--fs-body); line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .m.me {
+    align-self: flex-end; border-radius: 11px; border-bottom-right-radius: 4px;
+    background: var(--accent-soft);
+  }
+
+  .dock {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 64px;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 12px; overflow: hidden; pointer-events: none;
+  }
+  .pill {
+    pointer-events: auto;
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 40px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--rail); background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-cap) var(--font); letter-spacing: .01em;
+    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .35);
+    cursor: pointer;
+    transform: translateY(64px);
+    transition: transform .46s var(--spring), opacity .24s;
+    opacity: 0;
+  }
+  .pill.is-shown { transform: translateY(0); opacity: 1; }
+  .pill:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pill svg { width: 13px; height: 13px; }
+
+  .roll {
+    position: relative; display: inline-block;
+    width: 1.1em; height: 1.15em; overflow: hidden; vertical-align: -.18em;
+  }
+  .roll b {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: var(--fs-cap); font-weight: 700; font-variant-numeric: tabular-nums;
+    transition: transform .3s cubic-bezier(.3, .8, .3, 1), opacity .24s;
+  }
+
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  button.btn {
+    height: 44px; padding: 0 14px; border-radius: 11px; cursor: pointer;
+    border: 1px solid var(--rail); background: var(--surface); color: var(--ink);
+    font: 550 var(--fs-body) var(--font);
+    transition: border-color .16s, background .16s, transform .16s var(--spring);
+  }
+  button.btn:active { transform: scale(.98); }
+  button.btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  button.btn.primary { flex: 1; border-color: transparent; background: var(--accent); color: var(--surface); font-weight: 600; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin: 12px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 2px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pill, .roll b { transition: none; }
+    .list { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>新消息提示</h1>
+  <p class="lede">不在底部时，新消息攒进下方的小胶囊；点它才滚到最新。</p>
+
+  <section class="card">
+    <div class="chat">
+      <div class="list" id="list" tabindex="0" aria-label="会话消息，可滚动">
+        <div class="track" id="track"></div>
+      </div>
+      <div class="dock">
+        <button class="pill" id="pill" type="button" aria-label="有 1 条新消息，跳到最新" tabindex="-1">
+          <span class="roll" aria-hidden="true"><b id="countOld"></b><b id="countNew">1</b></span>
+          <span>条新消息</span>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 5v13m0 0l5-5m-5 5l-5-5" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="arrive" type="button">收到一条新消息</button>
+    </div>
+
+    <p class="hint">
+      <kbd>Tab</kbd>到胶囊
+      <kbd>Enter</kbd>跳到最新
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">已经在最新一条</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const TEXT = [
+    '下午三点开会，会议室换到 3 楼',
+    '好的，我把材料先传上去',
+    '你看到那份报表了吗',
+    '刚看完，第二季度的数有点低',
+    '这周五之前要回复客户',
+    '我把修改意见标在文档里了',
+    '收到，晚上再对一遍',
+    '明天的演示谁来讲',
+    '我来吧，幻灯片今晚定稿',
+    '记得带上转接头',
+    '最后一个问题：预算批了吗'
+  ];
+
+  const list = document.getElementById('list');
+  const track = document.getElementById('track');
+  const pill = document.getElementById('pill');
+  const arriveBtn = document.getElementById('arrive');
+  const countOld = document.getElementById('countOld');
+  const countNew = document.getElementById('countNew');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let shown = 4;
+  let count = 1;
+  let atBottom = true;
+  let autoScrolling = false;
+  let autoTimer = 0;
+
+  function bubble(text, me) {
+    const el = document.createElement('div');
+    el.className = 'm' + (me ? ' me' : '');
+    el.textContent = text;
+    return el;
+  }
+
+  function seed() {
+    track.textContent = '';
+    for (let i = 0; i < shown; i++) {
+      track.append(bubble(TEXT[i], i % 3 === 1));
+    }
+  }
+
+  function isAtBottom() {
+    return list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
+  }
+
+  function resetUnread() {
+    setCount(1);
+    countOld.textContent = '';
+    if (pill.classList.contains('is-shown') || document.activeElement === pill) hidePill();
+  }
+
+  function finishAutoScroll() {
+    clearTimeout(autoTimer);
+    autoTimer = 0;
+    if (!autoScrolling) return;
+    autoScrolling = false;
+    atBottom = true;
+    resetUnread();
+  }
+
+  function jumpToLatest(announce, smooth) {
+    const behavior = (smooth && !reduce.matches) ? 'smooth' : 'auto';
+    atBottom = true;
+    clearTimeout(autoTimer);
+    autoTimer = 0;
+    if (behavior === 'auto') {
+      autoScrolling = false;
+      list.scrollTo({ top: list.scrollHeight, behavior: 'auto' });
+      resetUnread();
+    } else {
+      autoScrolling = true;
+      list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+      autoTimer = setTimeout(() => {
+        if (!autoScrolling) return;
+        if (isAtBottom()) finishAutoScroll();
+        else { autoScrolling = false; autoTimer = 0; }
+      }, 1200);
+    }
+    if (announce) live.textContent = '已跳到最新一条';
+  }
+
+  function setCount(n) {
+    if (n === count) return;
+    const up = n > count;
+    countOld.textContent = String(count);
+    countNew.textContent = String(n);
+    countOld.style.transition = 'none';
+    countNew.style.transition = 'none';
+    countOld.style.transform = 'translateY(0)';
+    countOld.style.opacity = '1';
+    countNew.style.transform = 'translateY(' + (up ? 100 : -100) + '%)';
+    countNew.style.opacity = '0';
+    void countOld.getBoundingClientRect();
+    countOld.style.transition = '';
+    countNew.style.transition = '';
+    countOld.style.transform = 'translateY(' + (up ? -100 : 100) + '%)';
+    countOld.style.opacity = '0';
+    countNew.style.transform = 'translateY(0)';
+    countNew.style.opacity = '1';
+    count = n;
+  }
+
+  function showPill() {
+    pill.classList.add('is-shown');
+    pill.tabIndex = 0;
+    pill.setAttribute('aria-label', '有 ' + count + ' 条新消息，跳到最新');
+  }
+
+  function hidePill() {
+    const hadFocus = document.activeElement === pill;
+    pill.classList.remove('is-shown');
+    pill.tabIndex = -1;
+    if (hadFocus) list.focus({ preventScroll: true });
+  }
+
+  function arrive() {
+    const text = TEXT[shown % TEXT.length];
+    track.append(bubble(text, shown % 2 === 0));
+    shown++;
+    if (atBottom) {
+      jumpToLatest(false, true);
+      live.textContent = '收到新消息，已经跟到最新';
+    } else {
+      setCount(count + 1);
+      showPill();
+      live.textContent = '有 ' + count + ' 条新消息';
+    }
+  }
+
+  pill.addEventListener('click', () => {
+    resetUnread();
+    jumpToLatest(true, true);
+  });
+
+  arriveBtn.addEventListener('click', arrive);
+
+  list.addEventListener('scroll', () => {
+    if (autoScrolling) {
+      if (isAtBottom()) finishAutoScroll();
+      return;
+    }
+    const nowBottom = isAtBottom();
+    if (nowBottom) {
+      if (!atBottom) {
+        const hadPending = pill.classList.contains('is-shown') || count > 1;
+        atBottom = true;
+        resetUnread();
+        if (hadPending) live.textContent = '已回到底部，新消息会继续跟随';
+      }
+    } else if (atBottom) {
+      atBottom = false;
+      live.textContent = '已离开底部，新消息会攒起来';
+    }
+  }, { passive: true });
+  list.addEventListener('scrollend', () => {
+    if (autoScrolling && isAtBottom()) finishAutoScroll();
+  });
+
+  list.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowUp') { ev.preventDefault(); list.scrollBy({ top: -60, behavior: 'auto' }); }
+    else if (ev.key === 'ArrowDown') { ev.preventDefault(); list.scrollBy({ top: 60, behavior: 'auto' }); }
+    else if (ev.key === 'End') { ev.preventDefault(); jumpToLatest(true, true); }
+  });
+
+  seed();
+  jumpToLatest(false, false);
+  requestAnimationFrame(() => jumpToLatest(false, false));
+  addEventListener('load', () => jumpToLatest(false, false));
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => { if (atBottom) jumpToLatest(false, false); }).observe(list);
+  }
+})();
+</script>
+</body>
+</html>

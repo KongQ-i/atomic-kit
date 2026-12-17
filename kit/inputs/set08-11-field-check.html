@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>输入校验 · Field Check</title>
+<meta name="description" content="输入时下划线随之填充；有效时画出对勾，无效时轻轻一摇。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 22px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card { background: var(--surface); border: 1px solid var(--rail); border-radius: 18px; box-shadow: var(--shadow); padding: 18px 16px; }
+
+  .field { position: relative; }
+  .field.is-shake { animation: shake .34s cubic-bezier(.36, .07, .19, .97); }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-4px); }
+    45% { transform: translateX(4px); }
+    70% { transform: translateX(-3px); }
+    88% { transform: translateX(2px); }
+  }
+
+  .label { display: block; margin: 0 0 2px; font-size: var(--fs-cap); color: var(--ink-2); }
+  .inputrow { display: flex; align-items: center; gap: 8px; height: 44px; }
+  .input {
+    flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; background: transparent;
+    color: var(--ink); font: 500 var(--fs-body)/44px var(--font); outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .input::placeholder { color: var(--ink-2); opacity: .8; }
+
+  .check {
+    flex: none; width: 26px; height: 26px; opacity: 0; transform: scale(.7);
+    transition: opacity .2s, transform .28s var(--spring);
+  }
+  .check svg { display: block; width: 26px; height: 26px; }
+  .check path {
+    fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 26; stroke-dashoffset: 26;
+    transition: stroke-dashoffset .34s var(--spring);
+  }
+  .field.is-ok .check { opacity: 1; transform: scale(1); }
+  .field.is-ok .check path { stroke-dashoffset: 0; }
+
+  .track { position: relative; height: 2px; margin-top: 2px; background: var(--rail); border-radius: 1px; overflow: hidden; }
+  .track i { display: block; height: 2px; width: 0; background: var(--ink); border-radius: 1px; transition: width .18s linear, background .2s; }
+  .field.is-ok .track i { width: 100% !important; }
+  .field.is-bad .track i { background: var(--ink-2); }
+
+  .fieldmsg { margin: 6px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); }
+
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .row button {
+    flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--rail);
+    background: var(--surface); color: var(--ink); font: 600 var(--fs-body)/1 var(--font);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: border-color .18s, background .18s;
+  }
+  .row button:hover { border-color: var(--ink-3); }
+  .row button:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .row button:active { background: var(--raised); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 12px 0 0; font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font); color: var(--ink-2); text-align: center;
+  }
+  .status { margin: 8px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .field.is-shake { animation: none; }
+    .check, .check path, .track i, .row button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>输入校验</h1>
+  <p class="lede">打字时下划线跟着涨；对了画勾，错了摇一下。</p>
+
+  <section class="card">
+    <div class="field" id="field">
+      <label class="label" for="email">邮箱</label>
+      <div class="inputrow">
+        <input class="input" id="email" name="email" type="email" inputmode="email"
+               autocomplete="email" spellcheck="false" placeholder="name@example.com"
+               aria-describedby="fieldmsg" aria-invalid="false">
+        <span class="check" id="check" aria-hidden="true">
+          <svg viewBox="0 0 26 26"><path d="M4.5 13.6 10.4 19.5 21.5 6.5"/></svg>
+        </span>
+      </div>
+      <div class="track" aria-hidden="true"><i id="fill"></i></div>
+      <p class="fieldmsg" id="fieldmsg">还没填。</p>
+    </div>
+
+    <div class="row">
+      <button id="submit" type="button">校验</button>
+      <button id="clear" type="button">清空</button>
+    </div>
+
+    <p class="hint"><kbd>Tab</kbd> 到输入框 <kbd>Enter</kbd> 校验 <kbd>Esc</kbd> 清空</p>
+    <p class="status" id="status" role="status" aria-live="polite">还没开始填写。</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const field = document.getElementById('field');
+  const input = document.getElementById('email');
+  const fill = document.getElementById('fill');
+  const fieldmsg = document.getElementById('fieldmsg');
+  const status = document.getElementById('status');
+  const submitBtn = document.getElementById('submit');
+  const clearBtn = document.getElementById('clear');
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+
+  function progress() {
+    const n = input.value.trim().length;
+    const pct = Math.min(100, Math.round((n / 24) * 100));
+    fill.style.width = pct + '%';
+    return n;
+  }
+
+  function reset() {
+    field.classList.remove('is-ok', 'is-bad');
+    input.setAttribute('aria-invalid', 'false');
+    fieldmsg.textContent = '还没填。';
+    status.textContent = '还没开始填写。';
+    fill.style.width = '0%';
+  }
+
+  function validate(announce) {
+    const value = input.value.trim();
+    field.classList.remove('is-ok', 'is-bad');
+    if (!value) {
+      fieldmsg.textContent = '还没填。';
+      input.setAttribute('aria-invalid', 'false');
+      if (announce) status.textContent = '还没有内容可校验。';
+      return false;
+    }
+    if (EMAIL.test(value)) {
+      field.classList.add('is-ok');
+      input.setAttribute('aria-invalid', 'false');
+      fieldmsg.textContent = '格式没问题。';
+      if (announce) status.textContent = '有效，对勾画出来了。';
+      return true;
+    }
+    field.classList.add('is-bad');
+    input.setAttribute('aria-invalid', 'true');
+    fieldmsg.textContent = '少了 @ 或域名，像 name@example.com 这样。';
+    if (announce) status.textContent = '无效，字段摇了一下。';
+    field.classList.remove('is-shake');
+    void field.getBoundingClientRect();
+    field.classList.add('is-shake');
+    return false;
+  }
+
+  input.addEventListener('input', () => {
+    const n = progress();
+    field.classList.remove('is-ok', 'is-bad');
+    input.setAttribute('aria-invalid', 'false');
+    fieldmsg.textContent = n ? '继续写，满 24 个字符下划线就到头。' : '还没填。';
+  });
+
+  input.addEventListener('blur', () => {
+    if (input.value.trim()) validate(true);
+  });
+
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); validate(true); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); input.value = ''; reset(); status.textContent = '已清空。'; }
+  });
+
+  submitBtn.addEventListener('click', () => validate(true));
+
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    reset();
+    status.textContent = '已清空，重新填一次。';
+    input.focus();
+  });
+
+  progress();
+})();
+</script>
+</body>
+</html>

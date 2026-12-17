@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>信号扫描 · Signal Scan</title>
+<meta name="description" content="信号弧线从源点向外依次点亮。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body { min-height: 100dvh; }
+  body {
+    margin: 0; display: grid; place-items: center; align-content: center; padding: 48px 18px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 3px; font-size: var(--fs-title); line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.5; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 12px;
+  }
+
+  .demo {
+    position: relative; height: 250px; display: grid; place-items: center;
+    border-radius: 12px; background: var(--raised); overflow: hidden;
+  }
+
+  .scope {
+    position: relative; width: 236px; height: 236px;
+  }
+  .scope-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wave {
+    fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round;
+    opacity: .14;
+    animation: light 2.8s linear infinite;
+  }
+  .wave:nth-of-type(1) { animation-delay: 0s; }
+  .wave:nth-of-type(2) { animation-delay: .28s; }
+  .wave:nth-of-type(3) { animation-delay: .56s; }
+  .wave:nth-of-type(4) { animation-delay: .84s; }
+
+  @keyframes light {
+    0% { opacity: .14; }
+    8% { opacity: 1; }
+    34% { opacity: .16; }
+    100% { opacity: .14; }
+  }
+
+  .source {
+    position: absolute; left: 50%; bottom: 30px;
+    width: 18px; height: 18px; margin-left: -9px;
+    border-radius: 50%; background: var(--ink);
+  }
+  .source::after {
+    content: ''; position: absolute; inset: -10px;
+    border-radius: 50%; border: 1px solid var(--ink);
+    opacity: 0; animation: ring 2.8s ease-out infinite;
+  }
+  @keyframes ring {
+    0% { transform: scale(.5); opacity: .55; }
+    70%, 100% { transform: scale(2.1); opacity: 0; }
+  }
+  .baseline {
+    position: absolute; left: 12px; right: 12px; bottom: 20px;
+    height: 1px; background: var(--rail);
+  }
+
+  .readout {
+    position: absolute; left: 0; right: 0; top: 16px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .btn:hover { color: var(--ink); border-color: var(--ink-3); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn:active { background: var(--raised); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 17px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .demo.is-paused .wave, .demo.is-paused .source::after { animation-play-state: paused; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wave, .source::after, .btn { animation: none; transition: none; }
+    .wave { opacity: .85; }
+    .source::after { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>信号扫描</h1>
+  <p class="lede">四道弧由近及远依次亮起，像在找一个信号。</p>
+
+  <section class="card">
+    <div class="demo">
+      <p class="readout">正在扫描附近的设备</p>
+      <div class="scope" aria-hidden="true">
+        <svg class="scope-svg" viewBox="0 0 236 236">
+        <path class="wave" d="M87.4 180.3 A40 40 0 0 1 148.6 180.3"></path>
+        <path class="wave" d="M65.9 162.3 A68 68 0 0 1 170.1 162.3"></path>
+        <path class="wave" d="M44.5 144.3 A96 96 0 0 1 191.5 144.3"></path>
+        <path class="wave" d="M23.0 126.3 A124 124 0 0 1 213.0 126.3"></path>
+        </svg>
+        <span class="baseline"></span>
+        <span class="source"></span>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="stop" type="button">停止扫描</button>
+    </div>
+
+    <p class="hint"><kbd>Enter</kbd> 开始 / 停止</p>
+    <p class="status" id="live" role="status" aria-live="polite">扫描中：已发现 2 个设备</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const scope = document.querySelector('.scope');
+  const demo = document.querySelector('.demo');
+  const readout = document.querySelector('.readout');
+  const live = document.getElementById('live');
+  const stop = document.getElementById('stop');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let scanning = true;
+
+  const say = t => { live.textContent = t; };
+
+  function paint() {
+    const still = reduce.matches;
+    if (scanning) {
+      readout.textContent = '正在扫描附近的设备';
+      stop.textContent = '停止扫描';
+      scope.style.visibility = 'visible';
+    } else {
+      readout.textContent = still ? '已按减弱动态效果静止' : '已停止扫描';
+      stop.textContent = '继续扫描';
+    }
+    demo.classList.toggle('is-paused', !scanning);
+    stop.disabled = still;
+    if (still) stop.textContent = '已减弱动效';
+    scope.style.opacity = scanning ? '1' : '.35';
+  }
+
+  function setScanning(next) {
+    scanning = reduce.matches ? false : next;
+    paint();
+    say(reduce.matches
+      ? '已按减弱动态效果静止，已发现 2 个设备'
+      : (scanning ? '扫描中：已发现 2 个设备' : '已停止扫描'));
+  }
+
+  stop.addEventListener('click', () => setScanning(!scanning));
+  document.addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 's' || ev.key === 'S') { ev.preventDefault(); setScanning(!scanning); }
+  });
+
+  if (reduce.matches) {
+    /* 静止终态：弧全部点亮，没有扫描；live 与画面一致 */
+    setScanning(false);
+  } else {
+    paint();
+  }
+
+  reduce.addEventListener('change', () => {
+    if (reduce.matches) setScanning(false);
+    else { scanning = false; paint(); say('已停止扫描，点继续扫描重新开始'); }
+  });
+})();
+</script>
+</body>
+</html>

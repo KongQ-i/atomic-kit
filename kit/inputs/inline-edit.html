@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>就地编辑 · Inline Edit</title>
+<meta name="description" content="点数值即在原处编辑，光标落在你点的位置；Enter 保存并打勾，Esc 逐字倒带撤回你的修改。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 10px 14px;
+  }
+
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .row {
+    display: grid; grid-template-columns: 76px minmax(0, 1fr) 22px;
+    align-items: center; gap: 10px; min-height: 56px;
+    border-bottom: 1px solid var(--rail); position: relative;
+    transition: background .3s;
+  }
+  .row:last-child { border-bottom: 0; }
+  .row__label { font-size: var(--fs-cap); color: var(--ink-2); }
+  .row__val {
+    justify-self: end; max-width: 100%; min-height: 44px; padding: 0 6px;
+    border: 0; border-radius: 8px; background: transparent;
+    color: var(--ink); font: 600 var(--fs-title) var(--font);
+    text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    cursor: text; transition: background .15s, box-shadow .15s;
+  }
+  .row__val:hover { background: var(--raised); }
+  .row__val:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); background: var(--raised); }
+
+  .row__input {
+    display: block; width: 100%; min-width: 0; height: 44px; padding: 0 8px;
+    border: 1px solid var(--ink); border-radius: 8px; background: var(--surface);
+    color: var(--ink); font: 600 var(--fs-title) var(--font); text-align: right; outline: none;
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .row__input[readonly] { color: var(--ink-2); }
+  /* 倒带期间保持原色：readonly 一换色就是一次可见的跳动 */
+  .row__input.is-rewinding, .row__input.is-rewinding[readonly] { color: var(--ink); }
+  /* 撤回收尾只做透明度+位移，不动宽度/字号，不触发重排 */
+  .row__val.is-back { animation: back .24s ease both; }
+  @keyframes back { from { opacity: .35; transform: translateY(1px); } to { opacity: 1; transform: none; } }
+
+  .row__check {
+    display: grid; place-items: center; width: 22px; height: 22px;
+    font-size: var(--fs-body); color: var(--ink);
+    opacity: 0; transform: scale(.5);
+    transition: opacity .2s, transform .3s var(--spring);
+  }
+  .row.is-saved .row__check { opacity: 1; transform: none; }
+
+  .hint { margin: 14px 0 2px; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .status { margin: 6px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row, .row__val, .row__check { transition: none; }
+    .row__val.is-back { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>就地编辑</h1>
+  <p class="lede">点数值就地改，光标落在你点的位置；Enter 保存打勾，Esc 逐字倒带撤回。</p>
+
+  <section class="card">
+    <ul class="rows" id="rows" aria-label="项目设置"></ul>
+    <p class="hint" id="hint"><kbd>↑</kbd><kbd>↓</kbd>选择 · <kbd>Enter</kbd>编辑 · <kbd>Enter</kbd>保存 · <kbd>Esc</kbd>撤回</p>
+    <p class="status" id="live" role="status" aria-live="polite">点数值就地编辑</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const FIELDS = [
+    { id: 'name', label: '项目名', value: '首页改版' },
+    { id: 'owner', label: '负责人', value: '林启' },
+    { id: 'budget', label: '预算', value: '¥48,000' },
+    { id: 'due', label: '截止', value: '12 月 20 日' }
+  ];
+
+  const rowsEl = document.getElementById('rows');
+  const live = document.getElementById('live');
+  const rows = [];
+
+  function say(text) { live.textContent = text; }
+  const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function commonPrefix(a, b) {
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    return i;
+  }
+
+  function caretFrom(x, y, el) {
+    try {
+      if (document.caretRangeFromPoint) {
+        const range = document.caretRangeFromPoint(x, y);
+        if (range && range.startContainer && el.contains(range.startContainer)) {
+          return range.startOffset;
+        }
+      }
+      if (document.caretPositionFromPoint) {
+        const pos = document.caretPositionFromPoint(x, y);
+        if (pos && pos.offsetNode && el.contains(pos.offsetNode)) return pos.offset;
+      }
+    } catch (err) {}
+    return null;
+  }
+
+  FIELDS.forEach((field, index) => {
+    const li = document.createElement('li');
+    li.className = 'row';
+    li.setAttribute('role', 'listitem');
+
+    const label = document.createElement('span');
+    label.className = 'row__label';
+    label.id = 'lbl-' + field.id;
+    label.textContent = field.label;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'row__val';
+    btn.id = 'val-' + field.id;
+    btn.textContent = field.value;
+    btn.setAttribute('aria-labelledby', 'lbl-' + field.id + ' val-' + field.id);
+
+    const check = document.createElement('span');
+    check.className = 'row__check';
+    check.setAttribute('aria-hidden', 'true');
+    check.textContent = '✓';
+
+    li.append(label, btn, check);
+    rowsEl.append(li);
+
+    const row = { field: field, li: li, label: label, btn: btn, input: null, value: field.value, closed: true };
+    rows.push(row);
+
+    btn.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        rows[(index + 1) % rows.length].btn.focus();
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        rows[(index - 1 + rows.length) % rows.length].btn.focus();
+      }
+    });
+
+    btn.addEventListener('click', ev => {
+      const offset = caretFrom(ev.clientX, ev.clientY, btn);
+      enter(row, offset);
+    });
+  });
+
+  function enter(row, offset) {
+    if (!row.closed) return;
+    row.closed = false;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'row__input';
+    input.value = row.value;
+    input.setAttribute('aria-labelledby', 'lbl-' + row.field.id);
+    input.spellcheck = false;
+
+    row.btn.hidden = true;
+    row.btn.after(input);
+    row.input = input;
+    row.li.classList.add('is-editing');
+
+    input.focus();
+    const pos = offset === null ? input.value.length : Math.min(offset, input.value.length);
+    try { input.setSelectionRange(pos, pos); } catch (err) {}
+
+    input.addEventListener('keydown', ev => {
+      if (row.rewinding && ev.key !== 'Tab') { ev.preventDefault(); return; }
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        save(row, true);
+      } else if (ev.key === 'Escape') {
+        ev.preventDefault();
+        rewind(row);
+      } else if (ev.key === 'Tab') {
+        ev.preventDefault();
+        const here = rows.indexOf(row);
+        const nextIndex = (here + (ev.shiftKey ? -1 : 1) + rows.length) % rows.length;
+        save(row, false);
+        rows[nextIndex].btn.focus();
+      }
+    });
+
+    input.addEventListener('blur', () => {
+      if (!row.closed && !row.rewinding) save(row, false);
+    });
+  }
+
+  function close(row) {
+    row.closed = true;
+    if (row.input) {
+      row.input.remove();
+      row.input = null;
+    }
+    row.btn.hidden = false;
+    row.li.classList.remove('is-editing');
+  }
+
+  function flashSaved(row) {
+    row.li.classList.add('is-saved');
+    setTimeout(() => row.li.classList.remove('is-saved'), 1400);
+  }
+
+  function save(row, focusBack) {
+    if (row.closed || !row.input || row.rewinding) return;
+    const raw = row.input.value.trim();
+    const input = row.input;
+
+    if (!raw) {
+      close(row);
+      row.btn.textContent = row.value;
+      say(row.field.label + ' 不能为空，已恢复原值');
+      if (focusBack) row.btn.focus();
+      return;
+    }
+
+    row.value = raw;
+    close(row);
+    row.btn.textContent = raw;
+    flashSaved(row);
+    say('已保存' + row.field.label + ' ' + raw);
+    if (focusBack) row.btn.focus();
+  }
+
+  /* Esc：删除自己打的字，再把原来的字一个个补回去 */
+  function rewind(row) {
+    if (row.closed || !row.input || row.rewinding) return;
+    const input = row.input;
+    const target = row.value;
+    const from = input.value;
+    row.rewinding = true;
+    input.readOnly = true;
+    input.classList.add('is-rewinding');
+
+    const finish = () => {
+      row.rewinding = false;
+      const hadFocus = document.activeElement === input;
+      close(row);
+      row.btn.textContent = target;
+      row.btn.classList.remove('is-back');
+      void row.btn.offsetWidth;
+      row.btn.classList.add('is-back');
+      if (hadFocus) row.btn.focus();
+      say('已撤回' + row.field.label + '的修改');
+    };
+
+    if (reduce() || from === target) {
+      input.value = target;
+      finish();
+      return;
+    }
+
+    const prefix = commonPrefix(from, target);
+    const drop = from.length - prefix;      // 要删掉的字数
+    const add = target.length - prefix;     // 要补回的字数
+    const total = drop + add;
+    if (total <= 0) { input.value = target; finish(); return; }
+
+    /* 按时间取字，而不是按定时器逐字跳：帧率和步进都对上，倒带才是匀速的 */
+    const t0 = performance.now();
+    const DUR = 300;
+    let shown = -1;
+    const frame = now => {
+      if (row.closed || !row.rewinding) return;
+      const p = Math.min(1, (now - t0) / DUR);
+      const step = Math.round(p * total);
+      if (step !== shown) {
+        shown = step;
+        input.value = step <= drop
+          ? from.slice(0, from.length - step)
+          : target.slice(0, prefix + (step - drop));
+      }
+      if (p < 1) requestAnimationFrame(frame);
+      else finish();
+    };
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>

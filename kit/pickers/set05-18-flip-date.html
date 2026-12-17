@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>翻页日历 · Flip Date</title>
+<meta name="description" content="翻页卡片翻折到下一天。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body { min-height: 100dvh; }
+  body {
+    margin: 0; display: grid; place-items: center; align-content: center; padding: 48px 18px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 3px; font-size: var(--fs-title); line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.5; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 12px;
+  }
+
+  .demo {
+    position: relative; height: 258px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    border-radius: 12px; background: var(--raised); overflow: hidden;
+    perspective: 900px;
+  }
+
+  .weekday {
+    margin: 0; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+  }
+
+  .leaf {
+    width: 148px; height: 168px;
+    display: grid; place-items: center;
+    border-radius: 16px; background: var(--surface);
+    border: 1px solid var(--rail); box-shadow: var(--shadow);
+    transform-origin: 50% 50%;
+    transform: rotateX(0deg);
+    backface-visibility: hidden;
+  }
+  .num {
+    display: grid; place-items: center;
+    width: 40px; height: 56px;
+    font: 620 var(--fs-num)/1 var(--font);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em;
+    transform: scale(2.6);
+  }
+
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .btn:hover { color: var(--ink); border-color: var(--ink-3); }
+  .btn:active { background: var(--raised); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 17px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .leaf, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>翻页日历</h1>
+  <p class="lede">卡片沿横轴翻折过去，翻面就是新的一天。</p>
+
+  <section class="card">
+    <div class="demo">
+      <p class="weekday" id="weekday">周一</p>
+      <div class="leaf" id="leaf"><span class="num" id="num">1</span></div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="prev" type="button">前一天</button>
+      <button class="btn" id="next" type="button">后一天</button>
+    </div>
+
+    <p class="hint"><kbd>←</kbd><kbd>→</kbd> 换日期 <kbd>Enter</kbd> 后一天</p>
+    <p class="status" id="live" role="status" aria-live="polite">12 月 1 日 周一</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const leaf = document.getElementById('leaf');
+  const num = document.getElementById('num');
+  const weekday = document.getElementById('weekday');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let date = new Date(2026, 11, 1);
+  let busy = false;
+  let timer = 0;
+
+  const say = t => { live.textContent = t; };
+
+  function label(d) {
+    return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 ' + WEEK[d.getDay()];
+  }
+
+  function paintNumbers() {
+    num.textContent = String(date.getDate());
+    weekday.textContent = WEEK[date.getDay()];
+  }
+
+  function settle(next) {
+    date = next;
+    paintNumbers();
+    leaf.style.transition = 'none';
+    leaf.style.transform = 'rotateX(0deg)';
+    void leaf.getBoundingClientRect();
+    leaf.style.transition = '';
+    busy = false;
+    say(label(date));
+  }
+
+  function step(delta) {
+    if (busy) return;
+    const next = new Date(date.getTime());
+    next.setDate(next.getDate() + delta);
+    if (reduce.matches) { settle(next); return; }
+
+    busy = true;
+    leaf.style.transition = 'transform .2s ease-in';
+    leaf.style.transform = 'rotateX(-88deg)';
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      date = next;
+      paintNumbers();
+      leaf.style.transition = 'none';
+      leaf.style.transform = 'rotateX(88deg)';
+      void leaf.getBoundingClientRect();
+      leaf.style.transition = 'transform .34s var(--spring)';
+      leaf.style.transform = 'rotateX(0deg)';
+      timer = setTimeout(() => {
+        busy = false;
+        say(label(date));
+      }, 340);
+    }, 200);
+  }
+
+  document.getElementById('prev').addEventListener('click', () => step(-1));
+  document.getElementById('next').addEventListener('click', () => step(1));
+  document.addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); step(-1); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); step(1); }
+    else if (ev.key === 'Enter') { ev.preventDefault(); step(1); }
+  });
+
+  reduce.addEventListener('change', () => {
+    clearTimeout(timer);
+    busy = false;
+    leaf.style.transition = 'none';
+    leaf.style.transform = 'rotateX(0deg)';
+  });
+
+  paintNumbers();
+  say(label(date));
+})();
+</script>
+</body>
+</html>

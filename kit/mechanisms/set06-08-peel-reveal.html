@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>揭开贴纸 · Peel Reveal</title>
+<meta name="description" content="揭开贴纸看到优惠码：翻起的部分是贴纸沿折线的镜像；揭过一半它就会整张脱落。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 16px 14px;
+  }
+
+  .label {
+    position: relative; height: 196px; border-radius: 14px; overflow: hidden;
+    background: var(--raised);
+  }
+  .label__code {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 6px;
+  }
+  .label__kicker { font-size: var(--fs-cap); color: var(--ink-2); letter-spacing: .06em; }
+  .label__value {
+    font-size: 26px; font-weight: 650; letter-spacing: .06em;
+    font-variant-numeric: tabular-nums;
+  }
+  .label__note { font-size: var(--fs-cap); color: var(--ink-2); }
+
+  .sticker {
+    position: absolute; inset: 0; z-index: 2;
+    background:
+      repeating-linear-gradient(135deg, rgba(24, 24, 27, .035) 0 1px, transparent 1px 10px),
+      var(--surface);
+    border: 1px solid var(--rail);
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 12px 14px; touch-action: none; cursor: grab;
+    transition: transform .5s var(--spring), opacity .32s;
+    transform-origin: 50% 100%;
+  }
+  .sticker.is-drag { cursor: grabbing; transition: none; }
+  .sticker__tag {
+    position: absolute; left: 14px; top: 14px;
+    padding: 2px 7px; border-radius: 6px; background: var(--accent-soft);
+    font-size: var(--fs-cap); color: var(--ink-2); letter-spacing: .04em;
+  }
+  .sticker__text { margin: 0; font-size: var(--fs-body); color: var(--ink); }
+  .sticker__sub { margin: 2px 0 0; font-size: var(--fs-cap); color: var(--ink-2); }
+  .sticker__corner {
+    position: absolute; right: 9px; bottom: 9px;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .sticker.is-off {
+    transform: translate(-58%, -58%) rotate(-13deg) scale(.96);
+    opacity: 0; pointer-events: none;
+  }
+
+  .flap {
+    position: absolute; right: 0; bottom: 0; z-index: 3;
+    pointer-events: none; width: 24px; height: 24px; opacity: 1;
+    /* 只画右下角那个楔形：按 ink 混色，明暗两套主题都看得见 */
+    background: conic-gradient(from 270deg at 100% 100%,
+      color-mix(in srgb, var(--ink) 18%, transparent) 0 90deg, transparent 90deg);
+    transition: width .18s var(--spring), height .18s var(--spring), opacity .18s;
+  }
+
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--rail);
+    border-radius: 11px; background: var(--surface); color: var(--ink);
+    font: 500 var(--fs-body) var(--font); cursor: pointer;
+    transition: background .16s, border-color .16s;
+  }
+  .btn:hover { background: var(--accent-soft); border-color: var(--ink-3); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sticker { transition: none; }
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>揭开贴纸</h1>
+  <p class="lede">贴着右下角往上揭，翻起的部分是贴纸沿折线的镜像；揭过一半整张脱落。</p>
+
+  <section class="card">
+    <div class="label" id="label">
+      <div class="label__code">
+        <span class="label__kicker">优惠码</span>
+        <span class="label__value" id="code">SAVE-7Q4K</span>
+        <span class="label__note">结账时输入，有效期至月底</span>
+      </div>
+
+      <div class="sticker" id="sticker" role="button" tabindex="0"
+           aria-label="限定 揭开看看 右下角往上拉 揭。贴纸，按住拖动或按空格揭开">
+        <span class="sticker__tag">限定</span>
+        <p class="sticker__text">揭开看看</p>
+        <p class="sticker__sub">右下角往上拉</p>
+        <span class="sticker__corner">揭</span>
+      </div>
+      <div class="flap" id="flap" aria-hidden="true"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" type="button" id="peelAll">全部揭开</button>
+      <button class="btn" type="button" id="restick">贴回去</button>
+    </div>
+
+    <p class="hint">
+      <kbd>拖动</kbd>揭开 <kbd>空格</kbd>揭开 / 贴回 <kbd>Esc</kbd>贴回
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const label = document.getElementById('label');
+  const sticker = document.getElementById('sticker');
+  const flap = document.getElementById('flap');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let progress = 0;     // 0 未揭，1 揭完
+  let off = false;
+  let drag = null;
+
+  function say(text) { live.textContent = text; }
+
+  function paint() {
+    const w = label.clientWidth;
+    const h = label.clientHeight;
+    const d = Math.min(w, h) * 1.05 * progress;
+    const cutW = Math.max(0, w - d);
+    const cutH = Math.max(0, h - d);
+
+    sticker.style.clipPath = progress <= 0
+      ? 'none'
+      : 'polygon(0 0, 100% 0, 100% ' + (100 - progress * 105) + '%, ' +
+        (100 - progress * 105) + '% 100%, 0 100%)';
+
+    if (progress <= 0.01) {
+      /* 未揭时也留一个折角，否则整块贴纸看不出可以揭 */
+      flap.style.width = '24px';
+      flap.style.height = '24px';
+      flap.style.opacity = '1';
+      return;
+    }
+    const s = Math.max(0, Math.min(d, Math.min(w, h)));
+    flap.style.width = s + 'px';
+    flap.style.height = s + 'px';
+    flap.style.opacity = progress > 0.98 ? '0' : String(Math.min(1, progress * 1.6));
+    void cutW; void cutH;
+  }
+
+  function setProgress(p, announce) {
+    progress = Math.max(0, Math.min(1, p));
+    if (off) return;
+    paint();
+    if (announce) {
+      if (progress >= 0.5) say('已揭过一半，松手就整张脱落');
+      else if (progress > 0.04) say('正在揭开，' + Math.round(progress * 100) + '%');
+      else say('贴纸贴回去了');
+    }
+  }
+
+  function peelOff() {
+    off = true;
+    progress = 1;
+    sticker.style.clipPath = 'none';
+    flap.style.opacity = '0';
+    sticker.classList.add('is-off');
+    sticker.setAttribute('aria-pressed', 'true');
+    sticker.setAttribute('tabindex', '-1');
+    say('贴纸脱落，优惠码 ' + document.getElementById('code').textContent + ' 已露出');
+  }
+
+  function restick() {
+    off = false;
+    progress = 0;
+    sticker.classList.remove('is-off');
+    sticker.style.clipPath = 'none';
+    sticker.setAttribute('aria-pressed', 'false');
+    sticker.setAttribute('tabindex', '0');
+    flap.style.width = '24px';
+    flap.style.height = '24px';
+    flap.style.opacity = '1';
+    say('贴纸贴回去了，优惠码又盖住了');
+  }
+
+  function settle() {
+    if (progress >= 0.5) peelOff();
+    else {
+      progress = 0;
+      paint();
+      say('没揭过一半，贴纸弹回去了');
+    }
+  }
+
+  sticker.addEventListener('pointerdown', ev => {
+    if (off || ev.button > 0) return;
+    ev.preventDefault();
+    sticker.focus();
+    sticker.setPointerCapture(ev.pointerId);
+    sticker.classList.add('is-drag');
+    drag = { y0: ev.clientY, x0: ev.clientX, p0: progress };
+  });
+
+  sticker.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const w = label.clientWidth;
+    const h = label.clientHeight;
+    const unit = Math.min(w, h) * 0.9;
+    const dx = ev.clientX - drag.x0;
+    const dy = ev.clientY - drag.y0;
+    const pull = Math.max(0, (-dy * 0.75 - dx * 0.25)) / unit;
+    setProgress(drag.p0 + pull, false);
+  });
+
+  function endDrag() {
+    if (!drag) return;
+    sticker.classList.remove('is-drag');
+    drag = null;
+    settle();
+  }
+  function cancelDrag() {
+    if (!drag) return;
+    sticker.classList.remove('is-drag');
+    drag = null;
+    progress = 0;
+    paint();
+    say('拖动被中断，贴纸弹回去了');
+  }
+  sticker.addEventListener('pointerup', endDrag);
+  sticker.addEventListener('pointercancel', cancelDrag);
+  sticker.addEventListener('lostpointercapture', cancelDrag);
+
+  sticker.addEventListener('keydown', ev => {
+    if (ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      if (off) restick(); else peelOff();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      restick();
+    }
+  });
+
+  document.getElementById('peelAll').addEventListener('click', () => { restick(); peelOff(); });
+  document.getElementById('restick').addEventListener('click', restick);
+  addEventListener('resize', paint);
+
+  say('贴纸盖住了优惠码，往下按住往上拖就能揭开');
+})();
+</script>
+</body>
+</html>

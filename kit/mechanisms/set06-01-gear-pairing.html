@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>齿轮配对 · Gear Pairing</title>
+<meta name="description" content="像齿轮啮合一样配对设备：把耳机齿轮靠近，它自己转正齿位，然后跟着手机一起转；拉开即断开。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 16px 14px;
+  }
+
+  .dock {
+    position: relative; height: 244px; border-radius: 14px;
+    background: var(--raised); overflow: hidden; touch-action: none;
+  }
+  .dock__hint {
+    position: absolute; left: 12px; bottom: 8px; z-index: 3;
+    font-size: var(--fs-cap); line-height: 16px; color: var(--ink-2);
+  }
+
+  .gear { position: absolute; display: block; margin: 0; padding: 0; border: 0; background: transparent; }
+  .gear svg { display: block; width: 100%; height: 100%; }
+  .gear__body { fill: var(--surface); stroke: var(--ink); stroke-width: 1; stroke-linejoin: round; }
+  .gear__hub { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .34; }
+  .gear__label {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: var(--fs-cap); font-weight: 500; color: var(--ink);
+    pointer-events: none; letter-spacing: .02em;
+  }
+  .gear--phone { left: 4px; top: 33px; width: 138px; height: 138px; }
+  .gear--buds {
+    left: 173px; top: 139px; width: 98px; height: 98px;
+    cursor: grab; touch-action: none; border-radius: 50%;
+  }
+  .gear--buds.is-drag { cursor: grabbing; }
+  .gear--buds:focus-visible { outline: none; }
+  .gear--buds:focus-visible .gear__ring { box-shadow: 0 0 0 3px var(--accent), 0 0 0 8px var(--accent-soft); }
+  .gear__ring { position: absolute; inset: 0; border-radius: 50%; transition: box-shadow .18s; }
+  .gear--buds.is-near .gear__ring { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 12px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gear__ring { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>齿轮配对</h1>
+  <p class="lede">把耳机齿轮拖到手机齿轮旁边，它自己转正齿位，然后按 18:12 的齿数比跟着转。</p>
+
+  <section class="card">
+    <div class="dock" id="dock">
+      <div class="gear gear--phone" aria-hidden="true">
+        <svg viewBox="0 0 138 138"><g id="phoneG"></g></svg>
+        <span class="gear__label">手机</span>
+      </div>
+
+      <button class="gear gear--buds" id="buds" type="button"
+              aria-label="耳机齿轮，拖动或按空格连接" aria-pressed="false">
+        <span class="gear__ring" aria-hidden="true"></span>
+        <svg viewBox="0 0 98 98" aria-hidden="true"><g id="budsG"></g></svg>
+        <span class="gear__label">耳机</span>
+      </button>
+
+      <span class="dock__hint" id="dockHint">未连接</span>
+    </div>
+
+    <p class="hint">
+      <kbd>拖动</kbd>靠近手机 <kbd>空格</kbd>连接或断开
+    </p>
+    <p class="hint">
+      <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd>微调耳机位置
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* —— 同一套几何参数：模数、压力角、齿顶/齿根系数完全一致 —— */
+  const Z1 = 18, Z2 = 12;          // 主动轮 / 从动轮齿数
+  const MOD = 6.8;                 // 模数（px）
+  const ADD = MOD;                 // 齿顶高 = m
+  const DED = MOD + 0.5;           // 齿根高 = m + 0.5 → 齿顶/齿根留 0.5px 间隙
+  const TIP_F = .17, ROOT_F = .34; // 齿顶/齿根半角占角节距的比例（两轮相同 → 压力角约 14.4°）
+
+  const RP1 = MOD * Z1 / 2, RA1 = RP1 + ADD, RF1 = RP1 - DED;   // 61.2 / 68 / 53.9
+  const RP2 = MOD * Z2 / 2, RA2 = RP2 + ADD, RF2 = RP2 - DED;   // 40.8 / 47.6 / 33.5
+  const CD = RP1 + RP2;            // 中心距 102 = 分度圆相切
+  const RATIO = Z1 / Z2;           // 转速比 1.5
+
+  const C1 = 69, C2 = 49;          // 两个 viewBox 的圆心
+  const R_PHONE = C1, R_BUDS = C2;
+  const SNAP_NEAR = 44;
+  const PULL_AWAY = 60;
+
+  const dock = document.getElementById('dock');
+  const buds = document.getElementById('buds');
+  const phoneG = document.getElementById('phoneG');
+  const budsG = document.getElementById('budsG');
+  const dockHint = document.getElementById('dockHint');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const PHONE_CX = 4 + C1;         // 73
+  const PHONE_CY = 33 + C1;        // 102
+  const MESH = {
+    x: PHONE_CX + CD * Math.cos(30 * Math.PI / 180),
+    y: PHONE_CY + CD * Math.sin(30 * Math.PI / 180)
+  };
+  const THETA = 30;                // 中心连线方向（度）
+  const HOME = { x: 222, y: 188 };
+
+  let pos = { x: HOME.x, y: HOME.y };
+  let meshed = false;
+  let phoneAngle = 0;
+  let budAngle = 0;
+  let budPhase = 0;      // 30° 的整数倍：啮合相位
+  let budAlign = 0;      // 啮合瞬间的残余偏差，衰减到 0 后严格按齿数比
+  let snap = null;
+  let raf = 0, last = 0;
+
+  /* —— 齿形：齿根圆弧 + 近似渐开线直齿侧 + 齿顶圆弧 —— */
+  function gearPath(cx, cy, z, ra, rf, phase) {
+    const step = 360 / z, RAD = Math.PI / 180;
+    const tipA = TIP_F * step, rootA = ROOT_F * step;
+    const P = (a, r) => (cx + r * Math.cos(a * RAD)).toFixed(2) + ' ' +
+                        (cy + r * Math.sin(a * RAD)).toFixed(2);
+    let d = '';
+    for (let i = 0; i < z; i++) {
+      const a = (phase + i) * step;
+      if (i === 0) d += 'M' + P(a - rootA, rf);
+      d += 'L' + P(a - tipA, ra);
+      d += 'A' + ra + ' ' + ra + ' 0 0 1 ' + P(a + tipA, ra);
+      d += 'L' + P(a + rootA, rf);
+      d += 'A' + rf + ' ' + rf + ' 0 0 1 ' + P(a + step - rootA, rf);
+    }
+    return d + 'Z';
+  }
+
+  function borePath(cx, cy, r) {
+    return 'M' + cx + ' ' + cy + 'm-' + r + ' 0a' + r + ' ' + r +
+      ' 0 1 0 ' + (r * 2) + ' 0a' + r + ' ' + r + ' 0 1 0 -' + (r * 2) + ' 0Z';
+  }
+
+  function buildGear(g, cx, cy, z, ra, rf, phase) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const bore = +(ra * .2).toFixed(2);
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', gearPath(cx, cy, z, ra, rf, phase) + borePath(cx, cy, bore));
+    p.setAttribute('fill-rule', 'evenodd');
+    p.setAttribute('class', 'gear__body');
+
+    const ring = document.createElementNS(NS, 'circle');
+    ring.setAttribute('cx', cx);
+    ring.setAttribute('cy', cy);
+    ring.setAttribute('r', +(ra * .44).toFixed(2));
+    ring.setAttribute('class', 'gear__hub');
+
+    g.append(p, ring);
+  }
+
+  /* 主动轮：齿中心对中心连线；从动轮：齿槽中心对中心连线 → 啮合相位自洽 */
+  buildGear(phoneG, C1, C1, Z1, RA1, RF1, 0);
+  buildGear(budsG, C2, C2, Z2, RA2, RF2, .5);
+
+  function say(text) {
+    live.textContent = text;
+    dockHint.textContent = meshed ? '已啮合 · 同步转动' : '未连接';
+  }
+
+  function place(x, y) {
+    const maxX = dock.clientWidth - R_BUDS * 2 + 4;
+    const maxY = dock.clientHeight - R_BUDS * 2 + 4;
+    pos.x = Math.min(maxX, Math.max(R_BUDS - 4, x));
+    pos.y = Math.min(maxY, Math.max(R_BUDS - 4, y));
+    buds.style.left = (pos.x - R_BUDS) + 'px';
+    buds.style.top = (pos.y - R_BUDS) + 'px';
+  }
+
+  function distToMesh() {
+    return Math.hypot(pos.x - MESH.x, pos.y - MESH.y);
+  }
+
+  function setMeshed(on, announce) {
+    if (on && !meshed) {
+      const step2 = 360 / Z2;
+      budAngle = -phoneAngle * RATIO + budPhase + budAlign;
+      budPhase = step2 * Math.round((budAngle + phoneAngle * RATIO) / step2);
+      budAlign = budAngle - (-phoneAngle * RATIO + budPhase);
+    }
+    if (!on) budAlign = 0;
+    meshed = on;
+    buds.setAttribute('aria-pressed', on ? 'true' : 'false');
+    buds.setAttribute('aria-label', on
+      ? '耳机齿轮，已与手机啮合，按空格断开'
+      : '耳机齿轮，拖动或按空格连接');
+    if (!on) buds.classList.remove('is-near');
+    dockHint.textContent = on ? '已啮合 · 同步转动' : '未连接';
+    if (announce) say(on ? '耳机齿轮与手机啮合，按 18:12 同步转动' : '已拉开，连接断开');
+    /* 减弱动态下循环可能已停：状态变化时补一帧，让旋转/断开立即反映到画面 */
+    if (!raf) { last = 0; raf = requestAnimationFrame(loop); }
+  }
+
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function startSnap(toX, toY, thenMeshed) {
+    snap = { fromX: pos.x, fromY: pos.y, toX, toY, t0: performance.now() };
+    if (thenMeshed && !meshed) setMeshed(true, false);
+    if (!raf) loop(performance.now());
+  }
+
+  function loop(ts) {
+    raf = 0;
+    const dt = last ? Math.min(48, ts - last) : 16;
+    last = ts;
+
+    if (snap) {
+      const p = Math.min(1, (ts - snap.t0) / 260);
+      const e = easeOut(p);
+      place(snap.fromX + (snap.toX - snap.fromX) * e, snap.fromY + (snap.toY - snap.fromY) * e);
+      if (p >= 1) snap = null;
+    }
+
+    if (!reduce.matches) {
+      phoneAngle = (phoneAngle + (meshed ? 62 : 9) * dt / 1000) % 360;
+    }
+
+    if (meshed) {
+      budAlign *= .82;
+      if (Math.abs(budAlign) < .05) budAlign = 0;
+      budAngle = -phoneAngle * RATIO + budPhase + budAlign;
+    } else {
+      budAngle = 0;
+    }
+
+    phoneG.setAttribute('transform', 'rotate(' + (THETA + phoneAngle).toFixed(2) + ' ' + C1 + ' ' + C1 + ')');
+    budsG.setAttribute('transform', 'rotate(' + (THETA + 180 + budAngle).toFixed(2) + ' ' + C2 + ' ' + C2 + ')');
+
+    const keepGoing = snap || !reduce.matches || Math.abs(budAlign) > .3;
+    if (keepGoing) raf = requestAnimationFrame(loop);
+    else last = 0;
+  }
+
+  /* —— 指针拖动 —— */
+  let drag = null;
+  buds.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    buds.focus();
+    buds.setPointerCapture(ev.pointerId);
+    drag = { ox: ev.clientX - pos.x, oy: ev.clientY - pos.y, moved: false };
+    snap = null;
+    buds.classList.add('is-drag');
+  });
+
+  buds.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    drag.moved = true;
+    place(ev.clientX - drag.ox, ev.clientY - drag.oy);
+    const d = distToMesh();
+    buds.classList.toggle('is-near', !meshed && d < SNAP_NEAR + 16);
+    if (meshed && d > PULL_AWAY) setMeshed(false, true);
+  });
+
+  const endDrag = () => {
+    if (!drag) return;
+    buds.classList.remove('is-drag');
+    const moved = drag.moved;
+    drag = null;
+    const d = distToMesh();
+    buds.classList.toggle('is-near', false);
+    if (!meshed && d < SNAP_NEAR) {
+      startSnap(MESH.x, MESH.y, true);
+      say('靠近了，齿轮自动转正齿位并啮合');
+    } else if (!meshed && !moved) {
+      startSnap(MESH.x, MESH.y, true);
+      say('已移到手机齿轮旁，完成啮合');
+    } else if (!meshed) {
+      say('还差 ' + Math.round(d) + ' 像素，拖近一点');
+    }
+  };
+  buds.addEventListener('pointerup', endDrag);
+  buds.addEventListener('pointercancel', endDrag);
+
+  buds.addEventListener('keydown', ev => {
+    const step = ev.shiftKey ? 24 : 12;
+    let handled = true;
+    switch (ev.key) {
+      case 'ArrowLeft': place(pos.x - step, pos.y); break;
+      case 'ArrowRight': place(pos.x + step, pos.y); break;
+      case 'ArrowUp': place(pos.x, pos.y - step); break;
+      case 'ArrowDown': place(pos.x, pos.y + step); break;
+      case ' ':
+      case 'Enter':
+        ev.preventDefault();
+        if (meshed) {
+          setMeshed(false, false);
+          snap = null;
+          place(HOME.x, HOME.y);
+          say('已拉开，连接断开');
+        } else {
+          startSnap(MESH.x, MESH.y, true);
+          say('已啮合，耳机按 18:12 跟着手机转');
+        }
+        return;
+      default: handled = false;
+    }
+    if (handled) {
+      ev.preventDefault();
+      const d = distToMesh();
+      if (meshed && d > PULL_AWAY) {
+        setMeshed(false, true);
+        return;
+      }
+      if (!meshed && d < SNAP_NEAR) {
+        startSnap(MESH.x, MESH.y, true);
+        say('靠近了，齿轮自动转正齿位并啮合');
+      }
+    }
+  });
+
+  reduce.addEventListener('change', () => {
+    if (reduce.matches) return;
+    last = 0;
+    if (!raf) raf = requestAnimationFrame(loop);
+  });
+
+  place(HOME.x, HOME.y);
+  say('把耳机齿轮拖近手机，或按空格直接配对');
+  if (!raf) raf = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

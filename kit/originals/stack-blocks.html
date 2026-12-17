@@ -1,0 +1,95 @@
+<!-- Derived from guanmo-ai/ui-moments (MIT, © 2026 guanmo-ai) — https://github.com/guanmo-ai/ui-moments -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<meta name="dsh-design" content="web">
+<title>叠块 · Stack Blocks</title>
+<meta name="description" content="三块薄片依次落下叠起，再一起滑出。">
+<style>
+
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5; --surface: #fff; --rail: #e4e4e7;
+    --ink: #18181b; --ink-2: #616168;
+    --um-color: #18181b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #0b0b0c; --surface: #141416; --rail: #27272a;
+      --ink: #fafafa; --ink-2: #a8a8b0; --um-color: #d2d2d7; }
+  }
+
+
+  html, body { height: 100%; }
+  body {
+    box-sizing: border-box; margin: 0; display: grid; place-items: center; padding: 24px;
+    background: var(--page); color: var(--ink);
+    font: 400 13px/1.55 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .um-shell { display: grid; justify-items: center; gap: 18px; text-align: center; }
+  .um-stage { display: grid; place-items: center; width: 220px; height: 220px; border-radius: 18px;
+    border: 1px solid var(--rail); background: var(--surface); }
+  .um-caption h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+  .um-caption p { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); max-width: 280px; }
+  .um-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+</style>
+<style>
+:root { --um-light: #a4492f; }
+@media (prefers-color-scheme: dark) { :root { --um-color: #ffbd99; } }
+.um-stack-blocks {
+  display: block;
+  position: relative;
+  width: var(--size);
+  aspect-ratio: 1;
+  color: var(--color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .um-stack-blocks *, .um-stack-blocks *::before, .um-stack-blocks *::after {
+    animation-play-state: paused !important;
+  }
+}
+
+.um-stack-blocks .block {
+  position: absolute;
+  left: 32%;
+  width: 36%;
+  height: 18%;
+  border-radius: 12%;
+  background: currentColor;
+  bottom: var(--rest);
+  animation: um-stack-drop var(--period) cubic-bezier(.5,0,.3,1) infinite;
+  animation-delay: var(--delay);
+  opacity: 0;
+}
+.um-stack-blocks .block-1 { --rest: 18%; --delay: 0s; }
+.um-stack-blocks .block-2 { --rest: 40%; --delay: calc(var(--period) * .12); }
+.um-stack-blocks .block-3 { --rest: 62%; --delay: calc(var(--period) * .24); }
+.um-stack-blocks .block-2 { filter: opacity(.72); }
+.um-stack-blocks .block-3 { filter: opacity(.48); }
+@keyframes um-stack-drop {
+  0% { transform: translateY(-120%); opacity: 0; }
+  10% { opacity: 1; }
+  22% { transform: translateY(0) scale(1.08, .86); opacity: 1; }
+  30%, 66% { transform: translateY(0); opacity: 1; }
+  86%, 100% { transform: translateX(160%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .um-stack-blocks .block { animation: none !important; opacity: 1 !important; transform: none !important; }
+}
+
+</style>
+</head>
+<body>
+<main class="um-shell">
+  <span class="um-sr" role="status">加载中：叠块</span>
+  <div class="um-stage"><span class="um-stack-blocks" style="--size:72px;--color:var(--um-color);--period:2.2s"><span class="block block-1"></span><span class="block block-2"></span><span class="block block-3"></span></span></div>
+  <div class="um-caption">
+    <h2>叠块</h2>
+    <p>三块薄片依次落下叠起，再一起滑出。</p>
+  </div>
+</main>
+</body>
+</html>

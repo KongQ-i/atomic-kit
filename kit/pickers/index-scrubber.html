@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>索引滑条 · Index Scrubber</title>
+<meta name="description" content="拖动 A–Z 索引条在通讯录里跳转，字母气泡跟着手指，空字母会被跳过。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px;
+  }
+  .head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 2px 6px 10px; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .head b { color: var(--ink); font-size: var(--fs-body); font-weight: 600; }
+
+  .phone { position: relative; display: flex; gap: 2px; }
+  .list {
+    position: relative; flex: 1; height: 384px; overflow: auto; overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .list::-webkit-scrollbar { display: none; }
+  .list:focus-visible { outline: none; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--ink-3); }
+
+  .letter-head {
+    position: sticky; top: 0; z-index: 2;
+    padding: 3px 8px; margin: 0;
+    background: var(--surface); color: var(--ink-2);
+    font-size: var(--fs-cap); font-weight: 600; letter-spacing: .06em;
+  }
+  .person {
+    display: flex; align-items: center; min-height: 42px; padding: 0 8px;
+    border-radius: 8px; font-size: var(--fs-body);
+  }
+  .person + .person { border-top: 1px solid var(--rail); }
+
+  /* 索引条整条是一块连续的拖动面，不逐字母做小按钮 */
+  .strip {
+    position: relative; flex: none; width: 44px; height: 384px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 6px 0; border-radius: 10px; background: var(--surface);
+    touch-action: none; cursor: pointer; outline: none;
+    user-select: none; -webkit-user-select: none;
+  }
+  .strip:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 1px var(--ink-3); }
+  .strip i {
+    display: block; font-style: normal; font-size: var(--fs-cap); line-height: 1;
+    color: var(--ink); font-weight: 500; transition: color .14s, font-weight .14s;
+  }
+  .strip i.empty { color: var(--ink-2); font-weight: 400; }
+  .strip i.on { color: var(--ink); font-weight: 700; }
+
+  .bubble {
+    /* 最高层：列表里的 sticky 字母头（z-index 2）与任何滚动容器都盖不住它 */
+    position: absolute; z-index: 30; right: 52px; width: 52px; height: 52px;
+    display: grid; place-items: center; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--rail); box-shadow: var(--shadow);
+    font-size: var(--fs-num); font-weight: 650; color: var(--ink);
+    opacity: 0; transform: scale(.9); pointer-events: none;
+    transition: opacity .16s, transform .2s var(--spring);
+  }
+  .bubble.show { opacity: 1; transform: scale(1); }
+
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 0; }
+  .hint { margin: 0; color: var(--ink-2); font-size: var(--fs-cap); }
+  .position { color: var(--ink-2); font-size: var(--fs-cap); font-variant-numeric: tabular-nums; }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .status { margin: 10px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bubble, .strip i { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>索引滑条</h1>
+  <p class="lede">沿右侧字母条拖动跳转，气泡显示当前字母，没有联系人的字母会被跳过。</p>
+
+  <section class="card">
+    <div class="head"><b>通讯录</b><span id="total"></span></div>
+
+    <div class="phone">
+      <div class="list" id="list" role="region" aria-label="联系人列表" tabindex="0"></div>
+      <div class="strip" id="strip" role="slider" tabindex="0" aria-orientation="vertical"
+           aria-label="字母索引" aria-valuemin="1" aria-valuemax="26" aria-valuenow="1" aria-valuetext="A"></div>
+      <div class="bubble" id="bubble">A</div>
+    </div>
+
+    <div class="foot">
+      <p class="hint"><kbd>↑</kbd><kbd>↓</kbd> 切换分组 · 输入字母直达</p>
+      <span class="position" id="position">A</span>
+    </div>
+    <p class="status" id="live" role="status" aria-live="polite">A 组，2 位联系人</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const GROUPS = [
+    ['A', ['安琪', '艾米']],
+    ['B', ['白露']],
+    ['C', ['陈默', '崔然']],
+    ['D', ['邓一']],
+    ['E', []],
+    ['F', ['方雨']],
+    ['G', ['高远']],
+    ['H', ['韩雪']],
+    ['I', []],
+    ['J', ['江晨']],
+    ['K', ['孔明']],
+    ['L', ['李维', '林深']],
+    ['M', ['马遥']],
+    ['N', ['倪可']],
+    ['O', []],
+    ['P', ['潘越']],
+    ['Q', ['秦岭']],
+    ['R', ['任行']],
+    ['S', ['苏木', '孙禾']],
+    ['T', ['唐宁']],
+    ['U', []],
+    ['V', []],
+    ['W', ['王野']],
+    ['X', ['徐迟']],
+    ['Y', ['杨帆', '姚瑶']],
+    ['Z', ['周舟', '郑一']]
+  ];
+
+  const list = document.getElementById('list');
+  const strip = document.getElementById('strip');
+  const bubble = document.getElementById('bubble');
+  const live = document.getElementById('live');
+  const position = document.getElementById('position');
+  const totalEl = document.getElementById('total');
+
+  const heads = new Map();     // 字母 -> 分组标题元素
+  const letters = [];          // 索引条上的 DOM
+  let active = 0;
+
+  const say = t => { live.textContent = t; };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  GROUPS.forEach(([letter, people]) => {
+    const h = document.createElement('div');
+    h.className = 'letter-head';
+    h.textContent = letter;
+    h.setAttribute('role', 'heading');
+    h.setAttribute('aria-level', '2');
+    list.append(h);
+    heads.set(letter, h);
+
+    people.forEach(name => {
+      const row = document.createElement('div');
+      row.className = 'person';
+      row.textContent = name;
+      list.append(row);
+    });
+  });
+
+  totalEl.textContent = GROUPS.reduce((n, g) => n + g[1].length, 0) + ' 位';
+
+  GROUPS.forEach(([letter, people], i) => {
+    const el = document.createElement('i');
+    el.textContent = letter;
+    if (!people.length) el.className = 'empty';
+    el.dataset.i = i;
+    strip.append(el);
+    letters.push(el);
+  });
+
+  function nearestFilled(i) {
+    if (GROUPS[i][1].length) return i;
+    for (let d = 1; d < 26; d++) {
+      const a = i + d, b = i - d;
+      if (a < 26 && GROUPS[a][1].length) return a;
+      if (b >= 0 && GROUPS[b][1].length) return b;
+    }
+    return -1;
+  }
+
+  function go(i, announce) {
+    const target = nearestFilled(clamp(i, 0, 25));
+    if (target < 0) return;
+    active = target;
+    const [letter, people] = GROUPS[target];
+
+    const head = heads.get(letter);
+    list.scrollTop = Math.max(0, head.offsetTop - 2);
+
+    letters.forEach((el, k) => el.classList.toggle('on', k === target));
+    strip.setAttribute('aria-valuenow', String(target + 1));
+    strip.setAttribute('aria-valuetext', letter + ' 组');
+
+    placeBubble();
+    bubble.textContent = letter;
+    position.textContent = letter + ' · ' + people.length + ' 位';
+
+    if (announce) say(letter + ' 组，' + people.length + ' 位联系人');
+  }
+
+  /* 气泡贴着当前字母，但整块夹在索引条的可视范围里，既不裁切也不压到上面的标题行 */
+  function placeBubble() {
+    const r = letters[active].getBoundingClientRect();
+    const s = strip.getBoundingClientRect();
+    const h = bubble.offsetHeight || 52;
+    const top = r.top - s.top + r.height / 2 - h / 2;
+    bubble.style.top = clamp(top, 0, Math.max(0, s.height - h)) + 'px';
+  }
+
+  const letterAt = ev => {
+    const r = strip.getBoundingClientRect();
+    const t = clamp((ev.clientY - r.top) / r.height, 0, .9999);
+    return Math.floor(t * 26);
+  };
+
+  strip.addEventListener('pointerdown', ev => {
+    strip.focus();
+    try { strip.setPointerCapture(ev.pointerId); } catch (err) {}
+    bubble.classList.add('show');
+    go(letterAt(ev), false);
+  });
+
+  strip.addEventListener('pointermove', ev => {
+    if (!strip.hasPointerCapture(ev.pointerId)) return;
+    go(letterAt(ev), false);
+  });
+
+  strip.addEventListener('pointerup', ev => {
+    try { if (strip.hasPointerCapture(ev.pointerId)) strip.releasePointerCapture(ev.pointerId); } catch (err) {}
+    go(letterAt(ev), true);
+    bubble.classList.remove('show');
+  });
+
+  strip.addEventListener('pointercancel', () => bubble.classList.remove('show'));
+
+  strip.addEventListener('focus', () => {
+    bubble.classList.add('show');
+    go(active, false);
+  });
+  strip.addEventListener('blur', () => bubble.classList.remove('show'));
+
+  strip.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); go(active + 1, true); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); go(active - 1, true); }
+    else if (ev.key === 'Home') { ev.preventDefault(); go(0, true); }
+    else if (ev.key === 'End') { ev.preventDefault(); go(25, true); }
+    else if (ev.key === 'PageDown') { ev.preventDefault(); go(active + 4, true); }
+    else if (ev.key === 'PageUp') { ev.preventDefault(); go(active - 4, true); }
+    else if (ev.key.length === 1 && /[a-z]/i.test(ev.key)) {
+      ev.preventDefault();
+      const i = ev.key.toUpperCase().charCodeAt(0) - 65;
+      go(i, true);
+    }
+  });
+
+  /* 首次渲染后按实际位置放气泡 */
+  requestAnimationFrame(() => {
+    placeBubble();
+  });
+
+  go(0, false);
+  say('A 组，2 位联系人');
+})();
+</script>
+</body>
+</html>

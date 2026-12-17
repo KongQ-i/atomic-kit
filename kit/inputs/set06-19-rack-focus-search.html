@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>对焦搜索 · Rack Focus Search</title>
+<meta name="description" content="输入搜索：结果按匹配程度依次对焦——最匹配的最清晰并排到最前；清空后，所有结果一起均匀失焦。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 14px 14px;
+  }
+
+  .search {
+    display: flex; align-items: center; gap: 8px;
+    height: 46px; padding: 0 12px; border: 1px solid var(--rail);
+    border-radius: 12px; background: var(--surface);
+    transition: border-color .16s, box-shadow .16s;
+  }
+  .search:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .search__icon {
+    flex: none; width: 13px; height: 13px; border: 1.5px solid var(--ink-2);
+    border-radius: 50%; position: relative;
+  }
+  .search__icon::after {
+    content: ""; position: absolute; right: -4px; bottom: -3px; width: 6px; height: 1.5px;
+    background: var(--ink-2); transform: rotate(45deg); border-radius: 1px;
+  }
+  .search input {
+    flex: 1 1 auto; min-width: 0; height: 100%; border: 0; background: transparent;
+    color: var(--ink); font: 400 var(--fs-body) var(--font); outline: none;
+  }
+  .search input::placeholder { color: var(--ink-2); }
+  .search button {
+    flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--rail); border-radius: 8px;
+    background: var(--surface); color: var(--ink-2); font: 500 var(--fs-cap) var(--font);
+    cursor: pointer; white-space: nowrap;
+  }
+  .search button:hover { color: var(--ink); border-color: var(--ink-3); }
+
+  .results {
+    position: relative; height: 242px; margin-top: 10px;
+    border-radius: 12px; background: var(--raised); overflow: hidden;
+    padding: 6px;
+  }
+  .res {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    width: 100%; height: 44px; padding: 0 10px; margin-bottom: 2px;
+    border: 0; border-radius: 8px; background: transparent; color: var(--ink);
+    font: 400 var(--fs-body) var(--font); text-align: left; cursor: pointer;
+    transition: background .16s;
+  }
+  .res:hover { background: var(--accent-soft); }
+  .res:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .res__title {
+    transition: filter .3s ease, opacity .3s ease; will-change: filter;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 176px;
+  }
+  .res__kind {
+    flex: none; margin-left: auto; font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .empty {
+    display: none; place-items: center; height: 100%;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .results.is-empty .empty { display: grid; }
+  .results.is-empty .res { display: none; }
+  .results.is-idle { height: auto; overflow: visible; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .res, .res__title, .search { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>对焦搜索</h1>
+  <p class="lede">输入关键词，结果按匹配程度对焦：最匹配的最清晰，也排到最前；清空后一起失焦。</p>
+
+  <section class="card">
+    <div class="search">
+      <span class="search__icon" aria-hidden="true"></span>
+      <input id="q" type="search" placeholder="搜索文件" autocomplete="off"
+             aria-label="搜索文件，输入关键词按匹配程度对焦">
+      <button type="button" id="clear" aria-label="清空搜索">清空</button>
+    </div>
+
+    <div class="results" id="results" role="listbox" aria-label="搜索结果"></div>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd>选结果 <kbd>Enter</kbd>打开
+    </p>
+    <p class="hint">
+      输入即搜索 <kbd>Esc</kbd>清空搜索
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const FILES = [
+    { title: '年度预算表', kind: '表格', tags: '预算 财务 年度' },
+    { title: '品牌视觉规范', kind: '文档', tags: '品牌 视觉 规范' },
+    { title: '用户访谈记录', kind: '文档', tags: '用户 访谈 研究' },
+    { title: '首页动效演示', kind: '视频', tags: '首页 动效 演示' },
+    { title: '预算评审纪要', kind: '文档', tags: '预算 评审 会议' },
+    { title: '产品路线图', kind: '图表', tags: '路线图 产品 规划' },
+    { title: '竞品截图集', kind: '图片', tags: '竞品 截图 图片' }
+  ];
+
+  const results = document.getElementById('results');
+  const q = document.getElementById('q');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const empty = document.createElement('div');
+  empty.className = 'empty';
+  empty.textContent = '没有匹配的文件';
+  results.append(empty);
+
+  const rows = FILES.map((f, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'res';
+    b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', 'false');
+    b.dataset.i = String(i);
+
+    const t = document.createElement('span');
+    t.className = 'res__title';
+    t.textContent = f.title;
+
+    const k = document.createElement('span');
+    k.className = 'res__kind';
+    k.textContent = f.kind;
+
+    b.append(t, k);
+    b.addEventListener('click', () => open(f.title));
+    results.append(b);
+    return { el: b, title: t, file: f, score: 0 };
+  });
+
+  function say(text) { live.textContent = text; }
+
+  function scoreOf(f, needle) {
+    if (!needle) return 0;
+    const n = needle.toLowerCase();
+    const title = f.title.toLowerCase();
+    if (title === n) return 100;
+    if (title.startsWith(n)) return 86;
+    if (title.includes(n)) return 72;
+    const tags = f.tags.toLowerCase().split(/\s+/);
+    if (tags.some(t => t.startsWith(n))) return 56;
+    if (tags.some(t => t.includes(n))) return 42;
+    if (f.kind.toLowerCase().includes(n)) return 30;
+    return 0;
+  }
+
+  function apply() {
+    const needle = q.value.trim();
+    const scored = rows.map(r => {
+      r.score = scoreOf(r.file, needle);
+      return r;
+    });
+
+    const visible = needle ? scored.filter(r => r.score > 0) : scored.slice();
+    visible.sort((a, b) => b.score - a.score);
+    const shown = needle ? visible.slice(0, 5) : visible;
+
+    rows.forEach(r => r.el.removeAttribute('aria-label'));
+    rows.forEach(r => { r.el.style.display = 'none'; });
+    shown.forEach((r, i) => {
+      r.el.style.display = 'flex';
+      results.append(r.el);
+      const blur = needle ? Math.max(0, (1 - r.score / 100) * 2.6) : 0.55;
+      r.title.style.filter = 'blur(' + blur.toFixed(2) + 'px)';
+      r.title.style.opacity = '1';
+      r.el.setAttribute('aria-setsize', String(shown.length));
+      r.el.setAttribute('aria-posinset', String(i + 1));
+    });
+
+    results.classList.toggle('is-empty', shown.length === 0);
+    results.classList.toggle('is-idle', !needle);
+
+    if (!needle) {
+      say('还没输入关键词，七项都均匀虚焦');
+    } else if (!shown.length) {
+      say('没有匹配「' + needle + '」的文件');
+    } else {
+      const best = shown[0];
+      say('「' + needle + '」匹配 ' + visible.length + ' 项，最清晰的是「' + best.file.title + '」');
+      best.el.setAttribute('aria-label', best.file.title + '，' + best.file.kind + '，最佳匹配');
+    }
+  }
+
+  function open(title) {
+    say('已打开「' + title + '」');
+  }
+
+  q.addEventListener('input', apply);
+  q.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      const first = results.querySelector('.res[style*="flex"]') ||
+                    [...results.querySelectorAll('.res')].find(r => r.style.display !== 'none');
+      if (first) first.focus();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      q.value = '';
+      apply();
+      q.focus();
+    }
+  });
+
+  results.addEventListener('keydown', ev => {
+    const list = [...results.querySelectorAll('.res')].filter(r => r.style.display !== 'none');
+    const i = list.indexOf(document.activeElement);
+    if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      list[Math.min(list.length - 1, i + 1)].focus();
+    } else if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      if (i <= 0) q.focus(); else list[i - 1].focus();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      q.value = '';
+      apply();
+      q.focus();
+    }
+  });
+
+  document.getElementById('clear').addEventListener('click', () => {
+    q.value = '';
+    apply();
+    q.focus();
+    say('已清空，结果一起失焦');
+  });
+
+  apply();
+  say('输入「预算」试试，匹配的会最清晰并排到最前');
+})();
+</script>
+</body>
+</html>

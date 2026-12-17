@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Atomic 组件库",
+    "description": "给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：187 个自包含单文件 HTML（133 个干净室重写 + 54 个 UI Moments MIT 衍生）。Agent 可用 atomic_kit 工具先查后改并取源码，底栏「组件库」面板可搜索、实时预览、复制源码。",
+    "detail": "docs/DETAIL.md"
+  }
+}

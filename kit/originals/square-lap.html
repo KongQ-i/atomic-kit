@@ -1,0 +1,77 @@
+<!-- Derived from guanmo-ai/ui-moments (MIT, © 2026 guanmo-ai) — https://github.com/guanmo-ai/ui-moments -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<meta name="dsh-design" content="web">
+<title>绕方 · Square Track</title>
+<meta name="description" content="一个方块沿方框绕行，在每个角停顿片刻。">
+<style>
+
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5; --surface: #fff; --rail: #e4e4e7;
+    --ink: #18181b; --ink-2: #616168;
+    --um-color: #18181b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #0b0b0c; --surface: #141416; --rail: #27272a;
+      --ink: #fafafa; --ink-2: #a8a8b0; --um-color: #d2d2d7; }
+  }
+
+
+  html, body { height: 100%; }
+  body {
+    box-sizing: border-box; margin: 0; display: grid; place-items: center; padding: 24px;
+    background: var(--page); color: var(--ink);
+    font: 400 13px/1.55 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .um-shell { display: grid; justify-items: center; gap: 18px; text-align: center; }
+  .um-stage { display: grid; place-items: center; width: 220px; height: 220px; border-radius: 18px;
+    border: 1px solid var(--rail); background: var(--surface); }
+  .um-caption h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+  .um-caption p { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); max-width: 280px; }
+  .um-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+</style>
+<style>
+:root { --um-light: #18181b; }
+@media (prefers-color-scheme: dark) { :root { --um-color: #fafafa; } }
+.um-square-lap {
+  display: block;
+  position: relative;
+  width: var(--size);
+  aspect-ratio: 1;
+  color: var(--color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .um-square-lap *, .um-square-lap *::before, .um-square-lap *::after {
+    animation-play-state: paused !important;
+  }
+}
+
+.um-square-lap .frame { position: absolute; inset: 22%; border: calc(var(--size) * .035) solid currentColor; border-radius: 12%; opacity: .25; }
+.um-square-lap .runner { position: absolute; top: 15%; left: 15%; width: 14%; aspect-ratio: 1; border-radius: 22%; background: currentColor; animation: um-lap var(--period) cubic-bezier(.6,0,.4,1) infinite; }
+@keyframes um-lap {
+  0%, 6% { transform: translate(0, 0); }
+  25%, 31% { transform: translate(400%, 0) rotate(90deg); }
+  50%, 56% { transform: translate(400%, 400%) rotate(180deg); }
+  75%, 81% { transform: translate(0, 400%) rotate(270deg); }
+  100% { transform: translate(0, 0) rotate(360deg); }
+}
+
+</style>
+</head>
+<body>
+<main class="um-shell">
+  <span class="um-sr" role="status">加载中：绕方</span>
+  <div class="um-stage"><span class="um-square-lap" style="--size:72px;--color:var(--um-color);--period:1.8s"><span class="frame"></span><span class="runner"></span></span></div>
+  <div class="um-caption">
+    <h2>绕方</h2>
+    <p>一个方块沿方框绕行，在每个角停顿片刻。</p>
+  </div>
+</main>
+</body>
+</html>

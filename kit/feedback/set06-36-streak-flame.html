@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>连续打卡 · Streak Flame</title>
+<meta name="description" content="把每日打卡做成一团火：每天打卡会长大，同一天重复打卡会被确认但不累计，跳过一天就熄成余烬。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+
+  .scene {
+    position: relative; height: 156px; overflow: hidden;
+    border-radius: 12px; background: var(--raised);
+  }
+  .scene svg { display: block; width: 100%; height: 100%; }
+  #flame {
+    transform-box: fill-box; transform-origin: 50% 100%;
+    transition: transform .65s var(--spring), opacity .45s;
+  }
+  .flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 2.3s ease-in-out infinite alternate; }
+  @keyframes flicker {
+    from { transform: scaleY(.96) skewX(-1.6deg); }
+    to { transform: scaleY(1.04) skewX(1.6deg); }
+  }
+  #ember { transition: opacity .45s; }
+  .scene.is-ember .flicker { animation: none; }
+
+  .days { display: flex; gap: 6px; justify-content: center; margin-top: 12px; }
+  .days i {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 1px solid var(--ink-3); background: transparent;
+    transition: background .3s, border-color .3s, transform .3s var(--spring);
+  }
+  .days i.on { background: var(--ink); border-color: var(--ink); transform: scale(1.08); }
+
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn {
+    flex: 1 1 auto; min-height: 44px; min-width: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-body) var(--font); cursor: pointer;
+    transition: background .16s, border-color .16s, opacity .16s;
+  }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .btn:hover { border-color: var(--ink-3); }
+  .btn.primary:hover { opacity: .9; }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--ink); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 8px; margin: 12px 2px 0;
+    font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    .flicker { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>连续打卡</h1>
+  <p class="lede">每天打卡火会长大；同一天再打只算确认，不加天数；跳过一天就熄成余烬。</p>
+
+  <section class="card">
+    <div class="scene is-ember" id="scene" aria-hidden="true">
+      <svg viewBox="0 0 200 156">
+        <ellipse cx="100" cy="136" rx="46" ry="5" fill="var(--ink-3)" opacity=".35"></ellipse>
+        <g id="flame">
+          <g class="flicker">
+            <path d="M100 26c20 30 38 46 38 68a38 38 0 0 1-76 0c0-22 18-38 38-68Z" fill="var(--ink)"></path>
+            <path d="M100 74c9 14 16 22 16 32a16 16 0 0 1-32 0c0-10 7-18 16-32Z" fill="var(--surface)" opacity=".92"></path>
+          </g>
+        </g>
+        <circle id="ember" cx="100" cy="130" r="5" fill="var(--ink-3)"></circle>
+      </svg>
+    </div>
+
+    <div class="days" id="days" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+
+    <div class="row">
+      <button class="btn primary" id="check" type="button">打卡</button>
+      <button class="btn" id="skip" type="button">过一天</button>
+    </div>
+
+    <p class="hint"><kbd>C</kbd> 打卡 <kbd>N</kbd> 过一天</p>
+    <p class="status" id="live" role="status" aria-live="polite">还没开始，火只剩一点余烬</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const scene = document.getElementById('scene');
+  const flame = document.getElementById('flame');
+  const ember = document.getElementById('ember');
+  const daysEl = document.getElementById('days');
+  const checkBtn = document.getElementById('check');
+  const skipBtn = document.getElementById('skip');
+  const live = document.getElementById('live');
+
+  const MAX = 7;
+  const dots = [...daysEl.children];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let streak = 0;
+  let checkedToday = false;
+
+  const say = t => { live.textContent = t; };
+
+  function paint() {
+    const s = streak === 0 ? 0.34 : 0.52 + (streak - 1) * 0.082;
+    flame.style.transform = 'scale(' + s.toFixed(3) + ')';
+    flame.style.opacity = streak === 0 ? '0.34' : '1';
+    ember.style.opacity = streak === 0 ? '1' : '0';
+    scene.classList.toggle('is-ember', streak === 0);
+    dots.forEach((d, i) => d.classList.toggle('on', i < streak));
+    checkBtn.textContent = checkedToday ? '今天已打卡' : '打卡';
+  }
+
+  function checkIn() {
+    if (checkedToday) {
+      say('今天已经打过了，' + (streak ? '连着 ' + streak + ' 天' : '明天再来'));
+      return;
+    }
+    if (streak >= MAX) {
+      say('已经连着 ' + MAX + ' 天，火到顶了');
+      checkedToday = true;
+      paint();
+      return;
+    }
+    streak += 1;
+    checkedToday = true;
+    paint();
+    say('打卡成功，已经连着 ' + streak + ' 天');
+  }
+
+  function skipDay() {
+    if (checkedToday) {
+      streak = streak;
+      checkedToday = false;
+      paint();
+      say('过了一天，火还在，明天记得再来');
+      return;
+    }
+    if (streak > 0) {
+      streak = 0;
+      checkedToday = false;
+      paint();
+      say('跳过一天，火熄成余烬了');
+      return;
+    }
+    paint();
+    say('还是没打卡，火仍是余烬');
+  }
+
+  checkBtn.addEventListener('click', checkIn);
+  skipBtn.addEventListener('click', skipDay);
+
+  addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const tag = (ev.target && ev.target.tagName) || '';
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (ev.target && ev.target.isContentEditable)) return;
+    if (ev.key === 'c' || ev.key === 'C') { ev.preventDefault(); checkIn(); }
+    else if (ev.key === 'n' || ev.key === 'N') { ev.preventDefault(); skipDay(); }
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

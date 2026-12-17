@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>置顶 · Pin to Top</title>
+<meta name="description" content="图钉钉住这一项，它随即升到列表顶部，其他项让出位置。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .list {
+    position: relative; height: 292px; margin: 0; padding: 0;
+    list-style: none; overflow: hidden;
+  }
+  .row {
+    position: absolute; left: 0; right: 0; top: 0; height: 52px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 6px 0 12px; border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--surface);
+    transition: transform .46s var(--spring), border-color .3s, box-shadow .3s, background .3s;
+    will-change: transform;
+  }
+  .row .txt { flex: 1; min-width: 0; font-size: var(--fs-body); font-weight: 550; }
+  .row .meta { flex: none; font-size: var(--fs-cap); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .row.is-pinned { border-color: var(--ink-3); background: var(--accent-soft); }
+  .row.is-lift {
+    box-shadow: 0 12px 26px -12px rgba(0, 0, 0, .45);
+    border-color: var(--ink-3); z-index: 4;
+  }
+
+  .pin {
+    flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+    padding: 0; border: 0; border-radius: 10px; background: transparent;
+    color: var(--ink-2); cursor: pointer;
+    transition: color .16s, background .16s;
+  }
+  .pin:hover { color: var(--ink); background: var(--raised); }
+  .pin:focus-visible { outline: none; color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pin[aria-pressed="true"] { color: var(--ink); }
+  .pin svg { width: 19px; height: 19px; transition: transform .3s var(--spring); }
+  .row.is-hit .pin svg { animation: strike .5s cubic-bezier(.3, .9, .3, 1); }
+  @keyframes strike {
+    0% { transform: translateY(-7px) rotate(-24deg) scale(.92); }
+    55% { transform: translateY(1px) rotate(0deg) scale(1.08); }
+    100% { transform: translateY(0) rotate(0deg) scale(1); }
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin: 14px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 2px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row, .pin, .pin svg { transition: none; }
+    .row.is-hit .pin svg { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>置顶</h1>
+  <p class="lede">点右侧图钉钉住一条，它立刻升到列表顶，别的位置顺势让开。</p>
+
+  <section class="card">
+    <ul class="list" id="list" aria-label="会话列表"></ul>
+    <p class="hint">
+      <kbd>Tab</kbd>选图钉
+      <kbd>Enter</kbd>置顶或取消
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">还没有置顶的会话</p>
+  </section>
+</main>
+
+<template id="pinIcon">
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle cx="12" cy="6.2" r="2.6" stroke="currentColor" stroke-width="1.7"/>
+    <path d="M8.6 10.6h6.8l-1.1 4.3H9.7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M12 15v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+  </svg>
+</template>
+
+<script>
+(() => {
+  'use strict';
+
+  const ITEMS = [
+    { id: 'a', text: '设计评审记录', meta: '09:12' },
+    { id: 'b', text: '周报草稿', meta: '08:40' },
+    { id: 'c', text: '客户合同第 3 版', meta: '昨天' },
+    { id: 'd', text: '旅行清单', meta: '周二' },
+    { id: 'e', text: '账单与发票', meta: '周一' }
+  ];
+  const GAP = 8;
+  const ROW = 52;
+  const STEP = ROW + GAP;
+
+  const list = document.getElementById('list');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const state = ITEMS.map((item, i) => ({ ...item, home: i, pinned: false, el: null }));
+
+  function order() {
+    const pinned = state.filter(s => s.pinned).sort((a, b) => a.pinnedAt - b.pinnedAt);
+    const rest = state.filter(s => !s.pinned).sort((a, b) => a.home - b.home);
+    return pinned.concat(rest);
+  }
+
+  function build() {
+    list.textContent = '';
+    state.forEach(s => {
+      const li = document.createElement('li');
+      li.className = 'row';
+      li.dataset.id = s.id;
+
+      const txt = document.createElement('span');
+      txt.className = 'txt';
+      txt.textContent = s.text;
+
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = s.meta;
+
+      const btn = document.createElement('button');
+      btn.className = 'pin';
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', '置顶 ' + s.text);
+      btn.append(document.getElementById('pinIcon').content.cloneNode(true));
+
+      /* svg 是固定字符串，不含任何用户内容 */
+      btn.addEventListener('click', () => toggle(s));
+
+      li.append(txt, meta, btn);
+      list.append(li);
+      s.el = li;
+    });
+    layout(false);
+  }
+
+  function layout(animate) {
+    const sorted = order();
+    sorted.forEach((s, i) => {
+      if (!animate || reduce.matches) s.el.style.transition = 'none';
+      else s.el.style.transition = '';
+      s.el.style.transform = 'translateY(' + i * STEP + 'px)';
+      s.el.style.zIndex = String(sorted.length - i);
+      s.el.classList.toggle('is-pinned', s.pinned);
+      const btn = s.el.querySelector('.pin');
+      btn.setAttribute('aria-pressed', s.pinned ? 'true' : 'false');
+      btn.setAttribute('aria-label', (s.pinned ? '取消置顶 ' : '置顶 ') + s.text);
+    });
+    if (!animate) {
+      requestAnimationFrame(() => sorted.forEach(s => { s.el.style.transition = ''; }));
+    }
+  }
+
+  function toggle(s) {
+    s.pinned = !s.pinned;
+    if (s.pinned) s.pinnedAt = Date.now();
+    s.el.classList.add('is-lift');
+    if (s.pinned) s.el.classList.add('is-hit');
+    layout(true);
+    setTimeout(() => {
+      s.el.classList.remove('is-lift', 'is-hit');
+    }, 520);
+    live.textContent = s.pinned
+      ? s.text + ' 已置顶'
+      : s.text + ' 已取消置顶';
+  }
+
+  build();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>拖拽数值 · Number Scrub</title>
+<meta name="description" content="可以拖动的数值框：左右滑动调节，按下不动进入算式输入。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+  }
+
+  .preview {
+    display: grid; place-items: center; height: 148px; margin-bottom: 16px;
+    border-radius: 12px; background: var(--raised);
+  }
+  .preview i {
+    display: block; background: var(--ink); border-radius: 2px;
+    transition: width .28s var(--spring), height .28s var(--spring), border-radius .28s var(--spring);
+  }
+
+  .field + .field { margin-top: 8px; }
+  .scrub {
+    position: relative; display: block; width: 100%; height: 60px; overflow: hidden;
+    border: 1px solid var(--rail); border-radius: 12px; background: var(--surface);
+    cursor: ew-resize; touch-action: pan-y; text-align: left;
+    transition: border-color .18s, box-shadow .18s, background .18s;
+  }
+  .scrub:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .scrub.is-drag { background: var(--raised); }
+
+  .scrub__label {
+    position: absolute; left: 13px; top: 7px; z-index: 3;
+    font-size: var(--fs-cap); line-height: 15px; color: var(--ink-2);
+    pointer-events: none;
+  }
+  .scrub__value {
+    position: absolute; left: 13px; bottom: 7px; z-index: 3;
+    font-size: var(--fs-num); font-weight: 620; line-height: 26px;
+    font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+    pointer-events: none;
+  }
+  .scrub__unit { margin-left: 2px; font-size: var(--fs-cap); font-weight: 500; color: var(--ink-2); }
+
+  .ruler {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 100px;
+    overflow: hidden; pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  }
+  .ruler i {
+    position: absolute; bottom: 0; width: 1px; height: 8px;
+    background: var(--ink-3);
+  }
+  .ruler i.major { height: 13px; background: var(--ink-2); }
+  .ruler b {
+    position: absolute; bottom: 15px; font-size: var(--fs-cap); font-weight: 500;
+    line-height: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums;
+    transform: translateX(-50%);
+  }
+
+  .scrub__edit {
+    position: absolute; left: 9px; right: 9px; bottom: 6px; z-index: 4;
+    height: 28px; padding: 0 4px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--ink);
+    font: 620 var(--fs-num)/28px var(--font); font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em; outline: none;
+  }
+  .scrub__edit::selection { background: var(--accent-soft); }
+
+  .hint { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 16px; }
+  .hint p { margin: 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); white-space: nowrap; }
+  .hint .row { display: flex; justify-content: flex-end; }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .reset {
+    flex: none; padding: 6px 12px; border: 1px solid var(--rail); border-radius: 8px;
+    background: var(--surface); color: var(--ink-2); font: 500 var(--fs-cap) var(--font);
+    cursor: pointer; transition: color .15s, border-color .15s;
+  }
+  .reset:hover { color: var(--ink); border-color: var(--ink-3); }
+  .reset:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .preview i, .scrub, .reset { transition: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>拖拽数值</h1>
+  <p class="lede">左右拖动数字即可调节；按下不移动则进入输入，可写算式。</p>
+
+  <section class="card">
+    <div class="preview" aria-hidden="true"><i id="chip"></i></div>
+
+    <div class="field">
+      <div class="scrub" id="f-width" role="spinbutton" tabindex="0"
+           aria-label="宽度" aria-valuemin="20" aria-valuemax="400" aria-valuenow="240"></div>
+    </div>
+    <div class="field">
+      <div class="scrub" id="f-height" role="spinbutton" tabindex="0"
+           aria-label="高度" aria-valuemin="20" aria-valuemax="300" aria-valuenow="140"></div>
+    </div>
+    <div class="field">
+      <div class="scrub" id="f-radius" role="spinbutton" tabindex="0"
+           aria-label="圆角" aria-valuemin="0" aria-valuemax="120" aria-valuenow="16"></div>
+    </div>
+
+    <div class="hint">
+      <p><kbd>↑</kbd><kbd>↓</kbd>选框 <kbd>←</kbd><kbd>→</kbd>步进 <kbd>Shift</kbd>×10 <kbd>Enter</kbd>算式</p>
+      <div class="row"><button class="reset" type="button" id="reset">重置</button></div>
+    </div>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const SPEC = [
+    { id: 'f-width',  label: '宽度', unit: 'px', value: 240, min: 20, max: 400 },
+    { id: 'f-height', label: '高度', unit: 'px', value: 140, min: 20, max: 300 },
+    { id: 'f-radius', label: '圆角', unit: 'px', value: 16,  min: 0,  max: 120 },
+  ];
+  const PX_PER_UNIT = 2.2;   // 拖动 2.2px = 1 个单位
+  const GAP = 34;            // 两个 10 单位刻度的间距
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  const chip = document.getElementById('chip');
+  const live = document.getElementById('live');
+  const fields = [];
+
+  /* 只认数字与 + - * / ( ) % 的递归下降求值，不用 eval */
+  function evaluate(input) {
+    let i = 0;
+    const s = String(input).replace(/[，,\s]/g, '');
+    if (!s) return NaN;
+    const peek = () => s[i];
+    const num = () => {
+      const start = i;
+      while (i < s.length && /[\d.]/.test(s[i])) i++;
+      if (start === i) return NaN;
+      const n = parseFloat(s.slice(start, i));
+      if (s[i] === '%') { i++; return n / 100; }
+      return n;
+    };
+    const factor = () => {
+      if (peek() === '-') { i++; return -factor(); }
+      if (peek() === '+') { i++; return factor(); }
+      if (peek() === '(') { i++; const v = expr(); if (peek() === ')') i++; return v; }
+      return num();
+    };
+    const term = () => {
+      let v = factor();
+      while (peek() === '*' || peek() === '/') {
+        const op = s[i++];
+        const r = factor();
+        v = op === '*' ? v * r : r === 0 ? NaN : v / r;
+      }
+      return v;
+    };
+    const expr = () => {
+      let v = term();
+      while (peek() === '+' || peek() === '-') {
+        const op = s[i++];
+        const r = term();
+        v = op === '+' ? v + r : v - r;
+      }
+      return v;
+    };
+    const out = expr();
+    return i === s.length && Number.isFinite(out) ? out : NaN;
+  }
+
+  /* 刻度只在可见范围内绘制，避免越界元素被裁切 */
+  function paintRuler(f) {
+    const w = f.ruler.clientWidth;
+    const r = f.ruler;
+    r.textContent = '';
+    if (!w) return;
+    const perUnit = GAP / 10;
+    const span = (w / 2) / perUnit;
+    const from = Math.floor((f.value - span) / 10) * 10;
+    const to = Math.ceil((f.value + span) / 10) * 10;
+    for (let v = from; v <= to; v += 10) {
+      const x = w / 2 + (v - f.value) * perUnit;
+      if (x < -2 || x > w + 2) continue;
+      const tick = document.createElement('i');
+      const major = v % 50 === 0;
+      if (major) tick.className = 'major';
+      tick.style.left = x.toFixed(2) + 'px';
+      r.append(tick);
+      if (major) {
+        const label = document.createElement('b');
+        label.textContent = v;
+        label.style.left = x.toFixed(2) + 'px';
+        r.append(label);
+      }
+    }
+  }
+
+  function paint(f) {
+    f.valueEl.textContent = f.value;
+    f.el.setAttribute('aria-valuenow', String(f.value));
+    f.el.setAttribute('aria-valuetext', f.value + ' 像素');
+    paintRuler(f);
+    paintChip();
+  }
+
+  function paintChip() {
+    const [w, h, r] = fields.map(f => f.value);
+    chip.style.width = Math.round(w / 400 * 220) + 'px';
+    chip.style.height = Math.round(h / 300 * 110) + 'px';
+    chip.style.borderRadius = Math.round(r / 120 * 30) + 'px';
+  }
+
+  function say(text) { live.textContent = text; }
+
+  function setValue(f, next, quiet) {
+    const v = clamp(Math.round(next), f.spec.min, f.spec.max);
+    if (v === f.value) return;
+    f.value = v;
+    paint(f);
+    if (!quiet) say(f.spec.label + ' ' + v + ' 像素');
+  }
+
+  function enterEdit(f) {
+    if (f.editing) return;
+    f.editing = true;
+    const box = document.createElement('input');
+    box.className = 'scrub__edit';
+    box.type = 'text';
+    box.setAttribute('inputmode', 'decimal');
+    box.setAttribute('aria-label', f.spec.label + '，可输入算式');
+    box.value = String(f.value);
+    f.el.append(box);
+    f.valueEl.style.visibility = 'hidden';
+    box.focus();
+    box.select();
+
+    const finish = () => {
+      const parsed = evaluate(box.value);
+      const typed = box.value.trim();
+      box.remove();
+      f.valueEl.style.visibility = '';
+      f.editing = false;
+      f.el.focus();
+      if (Number.isFinite(parsed)) {
+        setValue(f, parsed, true);
+        say(f.spec.label + ' 已设为 ' + f.value + ' 像素');
+      } else if (typed) {
+        say('无法计算「' + typed + '」');
+      }
+    };
+    const cancel = () => {
+      box.remove();
+      f.valueEl.style.visibility = '';
+      f.editing = false;
+      f.el.focus();
+      say('已取消');
+    };
+
+    box.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter') { ev.preventDefault(); finish(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
+    });
+    box.addEventListener('blur', () => { if (f.editing) finish(); });
+  }
+
+  function focusSibling(f, dir) {
+    const i = fields.indexOf(f);
+    fields[(i + dir + fields.length) % fields.length].el.focus();
+  }
+
+  function bind(f) {
+    let startX = 0, startValue = 0, moved = false, raf = 0;
+
+    f.el.addEventListener('pointerdown', ev => {
+      if (f.editing || ev.button > 0) return;
+      ev.preventDefault();
+      f.el.focus();
+      f.el.setPointerCapture(ev.pointerId);
+      startX = ev.clientX;
+      startValue = f.value;
+      moved = false;
+      f.el.classList.add('is-drag');
+    });
+
+    f.el.addEventListener('pointermove', ev => {
+      if (!f.el.classList.contains('is-drag')) return;
+      const dx = ev.clientX - startX;
+      if (!moved && Math.abs(dx) < 3) return;
+      moved = true;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setValue(f, startValue + dx / PX_PER_UNIT, true));
+    });
+
+    const end = (ev, cancelled) => {
+      if (!f.el.classList.contains('is-drag')) return;
+      cancelAnimationFrame(raf);
+      f.el.classList.remove('is-drag');
+      if (cancelled) { moved = false; return; }
+      if (moved) {
+        setValue(f, startValue + (ev.clientX - startX) / PX_PER_UNIT, true);
+        say(f.spec.label + ' ' + f.value + ' 像素');
+      } else {
+        enterEdit(f);
+      }
+    };
+    f.el.addEventListener('pointerup', ev => end(ev, false));
+    f.el.addEventListener('pointercancel', ev => end(ev, true));
+
+    f.el.addEventListener('keydown', ev => {
+      if (f.editing) return;
+      const step = ev.shiftKey ? 10 : 1;
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); setValue(f, f.value - step); }
+      else if (ev.key === 'ArrowRight') { ev.preventDefault(); setValue(f, f.value + step); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); focusSibling(f, -1); }
+      else if (ev.key === 'ArrowDown') { ev.preventDefault(); focusSibling(f, 1); }
+      else if (ev.key === 'Enter' || ev.key === 'F2') { ev.preventDefault(); enterEdit(f); }
+    });
+  }
+
+  SPEC.forEach(spec => {
+    const el = document.getElementById(spec.id);
+    const label = document.createElement('span');
+    label.className = 'scrub__label';
+    label.textContent = spec.label;
+
+    const ruler = document.createElement('span');
+    ruler.className = 'ruler';
+
+    const valueEl = document.createElement('span');
+    valueEl.className = 'scrub__value';
+    valueEl.textContent = spec.value;
+    const unit = document.createElement('span');
+    unit.className = 'scrub__unit';
+    unit.textContent = spec.unit;
+    valueEl.append(unit);
+
+    el.append(label, ruler, valueEl);
+    const f = { spec, el, ruler, valueEl, value: spec.value, editing: false };
+    fields.push(f);
+    paint(f);
+    bind(f);
+  });
+
+  addEventListener('resize', () => fields.forEach(paintRuler));
+  document.getElementById('reset').addEventListener('click', () => {
+    fields.forEach(f => setValue(f, f.spec.value, true));
+    say('已重置为默认值');
+  });
+})();
+</script>
+</body>
+</html>

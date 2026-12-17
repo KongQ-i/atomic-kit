@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>包络对讲 · Envelope Talk</title>
+<meta name="description" content="按住说话，画成合成器的包络：按下起音、说话延音、松手释音；按住向左滑取消，太短的点按不发送。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+
+  .env {
+    position: relative; height: 132px; overflow: hidden;
+    border-radius: 12px; background: var(--raised);
+  }
+  .env svg { display: block; width: 100%; height: 100%; }
+  .env__tag {
+    position: absolute; left: 12px; top: 10px;
+    font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.4;
+  }
+
+  .talk {
+    display: block; width: 100%; min-height: 88px; margin-top: 12px;
+    border: 1px solid var(--rail); border-radius: 14px;
+    background: var(--surface); color: var(--ink);
+    font: 650 var(--fs-body) var(--font); letter-spacing: .02em;
+    cursor: pointer; touch-action: none; user-select: none;
+    -webkit-user-select: none;
+    transition: background .14s, border-color .14s, color .14s;
+  }
+  .talk.is-live { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .talk.is-cancel { border-style: dashed; border-color: var(--ink-3); color: var(--ink-2); background: var(--surface); }
+  .talk:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--ink); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 8px; margin: 12px 2px 0;
+    font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>包络对讲</h1>
+  <p class="lede">按住说话：按下是起音，说话是延音，松手是释音。按住时向左滑可以取消。</p>
+
+  <section class="card">
+    <div class="env" aria-hidden="true">
+      <svg viewBox="0 0 340 132" id="envSvg">
+        <line x1="20" y1="108" x2="322" y2="108" stroke="var(--ink-3)" stroke-width="1" opacity=".6"></line>
+        <line x1="20" y1="20" x2="20" y2="108" stroke="var(--ink-3)" stroke-width="1" opacity=".6"></line>
+        <path id="fill" d="" fill="var(--accent-soft)"></path>
+        <path id="line" d="" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"></path>
+      </svg>
+      <span class="env__tag" id="tag">待机</span>
+    </div>
+
+    <button class="talk" id="talk" type="button" aria-label="按住说话">按住说话</button>
+
+    <p class="hint"><kbd>空格</kbd> 按住说话 · 按住时 <kbd>←</kbd> 取消</p>
+    <p class="status" id="live" role="status" aria-live="polite">按住按钮开始说话</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const talk = document.getElementById('talk');
+  const fill = document.getElementById('fill');
+  const line = document.getElementById('line');
+  const tag = document.getElementById('tag');
+  const live = document.getElementById('live');
+
+  const X0 = 20;
+  const BASE = 108;
+  const PEAK = 40;
+  const MAX_SUSTAIN = 152;
+  const MIN_MS = 220;
+  const CANCEL_DX = 64;
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let phase = 'idle';       // idle | hold | release | cancel
+  let startedAt = 0;
+  let held = 0;             // 已按住毫秒
+  let sustainW = 0;
+  let releaseAt = 0;
+  let raf = 0;
+  let lastT = 0;
+  let startX = 0;
+  let cancelling = false;
+  let wobbleT = 0;
+
+  const say = t => { live.textContent = t; };
+
+  function buildPath(sustain, level, tail) {
+    const x1 = X0 + 34;                      // 起音结束
+    const x2 = X0 + 34 + sustain;            // 延音结束
+    const x3 = Math.min(320, x2 + 44);       // 释音结束
+    const top = BASE - PEAK * level;
+
+    const pts = [[X0, BASE], [x1, top]];
+    const steps = 10;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const x = x1 + (x2 - x1) * t;
+      const wob = reduce.matches ? 0 : Math.sin(t * 12 + wobbleT * 9) * 5 * level;
+      pts.push([x, top + wob]);
+    }
+    pts.push([x3, BaseLevel(tail)]);
+    pts.push([320, BaseLevel(tail)]);
+    return pts;
+  }
+
+  function BaseLevel(tail) {
+    return BASE - PEAK * 0.06 * tail;
+  }
+
+  function draw() {
+    if (phase === 'idle') {
+      line.setAttribute('d', 'M20 108L320 108');
+      fill.setAttribute('d', 'M20 108L320 108Z');
+      return;
+    }
+    const level = cancelling ? 0.12 : 0.72;
+    const sustain = sustainW;
+    const tail = phase === 'release'
+      ? (reduce.matches ? 0 : Math.max(0, 1 - (performance.now() - releaseAt) / 900))
+      : 1;
+    const pts = buildPath(sustain, level, tail);
+
+    let d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for (let i = 1; i < pts.length; i++) d += 'L' + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
+    line.setAttribute('d', d);
+    fill.setAttribute('d', d + 'L320 108L20 108Z');
+  }
+
+  function frame(now) {
+    if (!lastT) lastT = now;
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    wobbleT += dt;
+
+    if (phase === 'hold') {
+      held = now - startedAt;
+      sustainW = Math.min(MAX_SUSTAIN, Math.max(0, (held - 340) / 1400 * MAX_SUSTAIN));
+      tag.textContent = '延音 ' + (held / 1000).toFixed(1) + ' 秒';
+    }
+    if (phase === 'release' && now - releaseAt > 1000) {
+      phase = 'idle';
+      tag.textContent = '待机';
+      raf = 0;
+      draw();
+      return;
+    }
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function kick() {
+    if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); }
+  }
+
+  function begin(x) {
+    if (phase === 'hold' || phase === 'release') return;
+    phase = 'hold';
+    startedAt = performance.now();
+    held = 0;
+    sustainW = 0;
+    startX = x;
+    cancelling = false;
+    talk.classList.add('is-live');
+    talk.classList.remove('is-cancel');
+    tag.textContent = '起音';
+    say('正在说话，松手发送');
+    kick();
+  }
+
+  function cancelHold() {
+    if (phase !== 'hold') return;
+    cancelling = true;
+    phase = 'release';
+    releaseAt = performance.now();
+    talk.classList.remove('is-live');
+    talk.classList.add('is-cancel');
+    tag.textContent = '已取消';
+    say('已取消，松手不会发送');
+    kick();
+  }
+
+  function end() {
+    if (phase !== 'hold') return;
+    const dur = performance.now() - startedAt;
+    talk.classList.remove('is-live');
+    talk.classList.remove('is-cancel');
+
+    if (cancelling) {
+      phase = 'release';
+      releaseAt = performance.now();
+      tag.textContent = '已取消';
+      cancelling = false;
+      kick();
+      return;
+    }
+    if (dur < MIN_MS) {
+      phase = 'release';
+      releaseAt = performance.now();
+      tag.textContent = '太短';
+      say('太短了，没发出去');
+      kick();
+      return;
+    }
+    phase = 'release';
+    releaseAt = performance.now();
+    tag.textContent = '释音';
+    say('已发送，时长 ' + (dur / 1000).toFixed(1) + ' 秒');
+    kick();
+  }
+
+  talk.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    talk.focus({ preventScroll: true });
+    talk.setPointerCapture(ev.pointerId);
+    begin(ev.clientX);
+  });
+  talk.addEventListener('pointermove', ev => {
+    if (phase !== 'hold') return;
+    if (ev.clientX - startX < -CANCEL_DX) cancelHold();
+  });
+  function pointerEnd(ev) {
+    if (talk.hasPointerCapture(ev.pointerId)) talk.releasePointerCapture(ev.pointerId);
+    end();
+  }
+  talk.addEventListener('pointerup', pointerEnd);
+  talk.addEventListener('pointercancel', ev => {
+    if (talk.hasPointerCapture(ev.pointerId)) talk.releasePointerCapture(ev.pointerId);
+    if (phase === 'hold') cancelHold();
+  });
+
+  talk.addEventListener('keydown', ev => {
+    if (ev.key === ' ') {
+      ev.preventDefault();
+      if (ev.repeat) return;
+      begin(0);
+    } else if (ev.key === 'ArrowLeft' && phase === 'hold') {
+      ev.preventDefault();
+      cancelHold();
+    }
+  });
+  talk.addEventListener('keyup', ev => {
+    if (ev.key === ' ') {
+      ev.preventDefault();
+      end();
+    }
+  });
+
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>优先级工具栏 · Priority Toolbar</title>
+<meta name="description" content="格式工具栏变窄时按优先级把工具逐个收进 ⋯；被收起的工具若开着，⋯ 会带圆点。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; min-width: 0; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 14px;
+  }
+
+  .panel { position: relative; }
+  .row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+  .bar {
+    display: flex; align-items: center; gap: 0; flex: none;
+    padding: 3px; border-radius: 11px; background: var(--raised);
+    overflow: hidden; width: 120px; min-width: 96px; max-width: 100%;
+  }
+  .tool, .more {
+    flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+    border: 1px solid transparent; border-radius: 9px; background: transparent;
+    color: var(--ink-2); font: 500 var(--fs-body)/1 var(--font); cursor: pointer;
+    transition: background .14s, color .14s, border-color .14s;
+  }
+  .tool[hidden], .more[hidden] { display: none; }
+  .tool:hover, .more:hover { background: var(--accent-soft); color: var(--ink); }
+  .tool:focus-visible, .more:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink-3) inset; }
+  .tool[aria-pressed="true"] {
+    background: var(--accent); border-color: var(--accent); color: var(--page);
+  }
+  .more { position: relative; }
+  .more .dot {
+    position: absolute; top: 8px; right: 8px; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent); border: 1px solid var(--raised); opacity: 0;
+    transition: opacity .16s;
+  }
+  .more[data-active="true"] .dot { opacity: 1; }
+
+  .handle {
+    /* 固定在行右端：拖的时候手柄不跟着跑，右边空出来的才是收起来的空间 */
+    flex: none; margin-left: auto; width: 44px; height: 44px; border-radius: 9px;
+    background: var(--surface); cursor: ew-resize; outline: none;
+    display: grid; place-items: center; touch-action: none;
+  }
+  .handle::before {
+    content: ""; width: 2px; height: 18px; border-radius: 2px; background: var(--ink-3);
+    box-shadow: 4px 0 0 var(--ink-3), -4px 0 0 var(--ink-3);
+    transition: background .14s, box-shadow .14s;
+  }
+  .handle:hover::before, .handle:focus-visible::before {
+    background: var(--ink); box-shadow: 4px 0 0 var(--ink), -4px 0 0 var(--ink);
+  }
+  .handle.is-drag::before { background: var(--ink); box-shadow: 4px 0 0 var(--ink), -4px 0 0 var(--ink); }
+  .handle:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .menu {
+    position: absolute; top: 52px; right: 0; min-width: 168px; padding: 5px; z-index: 3;
+    border-radius: 12px; background: var(--surface);
+    border: 1px solid var(--rail); box-shadow: var(--shadow);
+    transform-origin: top right;
+    animation: drop .2s var(--spring) both;
+  }
+  @keyframes drop { from { opacity: 0; transform: translateY(-5px) scale(.97); } to { opacity: 1; transform: none; } }
+
+  .mitem {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
+    padding: 0 10px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--ink); font: 400 var(--fs-body)/1 var(--font); text-align: left; cursor: pointer;
+    transition: background .14s;
+  }
+  .mitem span { flex: 1; }
+  .mitem i { font-style: normal; color: var(--ink-2); font-size: var(--fs-cap); opacity: 0; }
+  .mitem:hover, .mitem:focus-visible { background: var(--accent-soft); outline: none; }
+  .mitem[aria-checked="true"] { font-weight: 600; }
+  .mitem[aria-checked="true"] i { opacity: 1; }
+
+  .doc { margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--raised); }
+  .doc p { margin: 0 0 8px; font-size: var(--fs-body); line-height: 1.7; color: var(--ink-2); }
+  .doc p:last-child { margin: 0; }
+  .doc p b { color: var(--ink); font-weight: 600; }
+
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .hint { margin: 0; color: var(--ink-2); font-size: var(--fs-cap); white-space: nowrap; }
+  .state { color: var(--ink-2); font-size: var(--fs-cap); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .status { margin: 6px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tool, .more, .handle::before, .mitem, .more .dot { transition: none; }
+    .menu { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>优先级工具栏</h1>
+  <p class="lede">拖动手柄让工具栏变窄，工具按优先级逐个收进 ⋯；被收起的工具开着时，⋯ 带圆点。</p>
+
+  <section class="card">
+    <div class="panel">
+      <div class="row">
+        <div class="bar" id="bar" role="toolbar" aria-label="格式工具"></div>
+        <div class="handle" id="handle" role="slider" tabindex="0"
+             aria-label="工具栏宽度" aria-valuemin="120" aria-valuemax="300" aria-valuenow="300" aria-valuetext="300 像素"></div>
+      </div>
+
+      <div class="menu" id="menu" role="menu" aria-label="已收起的工具" hidden></div>
+
+      <div class="doc">
+        <p><b>季度数据</b></p>
+        <p>这里是被格式工具栏作用的一段正文，用来观察各个工具留下的效果。</p>
+        <p>把工具栏拖窄，靠后的工具会依次收进右侧的省略号。</p>
+      </div>
+
+      <div class="foot">
+        <p class="hint"><kbd>←</kbd><kbd>→</kbd> 调宽度 · <kbd>Enter</kbd> 打开 ⋯</p>
+        <span class="state" id="state"></span>
+      </div>
+    </div>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* 数组顺序即优先级：越靠前越重要，最后被收起 */
+  const TOOLS = [
+    { id: 'bold', label: '加粗', glyph: 'B' },
+    { id: 'italic', label: '斜体', glyph: 'I' },
+    { id: 'mark', label: '高亮', glyph: '高' },
+    { id: 'list', label: '列表', glyph: '列' },
+    { id: 'quote', label: '引用', glyph: '引' },
+    { id: 'link', label: '链接', glyph: '链' }
+  ];
+  const TOOL_W = 44;
+  const GAP = 0;
+  const PAD = 6;               // 左右各 3px 内边距
+  const SPAN = TOOL_W + GAP;   // 44
+  const HANDLE_W = 44;
+  const ROW_GAP = 6;
+  const MIN_BAR = 96;          // 至少「1 个工具 + ⋯」
+
+  const bar = document.getElementById('bar');
+  const handle = document.getElementById('handle');
+  const menu = document.getElementById('menu');
+  const live = document.getElementById('live');
+  const stateEl = document.getElementById('state');
+
+  const pressed = new Set();
+  const toolEls = new Map();
+
+  let collapsed = 0;
+  let minCollapsed = 0;
+  let maxCollapsed = 0;
+  let usable = 270;
+  let visible = TOOLS.length;
+  let menuOpen = false;
+
+  const say = t => { live.textContent = t; };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  /* ---- DOM ---- */
+  TOOLS.forEach(t => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tool';
+    btn.dataset.id = t.id;
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', t.label);
+    btn.title = t.label;
+    btn.textContent = t.glyph;
+    bar.append(btn);
+    toolEls.set(t.id, btn);
+
+    btn.addEventListener('click', () => toggleTool(t.id, true));
+  });
+
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'more';
+  more.setAttribute('aria-haspopup', 'menu');
+  more.setAttribute('aria-expanded', 'false');
+  more.setAttribute('aria-label', '更多工具');
+  more.innerHTML = '<span class="dot"></span>⋯';
+  bar.append(more);
+
+  function toggleTool(id, announce) {
+    const tool = TOOLS.find(t => t.id === id);
+    if (pressed.has(id)) pressed.delete(id);
+    else pressed.add(id);
+    const btn = toolEls.get(id);
+    btn.setAttribute('aria-pressed', String(pressed.has(id)));
+    more.dataset.active = String([...pressed].some(x => TOOLS.findIndex(t => t.id === x) >= visible));
+    if (announce) say(tool.label + (pressed.has(id) ? ' 已开启' : ' 已关闭'));
+    if (menuOpen) {
+      const keep = document.activeElement === btn ? btn : null;
+      renderMenu();
+      if (!keep) {
+        const same = menu.querySelector('.mitem[data-id="' + id + '"]');
+        if (same) { menu.querySelectorAll('.mitem').forEach(b => { b.tabIndex = b === same ? 0 : -1; }); same.focus(); }
+      }
+    }
+  }
+
+  function renderMenu() {
+    /* 重建前记住焦点：不然一次 resize / 重排就把键盘位置丢回 body，Esc 再也关不掉 */
+    const active = document.activeElement;
+    const keepId = active && active.classList && active.classList.contains('mitem') ? active.dataset.id : null;
+    const hidden = TOOLS.slice(visible);
+    menu.textContent = '';
+    hidden.forEach((t, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mitem';
+      btn.setAttribute('role', 'menuitemcheckbox');
+      btn.setAttribute('aria-checked', String(pressed.has(t.id)));
+      btn.tabIndex = i === 0 ? 0 : -1;
+      btn.dataset.id = t.id;
+      btn.innerHTML = '<span></span><i>已开启</i>';
+      btn.querySelector('span').textContent = t.label;
+      btn.addEventListener('click', () => toggleTool(t.id, true));
+      menu.append(btn);
+    });
+    if (keepId) {
+      const same = [...menu.querySelectorAll('.mitem')].find(b => b.dataset.id === keepId);
+      if (same) {
+        menu.querySelectorAll('.mitem').forEach(b => { b.tabIndex = b === same ? 0 : -1; });
+        same.focus();
+      }
+    }
+  }
+
+  function openMenu() {
+    if (visible >= TOOLS.length) {
+      say('工具都还在工具栏上');
+      return;
+    }
+    menuOpen = true;
+    menu.hidden = false;
+    more.setAttribute('aria-expanded', 'true');
+    renderMenu();
+    const first = menu.querySelector('.mitem');
+    if (first) first.focus();
+  }
+
+  function closeMenu(refocus) {
+    if (!menuOpen) return;
+    menuOpen = false;
+    menu.hidden = true;
+    more.setAttribute('aria-expanded', 'false');
+    if (refocus) more.focus();
+  }
+
+  /* ---- 布局与折叠 ----
+     宽度由「收起了几个」这一档位算出来：拖 44px = 收一个，松手就落在整档上。
+     旧写法把连续像素宽度再折算成档位（fit(W) = floor((W-50)/44)），
+     于是拖 1px 就塌两格、接着 60px 毫无反应，手柄又被布局推着跑 —— 手感就是「拖不动」。 */
+  function neededFor(count) {
+    return count >= TOOLS.length ? SPAN * TOOLS.length + PAD : SPAN * (count + 1) + PAD;
+  }
+
+  function visibleFor(W) {
+    if (W >= neededFor(TOOLS.length)) return TOOLS.length;
+    return clamp(Math.floor((W - SPAN - PAD) / SPAN), 1, TOOLS.length - 1);
+  }
+
+  function apply(announce) {
+    collapsed = clamp(collapsed, minCollapsed, maxCollapsed);
+    visible = TOOLS.length - collapsed;
+    const drawn = Math.max(MIN_BAR, Math.min(neededFor(visible), usable));
+    bar.style.width = drawn + 'px';
+
+    TOOLS.forEach((t, i) => {
+      const btn = toolEls.get(t.id);
+      btn.hidden = i >= visible;
+      btn.tabIndex = i >= visible ? -1 : 0;
+    });
+    more.hidden = visible >= TOOLS.length;
+    more.dataset.active = String([...pressed].some(x => TOOLS.findIndex(t => t.id === x) >= visible));
+
+    handle.setAttribute('aria-valuemin', String(Math.round(Math.max(MIN_BAR, neededFor(TOOLS.length - maxCollapsed)))));
+    handle.setAttribute('aria-valuemax', String(Math.round(usable)));
+    handle.setAttribute('aria-valuenow', String(Math.round(drawn)));
+    handle.setAttribute('aria-valuetext', Math.round(drawn) + ' 像素，' + collapsed + ' 个工具已收起');
+    stateEl.textContent = Math.round(drawn) + 'px · 收起 ' + collapsed;
+
+    if (announce) {
+      const names = TOOLS.slice(visible).map(t => t.label);
+      say(names.length ? '已收起 ' + names.join('、') : '工具都在工具栏上');
+    }
+    if (menuOpen) renderMenu();
+
+    /* 被收起的按钮还握着焦点时，把焦点交给 ⋯ */
+    const active = document.activeElement;
+    if (active && active.classList && active.classList.contains('tool') && active.hidden) {
+      if (!more.hidden) more.focus();
+      else bar.querySelector('.tool:not([hidden])').focus();
+    }
+  }
+
+  function measure() {
+    /* 量块级的 panel，不量会随内容撑开的 .row，避免测量反馈 */
+    const panel = bar.closest('.panel');
+    const rowW = panel ? panel.clientWidth : 302;
+    usable = Math.max(MIN_BAR, Math.min(neededFor(TOOLS.length), rowW - HANDLE_W - ROW_GAP));
+    /* 能收多少由拖拽决定，不由可用宽度决定：可用的只是「最宽能到哪」 */
+    maxCollapsed = TOOLS.length - 1;
+    minCollapsed = maxCollapsed;
+    for (let c = 0; c <= maxCollapsed; c++) {
+      if (Math.max(MIN_BAR, neededFor(TOOLS.length - c)) <= usable) { minCollapsed = c; break; }
+    }
+    collapsed = clamp(collapsed, minCollapsed, maxCollapsed);
+    apply(false);
+  }
+
+  /* ---- 手柄拖动 ---- */
+  let dragId = null, startX = 0, startCollapsed = 0;
+
+  handle.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    dragId = ev.pointerId;
+    try { handle.setPointerCapture(ev.pointerId); } catch (err) {}
+    startX = ev.clientX;
+    startCollapsed = collapsed;
+    handle.focus();
+    handle.classList.add('is-drag');
+  });
+
+  handle.addEventListener('pointermove', ev => {
+    if (dragId === null || ev.pointerId !== dragId) return;
+    /* 右移 44px = 收一个：优先级随拖距一档一档递减 */
+    const next = clamp(startCollapsed + Math.round((ev.clientX - startX) / SPAN), minCollapsed, maxCollapsed);
+    if (next !== collapsed) { collapsed = next; apply(false); }
+  });
+
+  function endDrag(ev) {
+    if (dragId === null || ev.pointerId !== dragId) return;
+    dragId = null;
+    handle.classList.remove('is-drag');
+    try { if (handle.hasPointerCapture(ev.pointerId)) handle.releasePointerCapture(ev.pointerId); } catch (err) {}
+    apply(true);            /* 档位本来就是整的，松手只负责播报 */
+  }
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', endDrag);
+
+  handle.addEventListener('keydown', ev => {
+    let next = collapsed;
+    if (ev.key === 'ArrowRight') next = collapsed + 1;        /* 右 = 更窄 */
+    else if (ev.key === 'ArrowLeft') next = collapsed - 1;    /* 左 = 更宽 */
+    else if (ev.key === 'Home') next = minCollapsed;
+    else if (ev.key === 'End') next = maxCollapsed;
+    else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      if (menuOpen) closeMenu(true);
+      else openMenu();
+      return;
+    } else return;
+    ev.preventDefault();
+    collapsed = clamp(next, minCollapsed, maxCollapsed);
+    apply(true);
+  });
+
+  /* ---- ⋯ 菜单 ---- */
+  more.addEventListener('click', () => { if (menuOpen) closeMenu(true); else openMenu(); });
+
+  menu.addEventListener('keydown', ev => {
+    const items = [...menu.querySelectorAll('.mitem')];
+    const i = items.indexOf(document.activeElement);
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      const n = (i + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      items.forEach((b, k) => { b.tabIndex = k === n ? 0 : -1; });
+      items[n].focus();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeMenu(true);
+    } else if (ev.key === 'Tab') {
+      closeMenu(false);
+    }
+  });
+
+  document.addEventListener('pointerdown', ev => {
+    if (!menuOpen) return;
+    if (!menu.contains(ev.target) && !more.contains(ev.target)) closeMenu(false);
+  });
+
+  addEventListener('resize', measure);
+
+  measure();
+  collapsed = 0;
+  apply(false);
+  say('工具栏就绪');
+})();
+</script>
+</body>
+</html>

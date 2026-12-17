@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>底部弹层 · Bottom Sheet</title>
+<meta name="description" content="弹层从底部升起，先停在一半，再推到全屏，背后的页面随之变暗。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 20px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card { background: var(--surface); border: 1px solid var(--rail); border-radius: 18px; box-shadow: var(--shadow); padding: 14px; }
+
+  .phone {
+    position: relative; height: 286px; overflow: hidden;
+    border-radius: 14px; background: var(--raised);
+  }
+  .tiles { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; }
+  .tiles span { display: block; border-radius: 8px; background: var(--surface); opacity: .55; }
+  .tiles span:nth-child(1) { grid-column: span 2; }
+  .phone__bar {
+    position: absolute; top: 10px; left: 12px; right: 12px; height: 4px;
+    display: flex; gap: 6px; pointer-events: none;
+  }
+  .phone__bar i { display: block; height: 4px; border-radius: 2px; background: var(--ink-3); opacity: .55; }
+
+  .scrim {
+    position: absolute; inset: 0; background: rgba(0, 0, 0, .34);
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  .phone.is-open .scrim { opacity: 1; pointer-events: auto; }
+
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+    height: 150px; display: flex; flex-direction: column;
+    padding: 0 16px 16px;
+    border-radius: 18px 18px 0 0; border-top: 1px solid var(--rail);
+    background: var(--surface); box-shadow: 0 -10px 30px -18px rgba(0, 0, 0, .45);
+    transform: translateY(101%); visibility: hidden;
+    transition: transform .5s var(--spring), height .5s var(--spring), visibility 0s linear .5s;
+  }
+  .phone.is-open .sheet { transform: translateY(0); visibility: visible; transition: transform .5s var(--spring), height .5s var(--spring), visibility 0s; }
+
+  .grab {
+    flex: none; display: grid; place-items: center; height: 26px; margin: 0 -16px 2px;
+    cursor: grab; touch-action: none; background: transparent; border: 0; padding: 0;
+  }
+  .grab::after { content: ""; display: block; width: 38px; height: 4px; border-radius: 2px; background: var(--rail); }
+  .grab:focus-visible { outline: none; }
+  .grab:focus-visible::after { background: var(--ink); }
+  .sheet__title { margin: 4px 0 2px; font-size: var(--fs-body); font-weight: 600; }
+  .sheet__desc { margin: 0 0 12px; font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.55; }
+  .sheet__row { display: flex; gap: 10px; margin-top: auto; }
+  .sheet__btn {
+    flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--rail);
+    background: var(--surface); color: var(--ink); font: 600 var(--fs-body)/1 var(--font);
+    cursor: pointer; transition: border-color .18s, background .18s;
+  }
+  .sheet__btn:hover { border-color: var(--ink-3); }
+  .sheet__btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .sheet__btn--solid { background: var(--accent-soft); border-color: var(--ink); }
+
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .row button {
+    flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--rail);
+    background: var(--surface); color: var(--ink); font: 600 var(--fs-body)/1 var(--font);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: border-color .18s, background .18s;
+  }
+  .row button:hover { border-color: var(--ink-3); }
+  .row button:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .row button:disabled { color: var(--ink-2); border-style: dashed; cursor: default; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 0 0; font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font); color: var(--ink-2); text-align: center;
+  }
+  .status { margin: 8px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet, .scrim { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>底部弹层</h1>
+  <p class="lede">从底部升起，先停一半，推到全屏，背后变暗。</p>
+
+  <section class="card">
+    <div class="phone" id="phone">
+      <div class="tiles" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="phone__bar" aria-hidden="true"><i style="width:26px"></i><i style="width:14px"></i><i style="width:8px"></i></div>
+      <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+      <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-label="分享面板" aria-hidden="true">
+        <button class="grab" id="grab" type="button" aria-label="拖动调整弹层高度"></button>
+        <p class="sheet__title">分享到</p>
+        <p class="sheet__desc" id="sheetDesc">半屏：先看一眼要分享的东西。</p>
+        <div class="sheet__row">
+          <button class="sheet__btn" id="send" type="button">发送</button>
+          <button class="sheet__btn sheet__btn--solid" id="close" type="button">收起</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="open" type="button">打开</button>
+      <button id="grow" type="button" disabled>推到全屏</button>
+    </div>
+
+    <p class="hint">
+      <kbd>Tab</kbd> 到按钮 <kbd>Enter</kbd> 打开 / 展开 <kbd>Esc</kbd> 收起
+    </p>
+    <p class="status" id="status" role="status" aria-live="polite">弹层收在屏幕下方。</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const phone = document.getElementById('phone');
+  const sheet = document.getElementById('sheet');
+  const grab = document.getElementById('grab');
+  const sheetDesc = document.getElementById('sheetDesc');
+  const scrim = document.getElementById('scrim');
+  const openBtn = document.getElementById('open');
+  const growBtn = document.getElementById('grow');
+  const closeBtn = document.getElementById('close');
+  const sendBtn = document.getElementById('send');
+  const status = document.getElementById('status');
+
+  const HALF = 150;
+  const FULL = 286;
+  let level = 0;             // 0 收起 / 1 半屏 / 2 全屏
+  let height = HALF;
+  let dragging = false;
+  let startY = 0;
+  let startHeight = HALF;
+
+  function paint() {
+    const open = level > 0;
+    phone.classList.toggle('is-open', open);
+    sheet.setAttribute('aria-hidden', String(!open));
+    sheet.inert = !open;
+    sheet.style.height = height + 'px';
+    growBtn.disabled = !open;
+    growBtn.textContent = level === 2 ? '收回半屏' : '推到全屏';
+    openBtn.textContent = open ? '关闭' : '打开';
+    sheetDesc.textContent = level === 2 ? '全屏：内容一屏铺开，背后页面只剩暗层。' : '半屏：先看一眼要分享的东西。';
+    if (open) sheet.style.removeProperty('visibility');
+  }
+
+  function go(next, announce) {
+    const prev = level;
+    level = next;
+    height = next === 0 ? HALF : next === 1 ? HALF : FULL;
+    paint();
+    if (next === 0 && prev > 0) openBtn.focus();
+    else if (next > 0 && prev === 0) grab.focus();
+    if (announce) {
+      status.textContent = next === 0 ? '弹层收起，背景恢复。'
+        : next === 1 ? '弹层升到半屏，背后页面变暗。'
+        : '弹层推到全屏。';
+    }
+  }
+
+  openBtn.addEventListener('click', () => go(level === 0 ? 1 : 0, true));
+
+  growBtn.addEventListener('click', () => {
+    if (level === 1) go(2, true);
+    else if (level === 2) go(1, true);
+  });
+
+  closeBtn.addEventListener('click', () => go(0, true));
+  sendBtn.addEventListener('click', () => {
+    status.textContent = '已发送，弹层保持打开。';
+  });
+  scrim.addEventListener('click', () => go(0, true));
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && level > 0) { ev.preventDefault(); go(0, true); }
+  });
+
+  grab.addEventListener('pointerdown', (ev) => {
+    if (ev.button > 0) return;
+    dragging = true;
+    startY = ev.clientY;
+    startHeight = height;
+    grab.setPointerCapture(ev.pointerId);
+    sheet.style.transition = 'none';
+    ev.preventDefault();
+  });
+
+  grab.addEventListener('pointermove', (ev) => {
+    if (!dragging) return;
+    const next = Math.min(FULL, Math.max(72, startHeight - (ev.clientY - startY)));
+    height = next;
+    sheet.style.height = next + 'px';
+  });
+
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    sheet.style.removeProperty('transition');
+    go(height < 110 ? 0 : height < (HALF + FULL) / 2 ? 1 : 2, true);
+  }
+  grab.addEventListener('pointerup', endDrag);
+  grab.addEventListener('pointercancel', () => {
+    if (!dragging) return;
+    dragging = false;
+    sheet.style.removeProperty('transition');
+    height = startHeight;
+    go(level, false);
+    status.textContent = '手势被取消，弹层回到' + (level === 2 ? '全屏' : '半屏');
+  });
+
+  grab.addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowUp') { ev.preventDefault(); go(Math.min(2, level + 1), true); }
+    else if (ev.key === 'ArrowDown') { ev.preventDefault(); go(Math.max(0, level - 1), true); }
+    else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(level === 0 ? 1 : 0, true); }
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>范围搜索 · Token Search</title>
+<meta name="description" content="输入 in:、from: 或 is:，文字变成筛选标签，下方给出可选值；退格先选中，再整体删除。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+  }
+
+  .label { display: block; margin-bottom: 8px; font-size: var(--fs-cap); color: var(--ink-2); }
+
+  .search {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    min-height: 60px; padding: 7px 9px;
+    border: 1px solid var(--rail); border-radius: 12px; background: var(--surface);
+    transition: border-color .18s, box-shadow .18s;
+  }
+  .search:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .tokens { display: contents; }
+  .token {
+    display: inline-flex; align-items: center; gap: 5px; height: 44px; padding: 0 10px;
+    border: 0; border-radius: 9px; background: var(--accent-soft); color: var(--ink);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: box-shadow .15s, background .15s;
+  }
+  .token__key { color: var(--ink-2); }
+  .token.is-selected { box-shadow: inset 0 0 0 2px var(--ink); }
+  .token:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 3px var(--accent-soft); }
+
+  .search input {
+    flex: 1 1 96px; min-width: 88px; height: 44px; margin: 0; padding: 0 4px;
+    border: 0; background: transparent; color: var(--ink);
+    font: 400 var(--fs-body) var(--font); outline: none;
+  }
+  .search input::placeholder { color: var(--ink-2); }
+
+  .panel {
+    margin-top: 10px; border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--surface); overflow: hidden;
+  }
+  .panel__head {
+    margin: 0; padding: 9px 12px 3px;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .values { list-style: none; margin: 0; padding: 4px; }
+  .values li {
+    display: flex; align-items: center; min-height: 44px; padding: 0 10px;
+    border-radius: 8px; font-size: var(--fs-body); color: var(--ink); cursor: pointer;
+    transition: background .12s;
+  }
+  .values li.is-active { background: var(--accent-soft); }
+
+  .count { margin: 14px 0 2px; font-size: var(--fs-cap); color: var(--ink-2); }
+  .results { list-style: none; margin: 0; padding: 0; }
+  .results li {
+    display: flex; flex-direction: column; justify-content: center; gap: 1px;
+    min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--rail);
+  }
+  .results li:last-child { border-bottom: 0; }
+  .subject {
+    font-size: var(--fs-body); color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .meta { font-size: var(--fs-cap); color: var(--ink-2); }
+  .empty { margin: 10px 0 0; font-size: var(--fs-cap); color: var(--ink-2); }
+
+  .hint { margin: 14px 0 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .search, .token, .values li { transition: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>范围搜索</h1>
+  <p class="lede">输入 in:、from: 或 is:，文字就变成筛选标签；退格先选中标签，再整体删除。</p>
+
+  <section class="card">
+    <label class="label" for="q">搜索</label>
+    <div class="search" id="search">
+      <span class="tokens" id="tokens" role="group" aria-label="筛选条件"></span>
+      <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="values"
+             aria-autocomplete="list" aria-describedby="hint"
+             autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="搜索，或输入 in:">
+    </div>
+
+    <div class="panel" id="panel" hidden>
+      <p class="panel__head" id="panel-head"></p>
+      <ul class="values" id="values" role="listbox" aria-labelledby="panel-head"></ul>
+    </div>
+
+    <p class="count" id="count"></p>
+    <ul class="results" id="results" aria-label="搜索结果"></ul>
+    <p class="empty" id="empty" hidden>没有匹配的邮件</p>
+
+    <p class="hint" id="hint"><kbd>in:</kbd><kbd>from:</kbd><kbd>is:</kbd>生成标签 · <kbd>↑</kbd><kbd>↓</kbd>选值 · <kbd>Enter</kbd>确认 · <kbd>退格</kbd>删除标签</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const KEYS = {
+    in: { label: '位置', values: ['收件箱', '已归档', '垃圾箱', '草稿'] },
+    from: { label: '发件人', values: ['团队', '我', '客户', '系统'] },
+    is: { label: '状态', values: ['未读', '已加星', '附件', '今天'] }
+  };
+
+  const MAIL = [
+    { subject: '周四评审纪要', from: '团队', box: '收件箱', tags: ['未读', '今天'], when: '09:14' },
+    { subject: '报销单已生成', from: '系统', box: '收件箱', tags: ['附件', '今天'], when: '昨天' },
+    { subject: '欢迎回来', from: '系统', box: '已归档', tags: ['已加星'], when: '12 月 09 日' },
+    { subject: 'Q4 目标对齐', from: '客户', box: '收件箱', tags: ['未读', '已加星'], when: '12 月 05 日' }
+  ];
+
+  const search = document.getElementById('search');
+  const tokensEl = document.getElementById('tokens');
+  const q = document.getElementById('q');
+  const panel = document.getElementById('panel');
+  const panelHead = document.getElementById('panel-head');
+  const valuesEl = document.getElementById('values');
+  const countEl = document.getElementById('count');
+  const resultsEl = document.getElementById('results');
+  const emptyEl = document.getElementById('empty');
+  const live = document.getElementById('live');
+
+  const state = { tokens: [], key: null, values: [], active: 0, selected: -1, panelOpen: false };
+
+  function say(text) { live.textContent = text; }
+
+  function draft() {
+    const m = /^([a-z]+):(.*)$/i.exec(q.value);
+    if (!m) return null;
+    const key = m[1].toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(KEYS, key)) return null;
+    return { key: key, rest: m[2].trim().toLowerCase() };
+  }
+
+  function activeTokenValue(key) {
+    const hit = state.tokens.find(t => t.key === key);
+    return hit ? hit.value : null;
+  }
+
+  function filtered() {
+    const f = {};
+    state.tokens.forEach(t => { f[t.key] = t.value; });
+    return MAIL.filter(m =>
+      (!f.in || m.box === f.in) &&
+      (!f.from || m.from === f.from) &&
+      (!f.is || m.tags.indexOf(f.is) !== -1)
+    );
+  }
+
+  function paintTokens() {
+    tokensEl.textContent = '';
+    state.tokens.forEach((token, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'token' + (state.selected === i ? ' is-selected' : '');
+      btn.dataset.key = token.key;
+      btn.setAttribute('aria-label', '删除筛选 ' + KEYS[token.key].label + ' ' + token.value);
+      const key = document.createElement('span');
+      key.className = 'token__key';
+      key.textContent = token.key + ':';
+      const val = document.createElement('span');
+      val.textContent = token.value;
+      btn.append(key, val);
+      btn.addEventListener('click', () => removeToken(i));
+      tokensEl.append(btn);
+    });
+  }
+
+  function paintResults() {
+    const list = filtered();
+    countEl.textContent = list.length + ' 封邮件';
+    resultsEl.textContent = '';
+    list.forEach(m => {
+      const li = document.createElement('li');
+      const subject = document.createElement('span');
+      subject.className = 'subject';
+      subject.textContent = m.subject;
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = m.from + ' · ' + m.box + ' · ' + m.when;
+      li.append(subject, meta);
+      resultsEl.append(li);
+    });
+    resultsEl.hidden = list.length === 0;
+    emptyEl.hidden = list.length !== 0;
+  }
+
+  function rain() {
+    paintTokens();
+    paintResults();
+  }
+
+  function paintActive() {
+    [...valuesEl.children].forEach((li, i) => {
+      const on = i === state.active;
+      li.classList.toggle('is-active', on);
+      li.setAttribute('aria-selected', String(on));
+    });
+    const active = valuesEl.children[state.active];
+    if (active) q.setAttribute('aria-activedescendant', active.id);
+    else q.removeAttribute('aria-activedescendant');
+  }
+
+  function closePanel() {
+    state.panelOpen = false;
+    panel.hidden = true;
+    q.setAttribute('aria-expanded', 'false');
+    q.removeAttribute('aria-activedescendant');
+    valuesEl.textContent = '';
+  }
+
+  function refreshPanel() {
+    const d = draft();
+    if (!d) { closePanel(); return; }
+    const values = KEYS[d.key].values.filter(v => v.toLowerCase().startsWith(d.rest));
+    if (!values.length) { closePanel(); return; }
+    state.key = d.key;
+    state.values = values;
+    if (state.active >= values.length) state.active = 0;
+    panelHead.textContent = KEYS[d.key].label;
+    valuesEl.textContent = '';
+    values.forEach((v, i) => {
+      const li = document.createElement('li');
+      li.id = 'opt-' + i;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', String(i === state.active));
+      const span = document.createElement('span');
+      span.textContent = v;
+      li.append(span);
+      li.addEventListener('click', () => apply(i));
+      li.addEventListener('pointerenter', () => { state.active = i; paintActive(); });
+      valuesEl.append(li);
+    });
+    panel.hidden = false;
+    state.panelOpen = true;
+    q.setAttribute('aria-expanded', 'true');
+    paintActive();
+  }
+
+  function apply(i) {
+    const value = state.values[i];
+    if (!value) return;
+    const key = state.key;
+    const exists = state.tokens.findIndex(t => t.key === key);
+    if (exists !== -1) state.tokens[exists] = { key: key, value: value };
+    else state.tokens.push({ key: key, value: value });
+    state.selected = -1;
+    q.value = '';
+    closePanel();
+    rain();
+    say('已筛选' + KEYS[key].label + ' ' + value + '，' + filtered().length + ' 封邮件');
+    q.focus();
+  }
+
+  function removeToken(i) {
+    const token = state.tokens[i];
+    if (!token) return;
+    state.tokens.splice(i, 1);
+    state.selected = -1;
+    rain();
+    say('已删除筛选 ' + KEYS[token.key].label + ' ' + token.value);
+  }
+
+  q.addEventListener('input', () => {
+    if (state.selected !== -1) {
+      state.selected = -1;
+      paintTokens();
+    }
+    refreshPanel();
+  });
+
+  q.addEventListener('keydown', ev => {
+    if (state.panelOpen) {
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        state.active = (state.active + 1) % state.values.length;
+        paintActive();
+        return;
+      }
+      if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        state.active = (state.active - 1 + state.values.length) % state.values.length;
+        paintActive();
+        return;
+      }
+      if (ev.key === 'Enter') { ev.preventDefault(); apply(state.active); return; }
+      if (ev.key === 'Escape') { ev.preventDefault(); closePanel(); return; }
+    }
+
+    if (ev.key === 'Backspace' && q.value === '' && state.tokens.length) {
+      ev.preventDefault();
+      if (state.selected >= 0) {
+        removeToken(state.selected);
+      } else {
+        state.selected = state.tokens.length - 1;
+        paintTokens();
+        const token = state.tokens[state.selected];
+        say('已选中筛选 ' + KEYS[token.key].label + ' ' + token.value + '，再按退格删除');
+      }
+    }
+  });
+
+  rain();
+})();
+</script>
+</body>
+</html>

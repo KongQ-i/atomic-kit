@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>电池充电 · Battery Charge</title>
+<meta name="description" content="电量逐渐充满，闪电图标脉动；低电量时显示为暗色。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body { min-height: 100dvh; }
+  body {
+    margin: 0; display: grid; place-items: center; align-content: center; padding: 48px 18px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 3px; font-size: var(--fs-title); line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.5; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 12px;
+  }
+
+  .demo {
+    position: relative; height: 240px; display: grid; place-items: center;
+    border-radius: 12px; background: var(--raised); overflow: hidden;
+  }
+
+  .cell {
+    position: relative; width: 176px; height: 82px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .shell {
+    position: relative; flex: 1 1 auto; height: 100%;
+    border: 2px solid var(--ink); border-radius: 14px;
+    padding: 6px; overflow: hidden;
+    transition: border-color .3s, opacity .3s;
+  }
+  .nub {
+    flex: none; width: 7px; height: 26px; border-radius: 0 4px 4px 0;
+    background: var(--ink); margin-left: -1px;
+    transition: background .3s, opacity .3s;
+  }
+  .level {
+    height: 100%; width: 0%;
+    border-radius: 8px; background: var(--ink);
+    transition: width .18s linear, background .3s, opacity .3s;
+  }
+
+  .bolt {
+    position: absolute; left: 50%; top: 50%; width: 34px; height: 34px;
+    margin: -17px 0 0 -17px; color: var(--surface);
+    opacity: 0; transition: opacity .3s;
+    pointer-events: none;
+  }
+  .cell.is-charging .bolt { opacity: .92; animation: pulse 1.3s ease-in-out infinite; }
+  .cell.is-low .shell { opacity: .55; }
+  .cell.is-low .nub { opacity: .55; }
+  .cell.is-low .level { background: var(--ink-2); }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: .55; }
+    45% { transform: scale(1.14); opacity: .95; }
+  }
+
+  .readout {
+    position: absolute; left: 0; right: 0; bottom: 22px;
+    text-align: center;
+    font: 620 var(--fs-num)/1.2 var(--font); color: var(--ink);
+    font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  }
+  .readout small {
+    font-size: var(--fs-cap); font-weight: 500; color: var(--ink-2); margin-left: 3px;
+  }
+
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .btn:hover { color: var(--ink); border-color: var(--ink-3); }
+  .btn:active { background: var(--raised); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 17px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .level, .shell, .nub, .bolt, .btn { transition: none; }
+    .cell.is-charging .bolt { animation: none; opacity: .92; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>电池充电</h1>
+  <p class="lede">电量一点点爬升，低电量时整块发暗。</p>
+
+  <section class="card">
+    <div class="demo">
+      <div class="cell" id="cell">
+        <div class="shell" id="shell">
+          <div class="level" id="level"></div>
+          <svg class="bolt" id="bolt" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.4 2 5 13.4h5.2L9.8 22 19 10.2h-5.4L13.4 2Z"/></svg>
+        </div>
+        <div class="nub" aria-hidden="true"></div>
+      </div>
+      <p class="readout" id="readout" role="progressbar" aria-label="充电进度"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0<small>%</small></p>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="toggle" type="button">暂停</button>
+      <button class="btn" id="restart" type="button">重新充电</button>
+    </div>
+
+    <p class="hint"><kbd>Enter</kbd> 暂停 / 继续 <kbd>R</kbd> 重来</p>
+    <p class="status" id="live" role="status" aria-live="polite">充电中 0%</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const cell = document.getElementById('cell');
+  const level = document.getElementById('level');
+  const readout = document.getElementById('readout');
+  const live = document.getElementById('live');
+  const toggle = document.getElementById('toggle');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const DUR = 6000;              /* 0→100 的时长 */
+  let value = 0;
+  let running = true;
+  let raf = 0;
+  let last = 0;
+  let announced = -1;
+
+  const say = t => { live.textContent = t; };
+
+  function paint() {
+    const p = Math.round(value);
+    level.style.width = p + '%';
+    readout.textContent = '';
+    readout.append(document.createTextNode(String(p)));
+    const unit = document.createElement('small');
+    unit.textContent = '%';
+    readout.append(unit);
+    cell.classList.toggle('is-low', p < 20);
+    cell.classList.toggle('is-charging', p < 100 && running);
+    readout.setAttribute('aria-valuenow', String(p));
+    readout.setAttribute('aria-valuetext', p + '%');
+    if (p >= 100) {
+      toggle.textContent = '已充满';
+      toggle.disabled = true;
+      if (announced !== 100) { announced = 100; say('已充满 100%'); }
+    } else if (announced !== 100 && announced === -1) {
+      say('充电中 0%');
+      announced = 0;
+    }
+  }
+
+  function tick(now) {
+    if (!running) return;
+    if (!last) last = now;
+    const dt = now - last;
+    last = now;
+    value = Math.min(100, value + (dt / DUR) * 100);
+    paint();
+    if (value >= 100) { running = false; return; }
+    raf = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    if (value >= 100) return;
+    cancelAnimationFrame(raf);
+    running = true;
+    last = 0;
+    toggle.disabled = false;
+    toggle.textContent = '暂停';
+    paint();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function pause() {
+    running = false;
+    cancelAnimationFrame(raf);
+    cell.classList.remove('is-charging');
+    toggle.textContent = '继续';
+    say('已暂停在 ' + Math.round(value) + '%');
+  }
+
+  function restart() {
+    cancelAnimationFrame(raf);
+    value = 0;
+    announced = -1;
+    last = 0;
+    if (reduce.matches) {
+      /* 减弱动态：直接给满电终态，不启动循环 */
+      value = 100;
+      running = false;
+      paint();
+      say('已按减弱动态效果显示满电');
+      return;
+    }
+    running = true;
+    toggle.disabled = false;
+    toggle.textContent = '暂停';
+    paint();
+    say('重新开始充电');
+    raf = requestAnimationFrame(tick);
+  }
+
+  toggle.addEventListener('click', () => {
+    if (!running) start(); else pause();
+  });
+  document.getElementById('restart').addEventListener('click', restart);
+  document.addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key.toLowerCase() === 'r') { ev.preventDefault(); restart(); }
+  });
+
+  if (reduce.matches) {
+    /* 静止终态：满电，不跑循环 */
+    value = 100;
+    running = false;
+    toggle.disabled = true;
+    toggle.textContent = '已充满';
+    paint();
+    say('已充满 100%');
+  } else {
+    paint();
+    raf = requestAnimationFrame(tick);
+  }
+
+  reduce.addEventListener('change', () => {
+    if (reduce.matches) {
+      cancelAnimationFrame(raf);
+      value = 100; running = false;
+      toggle.disabled = true; toggle.textContent = '已充满';
+      paint();
+      say('已充满 100%');
+    } else restart();
+  });
+})();
+</script>
+</body>
+</html>

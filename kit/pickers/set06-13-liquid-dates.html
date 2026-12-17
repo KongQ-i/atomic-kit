@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>液态日期 · Liquid Dates</title>
+<meta name="description" content="选中的日子变成液滴：相邻的日子因表面张力融成一个胶囊；取消中间的一天，行程会被掐成两段。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 14px 10px 12px;
+  }
+
+  .month {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 0 4px 8px; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .month b { font-size: var(--fs-body); font-weight: 620; color: var(--ink); letter-spacing: -.01em; }
+
+  .week {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    border-radius: 12px; overflow: hidden;
+  }
+  .day {
+    position: relative; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1px;
+    min-height: 60px; padding: 0; border: 0;
+    background: var(--surface); color: var(--ink);
+    font: 400 var(--font); cursor: pointer;
+    transition: background .22s var(--spring), color .2s,
+                border-radius .22s cubic-bezier(.3, .8, .3, 1);
+  }
+  .day:hover { background: var(--accent-soft); }
+  .day:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .day__w { font-size: var(--fs-cap); line-height: 1.2; color: var(--ink-2); }
+  .day__n { font-size: var(--fs-body); line-height: 1.2; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  .day.is-on { background: var(--ink); color: var(--surface); }
+  .day.is-on .day__w { color: var(--surface); opacity: .72; }
+  .day.is-on.current { background: var(--ink); }
+  .day.is-start { border-radius: 999px 0 0 999px; }
+  .day.is-end { border-radius: 0 999px 999px 0; }
+  .day.is-start.is-end { border-radius: 999px; }
+  .day.is-single { border-radius: 999px; }
+
+  .drop {
+    position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+    border-radius: 50%; background: var(--surface); opacity: 0; pointer-events: none;
+    transform: scale(.4);
+  }
+  .day.is-on .drop { opacity: .22; transform: scale(1); transition: transform .3s var(--spring), opacity .3s; }
+
+  .foot {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 8px 4px 0; padding-top: 10px; border-top: 1px solid var(--rail);
+  }
+
+  .tiprail { position: relative; height: 30px; margin-top: 4px; }
+  .tip {
+    position: absolute; left: 0; top: 3px; height: 24px; max-width: 100%;
+    display: flex; align-items: center; padding: 0 10px;
+    border: 1px solid var(--rail); border-radius: 12px; background: var(--surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 6px 16px -10px rgba(0, 0, 0, .3);
+    font-size: var(--fs-cap); line-height: 1; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    opacity: 0; pointer-events: none;
+    transform: translateX(var(--tx, 0px)) translateY(-2px);
+    transition: opacity .16s ease, transform .22s var(--spring);
+  }
+  .tip.is-on { opacity: 1; transform: translateX(var(--tx, 0px)) translateY(0); }
+  @media (prefers-color-scheme: dark) {
+    .tip {
+      background: var(--raised);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 20px -12px rgba(0, 0, 0, .8);
+    }
+  }
+  .foot__sum { font-size: var(--fs-cap); color: var(--ink-2); }
+  .foot__sum b { font-size: var(--fs-body); color: var(--ink); font-weight: 620; }
+  .clear {
+    margin-left: auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--rail);
+    border-radius: 10px; background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+  }
+  .clear:hover { color: var(--ink); border-color: var(--ink-3); }
+  .clear:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 4px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 4px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .day, .day.is-on .drop, .tip { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>液态日期</h1>
+  <p class="lede">选中的日子会融成一段胶囊；取消中间的一天，行程就被掐成两段。</p>
+
+  <section class="card">
+    <div class="month"><b>十二月 2026</b><span>第 2 周</span></div>
+    <div class="week" id="week" role="group" aria-label="选择日期"></div>
+    <div class="tiprail" id="tiprail"><span class="tip" id="tip" aria-hidden="true"></span></div>
+
+    <div class="foot">
+      <span class="foot__sum" id="sum">选 0 天</span>
+      <button class="clear" type="button" id="clear">清空</button>
+    </div>
+
+    <p class="hint">
+      <kbd>←</kbd><kbd>→</kbd>换日期 <kbd>空格</kbd>选中或取消
+    </p>
+    <p class="hint">
+      <kbd>Home</kbd><kbd>End</kbd>跳到两端
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const WEEK = '日一二三四五六';
+  const DAYS = [8, 9, 10, 11, 12, 13, 14].map(n => ({
+    n,
+    w: WEEK[new Date(2026, 11, n).getDay()]
+  }));
+  const week = document.getElementById('week');
+  const sum = document.getElementById('sum');
+  const live = document.getElementById('live');
+  const tip = document.getElementById('tip');
+  const tiprail = document.getElementById('tiprail');
+  const cells = [];
+  let on = new Set([2, 3, 4]);
+  let hovered = -1;
+
+  function say(text) { live.textContent = text; }
+
+  function showTip(i) {
+    hovered = i;
+    tip.textContent = '12 月 ' + DAYS[i].n + ' 日 · 周' + DAYS[i].w + (on.has(i) ? ' · 已选' : '');
+    const a = cells[i].getBoundingClientRect();
+    const b = tiprail.getBoundingClientRect();
+    const w = tip.offsetWidth;
+    const cx = a.left - b.left + a.width / 2;
+    const x = Math.max(0, Math.min(b.width - w, cx - w / 2));
+    tip.style.setProperty('--tx', Math.round(x) + 'px');
+    tip.classList.add('is-on');
+  }
+
+  function hideTip() {
+    hovered = -1;
+    tip.classList.remove('is-on');
+  }
+
+  DAYS.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'day';
+    b.dataset.i = String(i);
+    b.setAttribute('aria-pressed', 'false');
+
+    const w = document.createElement('span');
+    w.className = 'day__w';
+    w.textContent = d.w;
+    const n = document.createElement('span');
+    n.className = 'day__n';
+    n.textContent = String(d.n);
+    const drop = document.createElement('span');
+    drop.className = 'drop';
+    drop.setAttribute('aria-hidden', 'true');
+
+    b.append(drop, w, n);
+    b.addEventListener('click', () => toggle(i));
+    b.addEventListener('mouseenter', () => showTip(i));
+    b.addEventListener('mouseleave', hideTip);
+    b.addEventListener('focus', () => showTip(i));
+    b.addEventListener('blur', hideTip);
+    b.addEventListener('keydown', ev => {
+      const idx = Number(b.dataset.i);
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); cells[Math.min(cells.length - 1, idx + 1)].focus(); }
+      else if (ev.key === 'ArrowLeft') { ev.preventDefault(); cells[Math.max(0, idx - 1)].focus(); }
+      else if (ev.key === 'Home') { ev.preventDefault(); cells[0].focus(); }
+      else if (ev.key === 'End') { ev.preventDefault(); cells[cells.length - 1].focus(); }
+    });
+
+    cells.push(b);
+    week.append(b);
+  });
+
+  function toggle(i) {
+    if (on.has(i)) {
+      on.delete(i);
+      say('取消 12 月 ' + DAYS[i].n + ' 日，' + (runs().length > 1 ? '一段行程被掐成 ' + runs().length + ' 段' : '还能连成一段'));
+    } else {
+      on.add(i);
+      say('加入 12 月 ' + DAYS[i].n + ' 日，共 ' + on.size + ' 天');
+    }
+    paint();
+  }
+
+  function runs() {
+    const ids = [...on].sort((a, b) => a - b);
+    const out = [];
+    ids.forEach(i => {
+      const last = out[out.length - 1];
+      if (last && i === last[last.length - 1] + 1) last.push(i);
+      else out.push([i]);
+    });
+    return out;
+  }
+
+  function paint() {
+    const groups = runs();
+    const startSet = new Set(groups.map(g => g[0]));
+    const endSet = new Set(groups.map(g => g[g.length - 1]));
+
+    cells.forEach((b, i) => {
+      const selected = on.has(i);
+      b.classList.toggle('is-on', selected);
+      b.classList.toggle('is-start', selected && startSet.has(i));
+      b.classList.toggle('is-end', selected && endSet.has(i));
+      b.classList.toggle('is-single', selected && startSet.has(i) && endSet.has(i));
+      b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      b.setAttribute('aria-label', DAYS[i].w + ' ' + DAYS[i].n + '，12 月 ' + DAYS[i].n + ' 日，星期' + DAYS[i].w + (selected ? '，已选' : ''));
+    });
+
+    const n = on.size;
+    const parts = groups.map(g => g.length === 1 ? DAYS[g[0]].n + ' 日' : DAYS[g[0]].n + '–' + DAYS[g[g.length - 1]].n + ' 日');
+    sum.textContent = n === 0 ? '选 0 天' : '选 ' + n + ' 天 · ' + parts.join('，');
+    if (hovered >= 0) showTip(hovered);
+  }
+
+  document.getElementById('clear').addEventListener('click', () => {
+    on = new Set();
+    hideTip();
+    paint();
+    say('已清空，日历回到空白');
+  });
+
+  paint();
+  say('8 日到 10 日连成一段，中间 9 日可以掐断试试');
+})();
+</script>
+</body>
+</html>

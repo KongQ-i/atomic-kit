@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>亮度 · Brightness</title>
+<meta name="description" content="滑块调高时，太阳的光芒一根接一根伸长；调低时依次收短。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .panel {
+    display: flex; align-items: center; justify-content: center; gap: 24px;
+    height: 232px; border-radius: 14px; background: var(--raised); overflow: hidden;
+  }
+
+  .sun { position: relative; width: 152px; height: 152px; flex: none; }
+  .ray {
+    position: absolute; left: 50%; bottom: 50%; width: 3px;
+    height: calc(15px + var(--k, 0) * 23px);
+    margin-left: -1.5px; border-radius: 2px; background: var(--ink);
+    transform-origin: 50% 100%;
+    transform: rotate(var(--a, 0deg)) translateY(-30px);
+    transition: height .28s var(--spring);
+  }
+  .core {
+    position: absolute; left: 50%; top: 50%; width: 56px; height: 56px;
+    margin: -28px 0 0 -28px; border-radius: 50%;
+    background: var(--ink);
+    transform: scale(calc(.52 + var(--k2, 0) * .48));
+    transition: transform .3s var(--spring), box-shadow .3s;
+    box-shadow: 0 0 0 10px var(--accent-soft);
+  }
+
+  /* 轨道宽 48 / 圆角 18：圆点直径 30，左右各留 9px；
+     上下圆心内缩 23px（1px 边框 + 22px），两端圆点外沿距框 8px，圆角处还有 5px 余量。
+     圆点含 2.5px 描边与阴影都完整可见，不压轨道框、不被边缘裁掉。 */
+  .slider {
+    position: relative; flex: none; width: 48px; height: 196px;
+    border-radius: 18px; background: var(--surface); border: 1px solid var(--rail);
+    cursor: ns-resize; touch-action: none;
+  }
+  .slider:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .slider .fill {
+    position: absolute; left: 50%; bottom: 22px; width: 6px; margin-left: -3px;
+    height: calc(var(--v, 50) * 1.5px);
+    border-radius: 3px; background: var(--ink);
+    transition: height .1s linear;
+  }
+  .slider .knob {
+    position: absolute; left: 50%; bottom: calc(22px + var(--v, 50) * 1.5px);
+    width: 30px; height: 30px; margin: 0 0 -15px -15px;
+    border-radius: 50%; background: var(--surface);
+    border: 2.5px solid var(--ink);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+    transition: bottom .1s linear, transform .18s var(--spring);
+  }
+  .slider.is-drag .knob { transform: scale(1.08); }
+
+  .readout {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin: 14px 2px 0;
+  }
+  .readout .num {
+    font-size: var(--fs-num); font-weight: 620; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .readout .num small { font-size: var(--fs-cap); font-weight: 500; color: var(--ink-2); margin-left: 2px; }
+  .readout .name { font-size: var(--fs-body); font-weight: 550; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 2px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ray, .core, .slider .fill, .slider .knob { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>亮度</h1>
+  <p class="lede">往上推，光一根接一根往外长；往下拉，就按相反顺序收回去。</p>
+
+  <section class="card">
+    <div class="panel">
+      <div class="sun" id="sun" aria-hidden="true"></div>
+      <div class="slider" id="slider" role="slider" tabindex="0"
+           aria-label="屏幕亮度" aria-orientation="vertical"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="55" aria-valuetext="亮度 55%">
+        <span class="fill" aria-hidden="true"></span>
+        <span class="knob" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="readout">
+      <span class="num" id="num">55<small>%</small></span>
+      <span class="name" id="name">适中</span>
+    </div>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd>微调
+      <kbd>PgUp</kbd><kbd>PgDn</kbd>大幅
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">亮度 55%</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const RAYS = 8;
+  const PAD = 23;                    /* 圆点中心距轨道外沿的距离（1px 边框 + 22px） */
+  const sun = document.getElementById('sun');
+  const slider = document.getElementById('slider');
+  const num = document.getElementById('num');
+  const name = document.getElementById('name');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const rayEls = [];
+  for (let i = 0; i < RAYS; i++) {
+    const ray = document.createElement('span');
+    ray.className = 'ray';
+    ray.style.setProperty('--a', (i * 45) + 'deg');
+    sun.append(ray);
+    rayEls.push(ray);
+  }
+  const core = document.createElement('span');
+  core.className = 'core';
+  sun.append(core);
+
+  function describe(v) {
+    if (v <= 12) return '几乎全暗';
+    if (v <= 35) return '偏暗';
+    if (v <= 68) return '适中';
+    if (v <= 88) return '偏亮';
+    return '最亮';
+  }
+
+  function paint(v, announce) {
+    const k = v / 100;
+    slider.style.setProperty('--v', v);
+    slider.setAttribute('aria-valuenow', v);
+    slider.setAttribute('aria-valuetext', '亮度 ' + v + '%');
+
+    rayEls.forEach((ray, i) => {
+      /* 每根光线有自己的阈值，亮度往上走时依次伸长 */
+      const grow = Math.max(0, Math.min(1, k * RAYS - i));
+      ray.style.setProperty('--k', grow.toFixed(3));
+    });
+    core.style.setProperty('--k2', k.toFixed(3));
+
+    num.firstChild.textContent = String(v);
+    name.textContent = describe(v);
+    if (announce) live.textContent = '亮度 ' + v + '% · ' + describe(v);
+  }
+
+  function setFromPointer(clientY) {
+    const r = slider.getBoundingClientRect();
+    const travel = Math.max(1, r.height - PAD * 2);
+    const ratio = ((r.bottom - PAD) - clientY) / travel;
+    paint(Math.round(Math.max(0, Math.min(1, ratio)) * 100), true);
+  }
+
+  slider.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    slider.focus({ preventScroll: true });
+    slider.setPointerCapture(ev.pointerId);
+    slider.classList.add('is-drag');
+    setFromPointer(ev.clientY);
+  });
+
+  slider.addEventListener('pointermove', ev => {
+    if (!slider.classList.contains('is-drag')) return;
+    setFromPointer(ev.clientY);
+  });
+
+  const end = () => slider.classList.remove('is-drag');
+  slider.addEventListener('pointerup', ev => {
+    /* 松手位置即最终值：拖到两端时不会差最后一个 move 的几像素 */
+    if (slider.classList.contains('is-drag')) setFromPointer(ev.clientY);
+    end();
+  });
+  slider.addEventListener('pointercancel', end);
+  slider.addEventListener('lostpointercapture', end);
+
+  slider.addEventListener('keydown', ev => {
+    const now = Number(slider.getAttribute('aria-valuenow'));
+    let next = null;
+    if (ev.key === 'ArrowUp' || ev.key === 'ArrowRight') next = now + 5;
+    else if (ev.key === 'ArrowDown' || ev.key === 'ArrowLeft') next = now - 5;
+    else if (ev.key === 'PageUp') next = now + 20;
+    else if (ev.key === 'PageDown') next = now - 20;
+    else if (ev.key === 'Home') next = 0;
+    else if (ev.key === 'End') next = 100;
+    if (next === null) return;
+    ev.preventDefault();
+    paint(Math.max(0, Math.min(100, next)), true);
+  });
+
+  paint(55, false);
+})();
+</script>
+</body>
+</html>

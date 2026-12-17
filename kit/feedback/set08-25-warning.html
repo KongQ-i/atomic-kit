@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>警示 · Warning</title>
+<meta name="description" content="三角形先晃动，感叹号随后落入并弹跳，三角形也被压得一沉。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .stageicon {
+    position: relative; display: grid; place-items: center;
+    height: 208px; border-radius: 14px; background: var(--raised);
+    overflow: hidden;
+  }
+  .warn {
+    position: relative; width: 152px; height: 140px;
+    transform-origin: 50% 92%;
+  }
+  .tri {
+    width: 152px; height: 140px; display: block;
+    transform-origin: 50% 92%;
+    transition: transform .2s ease-out;
+  }
+  .tri path { fill: none; stroke: var(--ink); stroke-width: 5.5; stroke-linejoin: round; }
+  .tri .fill { fill: var(--accent-soft); stroke: none; }
+
+  .bang {
+    position: absolute; left: 50%; top: 44px; width: 4px; height: 34px;
+    margin-left: -2px; border-radius: 2px; background: var(--ink);
+    opacity: 0; transform: translateY(-46px) scale(.7);
+  }
+  .bang::after {
+    content: ''; position: absolute; left: -3px; top: 44px; width: 10px; height: 10px;
+    border-radius: 50%; background: var(--ink);
+  }
+
+  .warn.is-wobble .tri { animation: wobble .62s cubic-bezier(.36, .6, .3, 1); }
+  .warn.is-wobble .bang { animation: drop .72s cubic-bezier(.34, 1.56, .64, 1) .22s both; }
+  .warn.is-sink .tri { transform: scaleY(.945) translateY(1px); }
+
+  @keyframes wobble {
+    0% { transform: rotate(0deg); }
+    22% { transform: rotate(-3.4deg); }
+    45% { transform: rotate(3deg); }
+    68% { transform: rotate(-1.7deg); }
+    86% { transform: rotate(.9deg); }
+    100% { transform: rotate(0deg); }
+  }
+  @keyframes drop {
+    0% { opacity: 0; transform: translateY(-46px) scale(.72); }
+    55% { opacity: 1; transform: translateY(0) scale(1.08); }
+    72% { transform: translateY(-9px) scale(1); }
+    86% { transform: translateY(0) scale(1.02); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  button.btn {
+    height: 44px; padding: 0 14px; border-radius: 11px; cursor: pointer;
+    border: 1px solid var(--rail); background: var(--surface); color: var(--ink);
+    font: 550 var(--fs-body) var(--font);
+    transition: border-color .16s, background .16s, transform .16s var(--spring);
+  }
+  button.btn:active { transform: scale(.98); }
+  button.btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  button.btn.primary { flex: 1; border-color: transparent; background: var(--accent); color: var(--surface); font-weight: 600; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin: 12px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 2px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .warn.is-wobble .tri, .warn.is-wobble .bang { animation: none; }
+    .warn.is-wobble .bang { opacity: 1; transform: none; }
+    .warn.is-sink .tri { transform: none; }
+    .tri, button.btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>警示</h1>
+  <p class="lede">三角形先自己晃两下，感叹号从上面砸下来弹一弹，三角被压得一沉。</p>
+
+  <section class="card">
+    <div class="stageicon">
+      <div class="warn" id="warn">
+        <svg class="tri" viewBox="0 0 152 140" aria-hidden="true">
+          <path class="fill" d="M66 20 L10 120 a11 11 0 0 0 9.5 16 h113 a11 11 0 0 0 9.5 -16 L86 20 a11 11 0 0 0 -20 0 z"></path>
+          <path d="M66 20 L10 120 a11 11 0 0 0 9.5 16 h113 a11 11 0 0 0 9.5 -16 L86 20 a11 11 0 0 0 -20 0 z"></path>
+        </svg>
+        <span class="bang" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="go" type="button">触发警示</button>
+    </div>
+
+    <p class="hint">
+      <kbd>Enter</kbd>再放一次
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">未触发</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const warn = document.getElementById('warn');
+  const go = document.getElementById('go');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let timers = [];
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+  function reset() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    warn.classList.remove('is-wobble', 'is-sink');
+  }
+
+  function play() {
+    reset();
+    live.textContent = '警示：三角形在晃';
+    /* 重排一次，让动画可以从头再来 */
+    void warn.getBoundingClientRect();
+    warn.classList.add('is-wobble');
+
+    if (reduce.matches) {
+      live.textContent = '警示弹出';
+      return;
+    }
+
+    at(560, () => { warn.classList.add('is-sink'); });
+    at(820, () => { warn.classList.remove('is-sink'); });
+    at(300, () => { live.textContent = '警示：感叹号落下了'; });
+    at(1000, () => { live.textContent = '警示弹出'; });
+  }
+
+  go.addEventListener('click', play);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+# Atomic 组件库 · kit
+
+给 DeepSeek Harness（DSH）的 Agent 就绪 UI 交互组件库的素材目录：187 个自包含单文件 HTML（133 个干净室重写 + 54 个 UI Moments MIT 衍生）。这里的 `index.html` 是可直接双击的浏览器索引，`panel.html` 是两栏预览面板，`manifest.json` 是机器可读清单。安装插件、Agent 工具和仓库总览请看根目录 [README.md](https://github.com/KongQ-i/atomic-kit#readme)。
+
+每个 `.html` 是一个**自包含**控件：无外部文件、无依赖、无网络请求，保存下来双击就能跑。
+
+## 来源与许可
+
+交互描述参考 [DawnUI](https://github.com/csuyincs-creator/dawnui)（csuyincs-creator，PolyForm Noncommercial 1.0.0）。本目录**未使用其任何代码**——只读它的行为描述作为功能规格，实现全部重写，因此以 **MIT** 授权，可商用。
+
+## 约定
+
+| 项 | 规则 |
+|---|---|
+| 结构 | 单文件：`<style>` + 结构 + `<script>`，不引外链、不联网 |
+| 尺寸 | 按 390×844 手机视口设计，`max-width: 420px` 居中，一屏放得下不滚动 |
+| 主题 | `:root` 亮色 + `@media (prefers-color-scheme: dark)` 覆盖 |
+| 令牌 | `--page --surface --raised --ink --ink-2 --ink-3 --rail --accent --accent-soft --spring --shadow --font`；字号只有 `--fs-cap:12px / --fs-body:13px / --fs-title:17px / --fs-num:20px` |
+| 无障碍 | 语义元素 + `role`/`aria-*`；全部可 Tab；状态用 `role="status" aria-live="polite"` 播报 |
+| 排版 | 字号 ≥12px、正文对比 ≥4.5:1、触控目标 ≥44px、不叠字、不断行、不溢出 |
+| 动效 | `--spring` 弹性；`prefers-reduced-motion: reduce` 下关掉过渡与循环 |
+| 安全 | 不用 `eval` / `new Function`；不 `innerHTML` 拼用户输入 |
+
+## 自检记录（2026-12-12）
+
+136 个组件做过一轮全量 bug 排查，方法四条：①静态审计（脚本语法、重复 id、`getElementById`/`aria-*` 悬空引用、外链、`eval`、<12px 字号、`--ink-3` 文字色、`pointercancel` 兜底、`aria-valuenow` 是否真被更新）；②无头 Edge 逐页加载 + 合成指针/键盘事件，收集 `window.onerror`、`unhandledrejection`、`console.error/warn`；③`check_design` 双尺寸逐屏复量；④几何换算复核（唱臂针尖落点这类）。
+
+修掉的真问题：
+
+| 文件 | 问题 | 修法 |
+|---|---|---|
+| `set07/intent-tooltip.html` | `requestAnimationFrame` 永久空转，且不理会 `prefers-reduced-motion` | 空闲（指针不在、提示收起、速度归零）自动停循环，指针移动时重启；页面隐藏时取消 |
+| `set07/ellipsis-pager.html` | 拖拽期间非当前页码用 `--ink-3`，对比度 3.38:1 | 改 `--ink-2`（5.75:1） |
+| `set07/find-bar.html` | 输入框 placeholder 3.38:1；侧条拖拽捕获指针后没显式释放 | placeholder 改 `--ink-2`；补 `pointerup`/`pointercancel` 释放 |
+| `set07/ghost-complete.html` | 灰字建议 3.38:1；有候选时 Tab 被吞，`Shift+Tab` 也走不了（焦点陷阱） | 改 `--ink-2`；`Shift+Tab` 一律放行 |
+| `set07/split-button.html` | 键帽提示 `--ink-3` 3.38:1 | 改 `--ink-2` |
+| `set05/set05-25-trash-drop.html` | 拖拽后在框外松手，浏览器补发的 click 会被当成点击删除 | 加 `swallowClick` 吞掉拖拽后的那次 click |
+| `set05/set05-13-underline-tabs.html` | 4 个 tab 都在 Tab 序列里（缺 roving tabindex）；`aria-controls` 指向 JS 动态改名后才存在的 id | 初始 `tabindex` 0/-1/-1/-1；面板固定 `id="panel"`，所有 tab 指向它 |
+| `set06/set06-33-checkpoint-save.html`<br>`set06/set06-34-cooldown-resend.html` | reduce 下只把 `animation-duration` 压到 .001ms，`infinite` 的动画变成每秒几十万次的空转，仍在耗 CPU | 通配规则补 `animation-iteration-count: 1`，动画瞬间结束、`animationend` 照常触发 |
+| `set08/set08-22-sync.html`<br>`set08/set08-29-progress-bar.html` | reduce 里写 `.spin { animation: none }` / `.bar span { animation: none }`，权重低于 `.spin.a` / `.bar .s2`，压不住，转圈和扫光仍在跑 | 改成 `animation: none !important` 并补齐 `.a/.b`、`.s1/.s2` |
+
+排查未发现的问题类别（确认干净）：脚本语法错误 0、重复 id 0、`getElementById` 悬空 0、外链/`eval` 0、`pointercancel` 缺兜底 0、`aria-valuenow` 未更新 0、无键盘路径的自绘控件 0、`<12px` 字号 0、缺少 `:focus-visible` 0。
+
+> 以上是 2026-12-12 第一轮（当时范围）的历史记录，不覆盖 2026-12-14 对全部 187 个组件的复审。
+
+## 全量审查（2026-12-14，187 个组件）
+
+本轮逐文件复审了 133 个干净室重写 + 54 个 UI Moments 原版衍生，并在无头 Edge 中跑了 187 个组件 × 5 种模式（390 浅色、390 深色、1280 桌面、320 窄屏、390 减弱动态效果）的全量加载、axe-core、键盘/指针/触摸与 reduced-motion 探针。**修订 149 个组件 HTML**，修掉全部已确认的 P1 及核心 P2，余留 P3 记录在完整报告里。
+
+主要修复：
+
+- **自包含**：删除 36 个 `originals/` 控件引用不存在字体的 `@font-face`，不再产生 404；54 个原版页用 data URI 内联 favicon。
+- **原版布局**：修复单页 grid 压缩 `.page` 的 bug；桌面/移动 stage 恢复 420×220 / 306×190，不再误触容器查询；18 个加载动效页去掉恒多出的 48px 纵向滚动。
+- **正确性**：修复签名自动清空定时器、就地编辑倒带中误保存、加购/小票/撤回等定时器竞态、双触发快捷键、触摸起点失效、pointercancel 误提交、内存泄漏等。
+- **无障碍**：axe-core 浅/深色 WCAG 违规清零；修 Label in Name、button-name、ARIA 角色/属性、隐藏焦点、焦点归还，以及低对比焦点环。
+- **减弱动态效果**：空转 rAF/interval 在静置时清零；reduce 下按钮/文案与真实状态一致，静止帧可见；`sand-turn` 根节点动画也暂停。
+- **窄屏**：320px 横向溢出从 6 页降到 3 页（余下 3 项为 P3 记录）。
+
+构建/复测结果：187 个 HTML 脚本语法错误 0、重复 id 0；五模式加载 0 console error / 0 资源失败 / 0 页面异常；axe-core 的 WCAG 标签违规 0（仅剩 54 个原版演示页无 h1 的 best-practice 提示）；reduce 静置 0 个运行中无限动画、0 个空转 rAF/interval。详细问题表、验收入口、限制与剩余项见仓库根目录的 `RELEASE.md` 和 `docs/DETAIL.md`（发布包中为顶层 `RELEASE.md` 与 `plugin/docs/DETAIL.md`）。
+
+## 视觉巡检（2026-12-13）
+
+静态检查查不出「画错了」这类问题，所以又用 CDP 按 390 视口逐页整页截图（`Emulation.setDeviceMetricsOverride` + `captureBeyondViewport`），拼成 12 张接触表逐张看，疑点再单屏放大。136 页都过了一遍，明暗两套主题都看（后来按要求删掉 3 个）。
+
+修掉的问题：
+
+| 文件 | 问题 | 修法 |
+|---|---|---|
+| `set06/set06-08-peel-reveal.html` | 折角 `.flap` 的 `opacity` 默认 0，只有拖动时才出现；静止时整块贴纸没有任何「可以揭」的暗示，面板看上去是空的 | 折角常显 24px，用 `conic-gradient` 画右下角楔形、`color-mix(in srgb, var(--ink) 18%, transparent)` 取色，明暗主题都有对比；贴回后同样的折角恢复 |
+| `set04/set04-02-rubber-search.html` | 收起态是 152px 的长条，里面只有一个放大镜，看着像空输入框 | 收起态宽 56px（图标 44 + 两侧 6px），展开仍是整行 |
+| `set05/set05-08-toast-stack.html` | 后两层等宽、只留一个点，读起来像三行空白卡 | 每层左右各内收 10px，露出边缘当叠放层次 |
+| `set06/set06-04-geneva-pager.html` | `.page__art` 是三根灰色圆角条，像骨架屏而不是图 | 换成太阳圆点 + `clip-path` 山形剪影 |
+| `set07/inline-edit.html` | 样例项目名写作「Dawn 重写」 | 改「首页改版」 |
+| `set07/peek-link.html` | 样例链接指向上游仓库 `csuyincs-creator/dawnui` | 换 `vercel/next.js` |
+
+另外给 136 个文件都补了 `<meta name="dsh-design" content="web">`，工作台不再把它们当「未标类型」的页面。
+
+## 复核后删除
+
+用户逐个复核后判定「不合适」，已删除（连带索引行、README 表格行）：
+
+| 组件 | 原因 |
+|---|---|
+| 指纹扫描 fingerprint | 图标化太强，不像真实控件 |
+| 唱片搓碟 vinyl-scrub | 交互含义弱，与整体调性不搭 |
+| 面容识别 face-id | 与隐私光圈功能重复 |
+
+## 复核后重做（2026-12-13 第二轮）
+
+用户在 ego 里逐个点过之后提了一批问题，逐条重做。这一轮里最普遍的一类根因是：**SVG 元素没有 `offsetWidth`**，原作者用 `void el.offsetWidth` 强制重排来重启动画，对 SVG 拿到的是 `undefined`，重排没发生，动画自然不重播——已全局改成 `void el.getBoundingClientRect()`（涉及 27 个文件 35 处）。
+
+| 组件 | 用户反馈 | 改法 |
+|---|---|---|
+| 圆点公转 dot-revolve | 圆点没对齐圆环 | 轨道 `inset` 从 -14px 收到 -7px，圆点圆心落在环带中线上 |
+| 橡皮搜索框 rubber-search | 搜索框圆心没对齐 | 去掉 `gap`，收起态内容宽正好 44，图标居中 |
+| 半月蚀 eclipse-half | 偏心 | 月牙改为沿 136px 轨道公转（轨道盒与圆环同径），不再绕自身以外的一点摆 |
+| 粘滞标签栏 gooey-tab-bar | 动效不明显 | 重写为 470ms 两段形变：头端先甩、尾端滞后 + 压扁下垂 + 过冲余颤；原实现 union 恒等于目标框导致只剩位移 |
+| 下划线标签 underline-tabs | 动效太快 | 520ms、主段 364ms，宽度先到目标 1.16 倍再回收，spring 曲线 |
+| 信号扫描 signal-scan | 右上一道圆弧看不懂 | 原实现是四段同尺寸旋转边框弧，改为 SVG 四道同心弧（r=40/68/96/124，±50°），从源点向外依次点亮 |
+| 星标闪耀 star-spark | 取消后重新收藏不旋转 | SVG 用 `offsetWidth` 重排无效，改 `getBoundingClientRect()` |
+| 日夜切换 day-night | 切得太快、不鲜明 | 620ms，夜色用 `clip-path: circle()` 从左下角漫过，日面被咬成月牙，星点随遮罩同步亮起 |
+| 挂锁解锁 padlock | 开锁前后对比不够 | 锁梁抬起 22px 并以右腿为轴转 15°、锁孔由实心变透光小孔、状态色同步为绿（5.47:1），380ms |
+| 齿轮配对 gear-pairing | 啮合不精准、不精致 | 用统一模数 6.8 / 齿数 18:12 生成齿形（齿顶弧+近似渐开线直侧+齿根弧，压力角 14.4°），中心距 102 = 分度圆相切，齿顶齿根留 0.5px 间隙，转角严格按 1.5 传动比 |
+| 槽轮翻页 geneva-pager | 主动轮没对齐 | 圆心距改为几何解 d=a/sin(π/z)=31.11，转角由 `atan2` 解算而非线性近似，起动角让拨销正对槽口中心线 |
+| 按压弹出 push-latch | 销子与心形凸轮可以去掉 | 删除凸轮与销子图形及约 40 行 JS，机构感改由托盘推出/收回的弹簧运动承担 |
+| 折页菜单 concertina-menu | 「N I E A」是什么 | `⌘`/`⇧` 字形在字体栈里显示不出来，改成文字键帽 `Ctrl N` / `Ctrl Shift A` |
+| 立体卡片 pop-up-card | 字体与柱状图重合 | 面版改纵向 flex，文案块置顶、柱图占剩余行且高度用百分比，两者不再叠压 |
+| 穿线排序 threaded-select | 线穿得太单调 | 连线改右凸贝塞尔弧；已穿实线 2.2px、未穿虚线 1.3px；节点画实心点、弧中画小点、末端箭头，切换时 320ms `stroke-dashoffset` 描线 |
+| 液态日期 liquid-dates | 提示框是方形、胶囊过渡僵硬 | 提示框改 12px 圆角 + 浅阴影并夹在轨道内；区间端点 `border-radius:999px`，中间格 0，圆角 220ms 过渡 |
+| 磁力吸附 magnetic-dock | 文件移入后文件夹不关闭 | 放入成功后先张开盖、420ms 后自动合拢，状态行同步 |
+| 隐私光圈 privacy-iris | 不符合真实光圈形式 | 原来是一个挖了六边形的圆盘；改为六片叶片（孔边直边 + 外缘斜边错位成螺旋），全开时叶片完全退出镜片外 |
+| 存档旗帜 checkpoint-save | 旗帜太生硬垂下 | 矩形 clip-path 换真 SVG 旗面路径（上边微弓、下边随重力下垂），状态变化用阻尼曲线插值 560ms，静止时轻摆 |
+| 省略分页 ellipsis-pager | 点击不切页 | `setPointerCapture` 把 click 重定向到容器导致委托失效，激活改到 `pointerup` 处理，click 只服务键盘 |
+| 幽灵补全 ghost-complete | 邮箱检测覆盖不全 | 换完整邮箱正则，补全区在 `@` 之后按域名池（gmail/outlook/qq/163/company.cn…）补全，半成品 `ada@gm` 也能补 |
+| 索引滑条 index-scrubber | 气泡被覆盖 | 气泡 `z-index:30`，`top` 去掉过渡、夹在索引条内 |
+| 就地编辑 inline-edit | 倒带撤回抽搐 | 原来改 `readOnly` 会立即变色且 26ms 递归重算命；改 rAF 按时间取字、锁字号与宽度、收尾只做淡入 |
+| 优先级工具栏 priority-toolbar | 拖不动 | 像素→档位折算有死区、手柄被布局推着跑；改为档位模型（右移 44px 收一档）+ 手柄钉在行右端 |
+| 安全三角菜单 safe-triangle-menu | 途经其他选项菜单消失 | 三角判定用了局部坐标却传视口坐标，永远判不中；改为视口坐标、安全区含卡片+菜单+走廊，关闭前 160ms 缓冲 |
+| 地图选点 pin-drop | 存在死区 | 图钉改为可落点，整块地图都是有效触区，装饰层 `pointer-events:none`，坐标按可用区夹取 |
+| 单选跳跃 radio-hop | 落点不准 | 去掉 `top:28px` 与 `--y` 的重复叠加，目标位置由 `getBoundingClientRect()` 量行中心 |
+| 满意度 satisfaction | 表情不够生动 | 参数化 SVG + 260ms 补间：眼型（斜线/圆点/大圆/弯月/眯眼）、嘴曲率、眉高、脸颊四组同时变 |
+| 亮度 brightness | 圆点与框重合 | 轨道 44→48、圆点 26→30、两端圆心内收 23px，圆点全程留 8px 间隙 |
+
+## 目录结构
+
+按**用途**分类存放（不再按 DawnUI 的 set 分组）；每个文件仍完全自包含（单独拷走也能跑，不依赖同目录其他文件）。文件名保持原 slug 不变，分类信息在每目录的 `_category.json`、根目录 `manifest.json` 与 `index.html` 里。
+
+| 目录 | 分类 | 数量 |
+|---|---|---|
+| `controls/` | 状态控件 · Controls | 18 |
+| `sliders/` | 滑块与刻度 · Sliders & Scales | 10 |
+| `inputs/` | 输入与编辑 · Inputs & Editing | 11 |
+| `pickers/` | 选择与排序 · Pickers & Sorting | 12 |
+| `nav/` | 导航与标签 · Navigation | 4 |
+| `overlays/` | 菜单与浮层 · Menus & Overlays | 12 |
+| `feedback/` | 反馈与状态 · Feedback & Status | 13 |
+| `gestures/` | 拖拽与手势 · Drag & Gestures | 12 |
+| `motion/` | 加载与动效 · Loading & Motion | 29 |
+| `mechanisms/` | 机械与模拟 · Mechanics & Simulation | 12 |
+| `originals/` | UI Moments 原版 · Originals（MIT 衍生） | 54 |
+
+合计 187（133 + 54）。分类是「这个组件主要解决什么」的单一归属，不按来源、不按动画类型；跨类的（例如带拖拽的开关）按主要交互归类。
+
+早期验收方式：`preview_page` + `check_design`，三种尺寸（375×667、390×844、430×932）亮色全量通过，零问题才算「已验证」（这是第一轮 136 个时的历史做法；当前 187 个的结果见上面的全量审查）。`spotlight-hint` 在 375×667 下高 722px 会滚 55px，其余 32 个三种尺寸均一屏。
+
+## 完整清单
+
+不再在 README 里维护逐条表格——两份机器可读的清单跟着文件一起走：
+
+- `index.html`：187 个组件的可视化索引，按分类分组，可搜索。
+- `panel.html`：与 DSH 插件面板一致的两栏浏览界面（左分类收起列表 + 右实时预览）。
+- `manifest.json`：每条含 `path` / `slug` / `category` / `group` / 中英文名，`originals/` 的条目另带 `license` 与 `source`。
+
+## originals/ 与许可
+
+`originals/` 的 54 个是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版的拆分件：36 个控件从上游 6 个分组页按控件切开、18 个加载动效由上游 `motifs.mjs` 定义生成宿主页。标记、样式、脚本沿用上游实现，每文件头部保留 `Derived from guanmo-ai/ui-moments` 注释。
+
+其余 133 个是对 DawnUI（PolyForm Noncommercial）的干净室重写，未使用其代码。两批合并后整体仍是 MIT，分发时保留 `LICENSE` 与 `NOTICE-ORIGINALS.md` 即可。
+
+合计 **187 个**：133 个干净室重写 + 54 个 UI Moments 原版。其中第一批 33 个（set07 Instruments）+ 第二批 103 个，减去复核后删除的 3 个。DawnUI 的 180 个里可重写的部分已全部以 MIT 覆盖（其余 41 个与 ui-moments 原版重复，直接用原版）。

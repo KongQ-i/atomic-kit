@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>排序表头 · Sort Header</title>
+<meta name="description" content="会叠加排序的表头：上一列成为次级排序，行滑到新位置，看得出谁动了。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 8px 12px 12px;
+  }
+
+  .table { display: block; }
+  .thead, .tbody { display: block; }
+
+  .tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) 66px 88px;
+    align-items: center; gap: 8px;
+    transition: transform .42s var(--spring), background-color .4s;
+  }
+  .thead .tr { border-bottom: 1px solid var(--rail); }
+  .tbody .tr {
+    min-height: 44px; border-radius: 8px; margin: 0 -6px; padding: 0 6px;
+  }
+  .tbody .tr.is-moved { background: var(--accent-soft); }
+
+  .th__cell { min-width: 0; }
+  .th__btn {
+    display: flex; align-items: center; gap: 4px; width: 100%; height: 44px; padding: 0 2px;
+    border: 0; border-radius: 8px; background: transparent;
+    font: 600 var(--fs-cap) var(--font); color: var(--ink-2); text-align: left;
+    cursor: pointer; transition: color .15s, background .15s;
+  }
+  .th__cell--num .th__btn { justify-content: flex-end; }
+  .th__btn:hover { color: var(--ink); background: var(--accent-soft); }
+  .th__btn:focus-visible { outline: none; color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .th__btn[data-sorted="true"] { color: var(--ink); }
+  .th__arrow { font-size: var(--fs-cap); color: var(--ink-2); }
+  .th__btn[data-sorted="true"] .th__arrow { color: var(--ink); }
+  .th__badge {
+    display: inline-grid; place-items: center; min-width: 15px; height: 15px;
+    padding: 0 3px; border-radius: 4px; background: var(--accent-soft);
+    font: 600 var(--fs-cap)/1 var(--font); color: var(--ink-2);
+  }
+  .th__badge:empty { display: none; }
+
+  .cell {
+    min-width: 0; font-size: var(--fs-body); color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cell--num {
+    text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums;
+  }
+
+  .hint { margin: 14px 2px 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tr, .th__btn { transition: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>排序表头</h1>
+  <p class="lede">点击表头：升序、降序、原始顺序。换一列时，上一列留下做次级排序，行会滑到新位置。</p>
+
+  <section class="card">
+    <div class="table" role="table" aria-label="文件" aria-describedby="hint">
+      <div class="thead" role="rowgroup">
+        <div class="tr" role="row" id="head-row"></div>
+      </div>
+      <div class="tbody" role="rowgroup" id="tbody"></div>
+    </div>
+    <p class="hint" id="hint"><kbd>←</kbd><kbd>→</kbd>换列 · <kbd>Enter</kbd>切换排序</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const COLS = [
+    { key: 'name', label: '名称', kind: 'text' },
+    { key: 'size', label: '大小', kind: 'num' },
+    { key: 'when', label: '更新', kind: 'num' }
+  ];
+
+  const ROWS = [
+    { id: 'a', rank: 0, name: '品牌规范', size: 1240, when: 5, whenText: '今天 09:14' },
+    { id: 'b', rank: 1, name: '竞品截图.png', size: 4820, when: 4, whenText: '昨天 21:03' },
+    { id: 'c', rank: 2, name: '评审纪要', size: 318, when: 3, whenText: '12 月 10 日' },
+    { id: 'd', rank: 3, name: '落地页素材.zip', size: 15600, when: 2, whenText: '12 月 08 日' },
+    { id: 'e', rank: 4, name: '组件清单', size: 96, when: 1, whenText: '12 月 02 日' }
+  ];
+
+  const headRow = document.getElementById('head-row');
+  const tbody = document.getElementById('tbody');
+  const live = document.getElementById('live');
+  const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const stack = [];
+  const heads = [];
+  const els = new Map();
+  let interacted = false;
+
+  function say(text) { live.textContent = text; }
+
+  function fmtSize(kb) {
+    return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+  }
+
+  function valueOf(item, key) {
+    if (key === 'size') return item.size;
+    if (key === 'when') return item.when;
+    return item.name;
+  }
+
+  function sortedRows() {
+    const list = ROWS.slice();
+    list.sort((a, b) => {
+      for (const rule of stack) {
+        const av = valueOf(a, rule.key);
+        const bv = valueOf(b, rule.key);
+        let c = typeof av === 'number'
+          ? av - bv
+          : String(av).localeCompare(String(bv), 'zh-Hans-CN');
+        if (c) return rule.dir === 'asc' ? c : -c;
+      }
+      return a.rank - b.rank;
+    });
+    return list;
+  }
+
+  /* 表头 */
+  COLS.forEach((col, index) => {
+    const cell = document.createElement('div');
+    cell.className = 'th__cell' + (col.kind === 'num' ? ' th__cell--num' : '');
+    cell.setAttribute('role', 'columnheader');
+    cell.setAttribute('aria-sort', 'none');
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'th__btn';
+    btn.dataset.key = col.key;
+
+    const label = document.createElement('span');
+    label.textContent = col.label;
+    const arrow = document.createElement('span');
+    arrow.className = 'th__arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    const badge = document.createElement('span');
+    badge.className = 'th__badge';
+    badge.setAttribute('aria-hidden', 'true');
+
+    btn.append(label, arrow, badge);
+    cell.append(btn);
+    headRow.append(cell);
+
+    heads.push({ col: col, cell: cell, btn: btn, arrow: arrow, badge: badge });
+
+    btn.addEventListener('click', () => activate(col.key));
+    btn.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        const step = ev.key === 'ArrowRight' ? 1 : -1;
+        heads[(index + step + heads.length) % heads.length].btn.focus();
+      }
+    });
+  });
+
+  /* 行 */
+  ROWS.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'tr';
+    row.setAttribute('role', 'row');
+    row.dataset.id = item.id;
+
+    const name = document.createElement('div');
+    name.className = 'cell';
+    name.setAttribute('role', 'cell');
+    name.textContent = item.name;
+
+    const size = document.createElement('div');
+    size.className = 'cell cell--num';
+    size.setAttribute('role', 'cell');
+    size.textContent = fmtSize(item.size);
+
+    const when = document.createElement('div');
+    when.className = 'cell cell--num';
+    when.setAttribute('role', 'cell');
+    when.textContent = item.whenText;
+
+    row.append(name, size, when);
+    tbody.append(row);
+    els.set(item.id, row);
+  });
+
+  function activate(key) {
+    interacted = true;
+    const i = stack.findIndex(rule => rule.key === key);
+    if (i === 0) {
+      if (stack[0].dir === 'asc') stack[0].dir = 'desc';
+      else stack.shift();
+    } else if (i > 0) {
+      const rule = stack.splice(i, 1)[0];
+      rule.dir = 'asc';
+      stack.unshift(rule);
+    } else {
+      stack.unshift({ key: key, dir: 'asc' });
+    }
+    if (stack.length > 2) stack.length = 2;
+    paint();
+  }
+
+  function paintHeaders() {
+    heads.forEach(head => {
+      const rule = stack.find(item => item.key === head.col.key);
+      const pos = stack.indexOf(rule);
+      head.cell.setAttribute('aria-sort', rule ? (rule.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+      head.btn.dataset.sorted = rule ? 'true' : 'false';
+      head.arrow.textContent = rule ? (rule.dir === 'asc' ? '↑' : '↓') : '';
+      head.badge.textContent = pos >= 0 ? String(pos + 1) : '';
+    });
+  }
+
+  function paint() {
+    const before = new Map();
+    for (const [id, el] of els) before.set(id, el.getBoundingClientRect().top);
+    const order = sortedRows();
+    const oldIndex = new Map();
+    [...tbody.children].forEach((el, i) => oldIndex.set(el.dataset.id, i));
+
+    order.forEach(item => tbody.append(els.get(item.id)));
+
+    const moved = [];
+    order.forEach((item, i) => {
+      if (oldIndex.get(item.id) !== i) moved.push(item.id);
+    });
+
+    if (!reduce()) {
+      order.forEach(item => {
+        const el = els.get(item.id);
+        const delta = before.get(item.id) - el.getBoundingClientRect().top;
+        if (!delta) return;
+        el.style.transition = 'none';
+        el.style.transform = 'translateY(' + delta.toFixed(2) + 'px)';
+      });
+      void tbody.offsetHeight;
+      order.forEach(item => {
+        const el = els.get(item.id);
+        if (!el.style.transform) return;
+        el.style.transition = '';
+        el.style.transform = '';
+      });
+    }
+
+    moved.forEach(id => {
+      const el = els.get(id);
+      el.classList.add('is-moved');
+      setTimeout(() => el.classList.remove('is-moved'), 900);
+    });
+
+    paintHeaders();
+
+    if (!interacted) return;
+    if (!stack.length) {
+      say('已恢复原始顺序');
+    } else {
+      const describe = rule =>
+        COLS.find(c => c.key === rule.key).label + (rule.dir === 'asc' ? '升序' : '降序');
+      let text = '按' + describe(stack[0]) + '排序';
+      if (stack[1]) text += '，' + describe(stack[1]) + '作为次级排序';
+      if (moved.length) text += '，' + moved.length + ' 行移动了';
+      say(text);
+    }
+  }
+
+  paint();
+})();
+</script>
+</body>
+</html>

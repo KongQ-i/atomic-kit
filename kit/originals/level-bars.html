@@ -1,0 +1,76 @@
+<!-- Derived from guanmo-ai/ui-moments (MIT, © 2026 guanmo-ai) — https://github.com/guanmo-ai/ui-moments -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<meta name="dsh-design" content="web">
+<title>电平 · Level Bars</title>
+<meta name="description" content="五根竖条像音量电平表一样起伏。">
+<style>
+
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5; --surface: #fff; --rail: #e4e4e7;
+    --ink: #18181b; --ink-2: #616168;
+    --um-color: #18181b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #0b0b0c; --surface: #141416; --rail: #27272a;
+      --ink: #fafafa; --ink-2: #a8a8b0; --um-color: #d2d2d7; }
+  }
+
+
+  html, body { height: 100%; }
+  body {
+    box-sizing: border-box; margin: 0; display: grid; place-items: center; padding: 24px;
+    background: var(--page); color: var(--ink);
+    font: 400 13px/1.55 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .um-shell { display: grid; justify-items: center; gap: 18px; text-align: center; }
+  .um-stage { display: grid; place-items: center; width: 220px; height: 220px; border-radius: 18px;
+    border: 1px solid var(--rail); background: var(--surface); }
+  .um-caption h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+  .um-caption p { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); max-width: 280px; }
+  .um-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+</style>
+<style>
+:root { --um-light: #18181b; }
+@media (prefers-color-scheme: dark) { :root { --um-color: #fafafa; } }
+.um-level-bars {
+  display: block;
+  position: relative;
+  width: var(--size);
+  aspect-ratio: 1;
+  color: var(--color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .um-level-bars *, .um-level-bars *::before, .um-level-bars *::after {
+    animation-play-state: paused !important;
+  }
+}
+
+.um-level-bars { display: flex; align-items: center; justify-content: center; gap: 7%; }
+.um-level-bars .bar { width: 9%; height: 60%; border-radius: 100px; background: currentColor; transform-origin: center; animation: um-level var(--period) ease-in-out infinite; }
+.um-level-bars .bar-0 { animation-delay: calc(var(--period) * -.5); }
+.um-level-bars .bar-1 { animation-delay: calc(var(--period) * -.2); }
+.um-level-bars .bar-2 { animation-delay: calc(var(--period) * -.7); }
+.um-level-bars .bar-3 { animation-delay: calc(var(--period) * -.35); }
+.um-level-bars .bar-4 { animation-delay: calc(var(--period) * -.9); }
+@keyframes um-level { 0%, 100% { transform: scaleY(.25); } 30% { transform: scaleY(1); } 60% { transform: scaleY(.5); } }
+
+</style>
+</head>
+<body>
+<main class="um-shell">
+  <span class="um-sr" role="status">加载中：电平</span>
+  <div class="um-stage"><span class="um-level-bars" style="--size:72px;--color:var(--um-color);--period:1.2s"><span class="bar bar-0"></span><span class="bar bar-1"></span><span class="bar bar-2"></span><span class="bar bar-3"></span><span class="bar bar-4"></span></span></div>
+  <div class="um-caption">
+    <h2>电平</h2>
+    <p>五根竖条像音量电平表一样起伏。</p>
+  </div>
+</main>
+</body>
+</html>

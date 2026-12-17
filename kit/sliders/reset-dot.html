@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>恢复默认 · Reset Dot</title>
+<meta name="description" content="每个改动过的设置都会出现一个圆点，圆点变成恢复箭头只倒回这一项；全部恢复依次倒回所有改动。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 28px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 16px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 14px 14px;
+  }
+  .card__head {
+    display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 6px;
+    border-bottom: 1px solid var(--rail); margin-bottom: 6px;
+  }
+  .card__head span { font-size: var(--fs-cap); color: var(--ink-2); }
+  .all {
+    margin-left: auto; min-height: 44px; padding: 2px 12px;
+    border: 1px solid var(--rail); border-radius: 8px;
+    background: var(--surface); color: var(--ink-2);
+    font: 600 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s, opacity .15s;
+  }
+  .all:not(:disabled):hover { color: var(--ink); border-color: var(--ink-3); }
+  .all:disabled { opacity: .38; cursor: default; }
+  .all:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .row {
+    display: flex; align-items: center; gap: 10px; min-height: 58px;
+    padding: 0 6px; border-radius: 10px;
+    transition: background .3s;
+  }
+  .row + .row { border-top: 1px solid var(--rail); }
+  .row:hover { background: var(--accent-soft); }
+  .row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .row.is-back { background: var(--accent-soft); }
+
+  .row__label { font-size: var(--fs-body); }
+  .row__box { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+
+  .step {
+    display: flex; align-items: center; gap: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .step button {
+    width: 44px; height: 44px; display: grid; place-items: center;
+    border: 1px solid var(--rail); border-radius: 9px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 17px/1 var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .step button:hover { color: var(--ink); border-color: var(--ink-3); }
+  .step button:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .step__value {
+    min-width: 62px; text-align: center;
+    font-size: var(--fs-body); font-weight: 620; font-variant-numeric: tabular-nums;
+  }
+
+  .sw {
+    position: relative; width: 52px; height: 44px; padding: 0;
+    border: 0; background: transparent; cursor: pointer;
+  }
+  .sw::before {
+    content: ''; position: absolute; left: 1px; right: 1px; top: 7px; height: 30px;
+    border-radius: 15px; background: var(--rail);
+    transition: background .2s;
+  }
+  .sw::after {
+    content: ''; position: absolute; top: 10px; left: 4px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+    transition: transform .24s var(--spring);
+  }
+  .sw[aria-checked="true"]::before { background: var(--ink); }
+  .sw[aria-checked="true"]::after { transform: translateX(20px); }
+  .sw:focus-visible { outline: none; }
+  .sw:focus-visible::before { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--ink); }
+
+  .dot {
+    position: relative; width: 44px; height: 44px; padding: 0;
+    display: grid; place-items: center;
+    border: 0; border-radius: 9px; background: transparent;
+    color: var(--ink-2); cursor: pointer;
+  }
+  .dot:disabled { cursor: default; }
+  .dot:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink); }
+  .dot i {
+    display: block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ink); opacity: 1;
+    transition: opacity .15s, transform .2s var(--spring);
+  }
+  .dot:disabled i { opacity: 0; }
+  .dot svg {
+    position: absolute; width: 17px; height: 17px;
+    fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+    opacity: 0; transform: scale(.6) rotate(-90deg);
+    transition: opacity .15s, transform .25s var(--spring);
+  }
+  .dot:not(:disabled):hover i, .dot:not(:disabled):focus-visible i { opacity: 0; transform: scale(.2); }
+  .dot:not(:disabled):hover svg, .dot:not(:disabled):focus-visible svg {
+    opacity: 1; transform: none; color: var(--ink);
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 16px 6px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint--note { margin-top: 6px; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 10px 4px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status:empty { min-height: 0; margin-top: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row, .sw, .sw::before, .sw::after, .dot, .dot i, .dot svg, .all, .step button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>恢复默认</h1>
+  <p class="lede">改动过的设置会留下一个圆点；圆点即恢复箭头，只倒回那一项。</p>
+
+  <section class="card">
+    <div class="card__head">
+      <span>显示</span>
+      <button class="all" id="resetAll" type="button" disabled>全部恢复</button>
+    </div>
+    <div id="rows"></div>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd> 选行 <kbd>←</kbd><kbd>→</kbd> 调整
+    </p>
+    <p class="hint hint--note">
+      <kbd>退格</kbd> 恢复本行 <kbd>R</kbd> 全部恢复
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const SPEC = [
+    { id: 'size',    type: 'step',   label: '正文字号', min: 13, max: 21, step: 1, def: 15, suffix: 'px' },
+    { id: 'leading', type: 'step',   label: '行距',     min: 1.2, max: 2, step: 0.1, def: 1.5, suffix: '×' },
+    { id: 'motion',  type: 'switch', label: '减弱动效', def: false },
+    { id: 'autosave', type: 'switch', label: '自动保存', def: true }
+  ];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  const rowsEl = document.getElementById('rows');
+  const resetAllBtn = document.getElementById('resetAll');
+  const live = document.getElementById('live');
+  const say = t => { live.textContent = t; };
+
+  const state = {};
+  const defOf = {};
+  let resetRun = 0;
+  SPEC.forEach(s => { state[s.id] = s.def; defOf[s.id] = s.def; });
+
+  const refs = new Map();
+  const rowEls = [];
+
+  function display(s) {
+    const v = state[s.id];
+    if (s.type === 'switch') return v ? '开' : '关';
+    return (s.suffix === '×' ? v.toFixed(1) : String(v)) + s.suffix;
+  }
+
+  function isChanged(id) { return state[id] !== defOf[id]; }
+
+  function arrowIcon() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    ['M4 10a8 8 0 1 1 2.3 7.4', 'M4 4v6h6'].forEach(d => {
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', d);
+      svg.append(p);
+    });
+    return svg;
+  }
+
+  function buildRow(s) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.dataset.id = s.id;
+    row.tabIndex = 0;
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', s.label);
+
+    const label = document.createElement('span');
+    label.className = 'row__label';
+    label.textContent = s.label;
+
+    const box = document.createElement('span');
+    box.className = 'row__box';
+
+    const refs4 = { row, label, box };
+
+    if (s.type === 'step') {
+      const step = document.createElement('span');
+      step.className = 'step';
+      const minus = document.createElement('button');
+      minus.type = 'button';
+      minus.textContent = '−';
+      minus.setAttribute('aria-label', '减小' + s.label);
+      const value = document.createElement('span');
+      value.className = 'step__value';
+      const plus = document.createElement('button');
+      plus.type = 'button';
+      plus.textContent = '+';
+      plus.setAttribute('aria-label', '增大' + s.label);
+      minus.addEventListener('click', () => adjust(s.id, -1));
+      plus.addEventListener('click', () => adjust(s.id, 1));
+      step.append(minus, value, plus);
+      box.append(step);
+      refs4.value = value;
+    } else {
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'sw';
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', 'false');
+      sw.setAttribute('aria-label', s.label);
+      sw.addEventListener('click', () => adjust(s.id, state[s.id] ? -1 : 1));
+      box.append(sw);
+      refs4.sw = sw;
+    }
+
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'dot';
+    dot.setAttribute('aria-label', '恢复' + s.label + '的默认值');
+    const inner = document.createElement('i');
+    dot.append(inner, arrowIcon());
+    dot.addEventListener('click', () => resetRow(s.id));
+    box.append(dot);
+    refs4.dot = dot;
+
+    row.append(label, box);
+    rowEls.push(row);
+    refs.set(s.id, refs4);
+    rowsEl.append(row);
+  }
+
+  function flash(id) {
+    const row = refs.get(id).row;
+    row.classList.add('is-back');
+    setTimeout(() => row.classList.remove('is-back'), 420);
+  }
+
+  function paint() {
+    SPEC.forEach(s => {
+      const r = refs.get(s.id);
+      if (s.type === 'step') r.value.textContent = display(s);
+      else r.sw.setAttribute('aria-checked', state[s.id] ? 'true' : 'false');
+      r.dot.disabled = !isChanged(s.id);
+      r.row.classList.toggle('is-changed', isChanged(s.id));
+    });
+    resetAllBtn.disabled = !SPEC.some(s => isChanged(s.id));
+  }
+
+  function adjust(id, dir) {
+    resetRun++;
+    const s = SPEC.find(x => x.id === id);
+    if (s.type === 'switch') state[id] = dir > 0;
+    else state[id] = clamp(+(state[id] + dir * s.step).toFixed(2), s.min, s.max);
+    paint();
+    say(s.label + ' ' + display(s) + (isChanged(id) ? '，已改动' : '，已回到默认'));
+  }
+
+  function resetRow(id) {
+    const s = SPEC.find(x => x.id === id);
+    if (!isChanged(id)) return;
+    resetRun++;
+    state[id] = defOf[id];
+    paint();
+    flash(id);
+    say(s.label + ' 已恢复默认 ' + display(s));
+  }
+
+  function resetAll() {
+    const changed = SPEC.filter(s => isChanged(s.id));
+    if (!changed.length) { say('所有设置都是默认值'); return; }
+    const run = ++resetRun;
+    changed.forEach((s, i) => {
+      setTimeout(() => {
+        if (run !== resetRun) return;
+        state[s.id] = defOf[s.id];
+        paint();
+        flash(s.id);
+      }, i * 110);
+    });
+    setTimeout(() => { if (run === resetRun) say('已恢复 ' + changed.length + ' 项默认设置'); }, changed.length * 110 + 60);
+  }
+
+  function focusRow(row, dir) {
+    const i = rowEls.indexOf(row);
+    if (i < 0) return;
+    const next = rowEls[(i + dir + rowEls.length) % rowEls.length];
+    next.focus();
+  }
+
+  document.querySelector('.card').addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const row = ev.target.closest('.row');
+    if (!row) return;
+    const s = SPEC.find(x => x.id === row.dataset.id);
+
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      focusRow(row, ev.key === 'ArrowDown' ? 1 : -1);
+    } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      adjust(s.id, ev.key === 'ArrowRight' ? 1 : -1);
+    } else if (ev.key === 'Backspace') {
+      ev.preventDefault();
+      resetRow(s.id);
+    } else if (ev.key === 'Delete') {
+      ev.preventDefault();
+      resetRow(s.id);
+    } else if (ev.key === ' ') {
+      if (ev.target === row && s.type === 'switch') {
+        ev.preventDefault();
+        adjust(s.id, state[s.id] ? -1 : 1);
+      }
+    } else if (ev.key === 'r' || ev.key === 'R') {
+      ev.preventDefault();
+      resetAll();
+    }
+  });
+
+  resetAllBtn.addEventListener('click', resetAll);
+
+  SPEC.forEach(buildRow);
+  paint();
+  say('四项设置均为默认值');
+})();
+</script>
+</body>
+</html>

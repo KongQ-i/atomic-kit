@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>隐私光圈 · Privacy Iris</title>
+<meta name="description" content="六叶光圈边转边合关掉摄像头；合上后靠近能掀开一条缝偷看。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+    --hole: #17171a;
+    --blade: #d9d9de;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+      --hole: #040405;
+      --blade: #2c2c31;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+  .iris {
+    display: block; width: 196px; height: 196px; margin: 0 auto; padding: 0;
+    border: 0; border-radius: 50%; background: transparent;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .iris svg { display: block; width: 100%; height: 100%; }
+  .iris:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--ink); }
+  .cap {
+    margin: 10px 0 0; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 auto; min-height: 44px; min-width: 44px; padding: 0 14px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-body) var(--font); cursor: pointer;
+    transition: background .16s, border-color .16s, color .16s;
+  }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .btn:hover { border-color: var(--ink-3); }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--ink); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 12px 2px 0; font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>隐私光圈</h1>
+  <p class="lede">六片叶片边转边合拢，把摄像头关掉；合上后靠近能掀开一条缝。</p>
+
+  <section class="card">
+    <button class="iris" id="iris" type="button" aria-pressed="false" aria-label="相机光圈，按空格关闭摄像头">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="88" fill="var(--raised)"/>
+        <circle cx="100" cy="100" r="72" fill="var(--hole)"/>
+        <clipPath id="lensClip"><circle cx="100" cy="100" r="72"/></clipPath>
+        <g clip-path="url(#lensClip)">
+          <g id="blades" fill="var(--blade)" stroke="var(--ink-3)" stroke-width=".8" stroke-linejoin="round"></g>
+        </g>
+        <circle cx="100" cy="100" r="88" fill="none" stroke="var(--rail)" stroke-width="1.5"/>
+        <circle cx="100" cy="100" r="72" fill="none" stroke="var(--rail)" stroke-width="1"/>
+      </svg>
+    </button>
+
+    <p class="cap" id="cap">相机开启</p>
+    <div class="row">
+      <button class="btn primary" id="toggle" type="button">关闭相机</button>
+    </div>
+    <p class="hint">
+      <kbd>空格</kbd> 开关
+      <kbd>P</kbd> 按住偷看
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">相机正在取景</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const irisBtn = document.getElementById('iris');
+  const toggleBtn = document.getElementById('toggle');
+  const cap = document.getElementById('cap');
+  const live = document.getElementById('live');
+
+  const C = 100;
+  const LENS = 72;
+  const OUTER = 118;
+  const NS = 'http://www.w3.org/2000/svg';
+  const bladeBox = document.getElementById('blades');
+  const blades = [];
+  for (let i = 0; i < 6; i++) {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('fill-opacity', i % 2 ? '.94' : '1');
+    bladeBox.append(p);
+    blades.push(p);
+  }
+
+  let closed = false;
+  let peeking = false;
+  let open = 1;      // 当前开口 0..1
+  let target = 1;    // 目标开口
+  let raf = 0;
+
+  const pt = (r, a) => (C + r * Math.cos(a)).toFixed(2) + ' ' + (C + r * Math.sin(a)).toFixed(2);
+
+  function paint() {
+    const r = Math.max(LENS * 1.3 * open, 0.6);   // 全开时叶片完全退出镜片
+    const rot = Math.PI / 6 - (1 - open) * Math.PI / 9;   // 合拢时整组叶片再转一点
+    const skew = Math.PI / 26 + (1 - open) * Math.PI / 20; // 叶片的螺旋错位
+    for (let k = 0; k < 6; k++) {
+      /* 每片叶片 = 光圈孔的一条边 + 外缘两条斜边，斜边错开成螺旋状 */
+      const a0 = rot + k * Math.PI / 3;
+      const a1 = a0 + Math.PI / 3;
+      blades[k].setAttribute('d',
+        'M' + pt(r, a0) + 'L' + pt(r, a1) +
+        'L' + pt(OUTER, a1 + skew) + 'L' + pt(OUTER, a0 + skew) + 'Z');
+    }
+  }
+
+  function tick() {
+    raf = 0;
+    const d = target - open;
+    if (Math.abs(d) < 0.0015) {
+      open = target;
+      paint();
+      return;
+    }
+    open += d * 0.16;
+    paint();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function setTarget(v) {
+    target = v;
+    if (reduce.matches) {
+      open = v;
+      paint();
+      return;
+    }
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+
+  function say(t) { live.textContent = t; }
+
+  function restTarget() {
+    if (!closed) return 1;
+    return peeking ? 0.14 : 0;
+  }
+
+  function sync(announce) {
+    irisBtn.setAttribute('aria-pressed', closed ? 'true' : 'false');
+    irisBtn.setAttribute('aria-label', closed ? '摄像头已关闭，按空格开启' : '摄像头开启，按空格关闭');
+    toggleBtn.textContent = closed ? '开启相机' : '关闭相机';
+    cap.textContent = closed ? (peeking ? '正在偷看' : '摄像头已关闭') : '摄像头开启';
+    setTarget(restTarget());
+    if (!announce) return;
+    say(closed
+      ? (peeking ? '掀开一条缝，正在偷看' : '摄像头已关闭，光圈合拢')
+      : '摄像头已开启，正在取景');
+  }
+
+  function toggle() {
+    closed = !closed;
+    peeking = false;
+    sync(true);
+  }
+
+  irisBtn.addEventListener('click', toggle);
+  toggleBtn.addEventListener('click', toggle);
+
+  irisBtn.addEventListener('pointerenter', ev => {
+    if (ev.pointerType !== 'mouse' || !closed) return;
+    peeking = true;
+    sync(true);
+  });
+  irisBtn.addEventListener('pointerleave', ev => {
+    if (ev.pointerType !== 'mouse' || !peeking) return;
+    peeking = false;
+    sync(true);
+  });
+
+  irisBtn.addEventListener('keydown', ev => {
+    if (ev.key === 'p' || ev.key === 'P') {
+      ev.preventDefault();
+      if (!closed) return;
+      if (ev.repeat) return;
+      peeking = true;
+      sync(true);
+    }
+  });
+  irisBtn.addEventListener('keyup', ev => {
+    if (ev.key !== 'p' && ev.key !== 'P') return;
+    if (!peeking) return;
+    peeking = false;
+    sync(true);
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

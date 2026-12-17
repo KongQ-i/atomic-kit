@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>分享送达 · Relay Share</title>
+<meta name="description" content="选好联系人后发送：每个数据包像种子一样飘出去，近的先到；回执从已发送到已送达再到已读。空中时再点一下可以撤回。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 14px 14px;
+  }
+
+  .board {
+    position: relative; height: 212px; border-radius: 14px;
+    background: var(--raised); overflow: hidden; padding: 10px;
+  }
+  .me {
+    position: absolute; left: 50%; bottom: 12px; width: 44px; height: 44px; margin-left: -22px;
+    border-radius: 50%; background: var(--ink); color: var(--surface);
+    display: grid; place-items: center; font-size: var(--fs-cap); font-weight: 500;
+    z-index: 2;
+  }
+  .packet {
+    position: absolute; left: 50%; bottom: 34px; width: 9px; height: 9px;
+    margin-left: -4.5px; border-radius: 50%; background: var(--ink); opacity: .85;
+    will-change: transform; pointer-events: none;
+  }
+  .packet.fade { opacity: 0; transition: opacity .2s; }
+
+  .people { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 2px; }
+  .person {
+    display: flex; align-items: center; gap: 9px; width: 100%; min-height: 46px;
+    padding: 0 10px; border: 0; border-radius: 9px; background: var(--surface);
+    color: var(--ink); font: 400 var(--fs-body) var(--font); text-align: left; cursor: pointer;
+    transition: background .16s;
+  }
+  .person:hover { background: var(--accent-soft); }
+  .person:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .person__box {
+    flex: none; width: 16px; height: 16px; border-radius: 4px;
+    border: 1.5px solid var(--ink-3); position: relative;
+    transition: background .16s, border-color .16s;
+  }
+  .person.is-on .person__box { background: var(--ink); border-color: var(--ink); }
+  .person.is-on .person__box::after {
+    content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px;
+    border: solid var(--surface); border-width: 0 2px 2px 0; transform: rotate(42deg);
+  }
+  .person__name { font-size: var(--fs-body); }
+  .person__near { margin-left: 4px; font-size: var(--fs-cap); color: var(--ink-2); white-space: nowrap; }
+  .person__state {
+    margin-left: auto; font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .person__state.is-read { color: var(--ink); }
+
+  .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--ink);
+    border-radius: 11px; background: var(--ink); color: var(--surface);
+    font: 500 var(--fs-body) var(--font); cursor: pointer;
+    transition: opacity .16s, transform .16s var(--spring);
+  }
+  .btn:hover { opacity: .88; }
+  .btn:active { transform: scale(.985); }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 5px var(--ink); }
+  .btn--ghost {
+    flex: 0 0 auto; background: var(--surface); color: var(--ink); border-color: var(--rail);
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .person, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>分享送达</h1>
+  <p class="lede">数据包像种子一样飘出去，近的先到；回执从已发送走到已读，空中再点一下可以撤回。</p>
+
+  <section class="card">
+    <div class="board" id="board">
+      <div class="people" id="people"></div>
+      <span class="me" aria-hidden="true">我</span>
+    </div>
+
+    <div class="acts">
+      <button class="btn" type="button" id="send">发送给 0 人</button>
+      <button class="btn btn--ghost" type="button" id="recall">撤回</button>
+    </div>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd>换人 <kbd>空格</kbd>选人
+    </p>
+    <p class="hint">
+      <kbd>Enter</kbd>发送 <kbd>R</kbd>撤回
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const PEOPLE = [
+    { name: '陈屿', near: '隔壁工位', delay: 260 },
+    { name: '林可', near: '同层', delay: 520 },
+    { name: '周行的团队', near: '另一栋楼', delay: 860 }
+  ];
+
+  const board = document.getElementById('board');
+  const peopleEl = document.getElementById('people');
+  const sendBtn = document.getElementById('send');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const rows = [];
+  const selected = new Set([0, 1]);
+  let inFlight = false;
+  let timers = [];
+  let packets = [];
+  let raf = 0;
+
+  function say(text) { live.textContent = text; }
+
+  PEOPLE.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'person';
+    b.setAttribute('aria-pressed', 'false');
+
+    const box = document.createElement('span');
+    box.className = 'person__box';
+    box.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span');
+    name.className = 'person__name';
+    name.textContent = p.name;
+    const near = document.createElement('span');
+    near.className = 'person__near';
+    near.textContent = p.near;
+    const state = document.createElement('span');
+    state.className = 'person__state';
+    state.textContent = '未发送';
+
+    b.append(box, name, near, state);
+    b.addEventListener('click', () => toggle(i));
+    b.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); rows[Math.min(rows.length - 1, i + 1)].el.focus(); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); rows[Math.max(0, i - 1)].el.focus(); }
+    });
+    rows.push({ el: b, state, name: p.name });
+    peopleEl.append(b);
+  });
+
+  function toggle(i) {
+    if (inFlight) { say('数据包在空中，先撤回或等它送达'); return; }
+    if (selected.has(i)) selected.delete(i); else selected.add(i);
+    paint();
+    say((selected.has(i) ? '已选 ' : '已取消 ') + PEOPLE[i].name + '，共 ' + selected.size + ' 人');
+  }
+
+  function paint() {
+    rows.forEach((r, i) => {
+      const on = selected.has(i);
+      r.el.classList.toggle('is-on', on);
+      r.el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    sendBtn.textContent = '发送给 ' + selected.size + ' 人';
+  }
+
+  function spawnPacket(rowIndex) {
+    const packetsLayer = board;
+    const p = document.createElement('span');
+    p.className = 'packet';
+    packetsLayer.append(p);
+    const b = board.getBoundingClientRect();
+    const target = rows[rowIndex].el.getBoundingClientRect();
+    const tx = target.left - b.left + 24;
+    const ty = target.top - b.top + target.height / 2;
+    const dur = reduce.matches ? 0 : 620;
+    if (dur) {
+      packets.push(p);
+      const anim = p.animate([
+        { transform: 'translate(0,0) scale(.4)', opacity: 0 },
+        { transform: 'translate(' + (tx * .5 + 14) + 'px,' + (ty * .6) + 'px) scale(1)', opacity: .9, offset: .6 },
+        { transform: 'translate(' + tx + 'px,' + (ty - 34) + 'px) scale(.5)', opacity: 0 }
+      ], { duration: dur, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      anim.onfinish = () => {
+        p.remove();
+        const k = packets.indexOf(p);
+        if (k >= 0) packets.splice(k, 1);
+      };
+    } else {
+      p.remove();
+    }
+  }
+
+  function clearTimers() {
+    timers.forEach(t => clearTimeout(t));
+    timers = [];
+    packets.forEach(p => {
+      if (p.getAnimations) p.getAnimations().forEach(a => a.cancel());
+      p.remove();
+    });
+    packets = [];
+  }
+
+  function send() {
+    if (inFlight) { recall(); return; }
+    const targets = [...selected].sort((a, b) => a - b);
+    if (!targets.length) { say('先选一个联系人再发送'); return; }
+    inFlight = true;
+    clearTimers();
+
+    targets.forEach(i => {
+      rows[i].state.textContent = '已发送';
+      rows[i].state.classList.remove('is-read');
+    });
+    say('数据包已发出，正在飞向 ' + targets.map(i => PEOPLE[i].name).join('、'));
+
+    targets.forEach(i => {
+      if (!reduce.matches) spawnPacket(i);
+      const delay = PEOPLE[i].delay;
+      timers.push(setTimeout(() => {
+        rows[i].state.textContent = '已送达';
+        say(PEOPLE[i].name + ' 已送达');
+      }, delay));
+      timers.push(setTimeout(() => {
+        rows[i].state.textContent = '已读';
+        rows[i].state.classList.add('is-read');
+        say(PEOPLE[i].name + ' 已读，打开了它');
+      }, delay + 760));
+    });
+
+    timers.push(setTimeout(() => {
+      inFlight = false;
+      say('送达完成，回执都变成已读');
+    }, Math.max(...targets.map(i => PEOPLE[i].delay)) + 900));
+  }
+
+  function recall() {
+    if (!inFlight) { say('没有在空中飘的数据包'); return; }
+    clearTimers();
+    inFlight = false;
+    rows.forEach(r => {
+      if (r.state.textContent === '已发送' || r.state.textContent === '已送达') {
+        r.state.textContent = '已撤回';
+      }
+    });
+    say('数据包被收回来了，回执标成已撤回');
+  }
+
+  sendBtn.addEventListener('click', send);
+  document.getElementById('recall').addEventListener('click', recall);
+
+  addEventListener('keydown', ev => {
+    if (ev.target && ev.target.tagName === 'BUTTON' && ev.key === 'Enter') return;
+    if (ev.key === 'Enter') { ev.preventDefault(); send(); }
+    else if (ev.key === 'r' || ev.key === 'R') { ev.preventDefault(); recall(); }
+  });
+
+  paint();
+  say('已选陈屿和林可。按 Enter 发送，空中按 R 撤回');
+})();
+</script>
+</body>
+</html>

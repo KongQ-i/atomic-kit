@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>图片渐显 · Blur-up Image</title>
+<meta name="description" content="模糊的占位图从中心向外逐渐清晰，显出图片。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .photo {
+    position: relative; height: 206px; border-radius: 14px; overflow: hidden;
+    background: var(--raised);
+  }
+  .photo .layer { position: absolute; inset: 0; }
+
+  /* 同一张图为两层：底层是模糊占位，上层从中心揭开 */
+  .art {
+    background:
+      radial-gradient(circle at 74% 26%, #f6ecd2 0 22px, rgba(246, 236, 210, .55) 22px 34px, transparent 35px),
+      linear-gradient(178deg, #93a9c2 0%, #b8c8d8 38%, #d6dde3 48%, #c9d2d8 100%);
+  }
+  .art::before {
+    content: ''; position: absolute; left: -6%; right: -6%; bottom: -6%; height: 62%;
+    background: linear-gradient(175deg, #7e8f9b 0%, #5d7182 46%, #3c4c5b 100%);
+    clip-path: polygon(0 62%, 12% 40%, 22% 52%, 35% 22%, 48% 44%, 57% 30%, 70% 54%, 82% 34%, 100% 58%, 100% 100%, 0 100%);
+  }
+  .art::after {
+    content: ''; position: absolute; left: -6%; right: -6%; bottom: -6%; height: 46%;
+    background: linear-gradient(178deg, #4a5b6a 0%, #2c3945 100%);
+    clip-path: polygon(0 70%, 14% 48%, 30% 62%, 44% 40%, 58% 58%, 72% 42%, 88% 60%, 100% 50%, 100% 100%, 0 100%);
+  }
+
+  .photo .blur { filter: blur(15px) saturate(.78) brightness(1.06); transform: scale(1.1); }
+  .photo .crisp {
+    clip-path: circle(0% at 50% 46%);
+    filter: blur(11px);
+    transition: clip-path 1.05s cubic-bezier(.4, 0, .2, 1), filter .85s ease-out .1s;
+  }
+  .photo.is-loaded .crisp {
+    clip-path: circle(150% at 50% 46%);
+    filter: blur(0);
+  }
+
+  .photo .tag {
+    position: absolute; left: 10px; bottom: 10px; z-index: 3;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(10, 12, 14, .52); color: #fff;
+    font-size: var(--fs-cap); line-height: 18px;
+    backdrop-filter: blur(4px);
+    transition: opacity .3s;
+  }
+  .photo.is-loaded .tag { opacity: 0; }
+
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  button.btn {
+    height: 44px; padding: 0 14px; border-radius: 11px; cursor: pointer;
+    border: 1px solid var(--rail); background: var(--surface); color: var(--ink);
+    font: 550 var(--fs-body) var(--font);
+    transition: border-color .16s, background .16s, transform .16s var(--spring);
+  }
+  button.btn:active { transform: scale(.98); }
+  button.btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  button.btn.primary { flex: 1; border-color: transparent; background: var(--accent); color: var(--surface); font-weight: 600; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin: 12px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 2px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .photo .crisp { transition: none; }
+    button.btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>图片渐显</h1>
+  <p class="lede">先是一块糊掉的占位图，真图从中心往外一圈圈清楚起来。</p>
+
+  <section class="card">
+    <div class="photo is-loaded" id="photo">
+      <div class="layer art blur" aria-hidden="true"></div>
+      <div class="layer art crisp" id="crisp" role="img" aria-label="山谷与落日的示例图片"></div>
+      <span class="tag" id="tag">载入中</span>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="again" type="button">再放一次</button>
+    </div>
+
+    <p class="hint">
+      <kbd>Enter</kbd>重播
+      <kbd>Tab</kbd>切换
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">图片已加载</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const photo = document.getElementById('photo');
+  const again = document.getElementById('again');
+  const live = document.getElementById('live');
+  const tag = document.getElementById('tag');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let timer = 0;
+
+  function play() {
+    clearTimeout(timer);
+    photo.classList.remove('is-loaded');
+    tag.style.opacity = '';
+    live.textContent = '正在载入，占位图先顶住';
+
+    if (reduce.matches) {
+      photo.classList.add('is-loaded');
+      live.textContent = '图片已加载';
+      return;
+    }
+
+    timer = setTimeout(() => {
+      photo.classList.add('is-loaded');
+      live.textContent = '图片已加载';
+    }, 640);
+  }
+
+  again.addEventListener('click', play);
+  photo.addEventListener('click', play);
+
+  addEventListener('load', () => {
+    clearTimeout(timer);
+    timer = setTimeout(play, 900);
+  });
+})();
+</script>
+</body>
+</html>

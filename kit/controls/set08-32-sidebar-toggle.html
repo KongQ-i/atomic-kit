@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>侧栏收起 · Sidebar Toggle</title>
+<meta name="description" content="侧栏收成一列图标再展开，按钮上的图标同步变化。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .app {
+    display: flex; height: 244px; border-radius: 14px;
+    background: var(--raised); overflow: hidden;
+  }
+
+  .side {
+    flex: none; width: 150px; padding: 10px 8px;
+    background: var(--surface); border-right: 1px solid var(--rail);
+    overflow: hidden;
+    transition: width .42s var(--spring), padding .42s var(--spring);
+  }
+  .app.is-rail .side { width: 62px; padding: 10px 7px; }
+
+  .brand {
+    display: flex; align-items: center; gap: 8px; height: 24px;
+    padding: 0 6px; margin-bottom: 8px;
+    font-size: var(--fs-cap); font-weight: 700; letter-spacing: .1em;
+    color: var(--ink-2); white-space: nowrap;
+  }
+  .brand .dot { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--ink); }
+
+  .nav { display: grid; gap: 4px; }
+  .item {
+    display: flex; align-items: center; gap: 10px;
+    height: 44px; padding: 0 9px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--ink-2); cursor: pointer;
+    font: 550 var(--fs-body) var(--font); text-align: left;
+    transition: background .18s, color .18s;
+  }
+  .item:hover { background: var(--raised); color: var(--ink); }
+  .item:focus-visible { outline: none; color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .item.is-active { background: var(--accent-soft); color: var(--ink); }
+  .item svg { flex: none; width: 18px; height: 18px; }
+  .item .lbl {
+    display: block; width: 84px; overflow: hidden; white-space: nowrap;
+    opacity: 1; transition: opacity .2s, width .42s var(--spring);
+  }
+  .app.is-rail .item .lbl { width: 0; opacity: 0; }
+
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 10px 12px; }
+  .bar { display: flex; align-items: center; gap: 10px; }
+  .toggle {
+    flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+    padding: 0; border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink); cursor: pointer;
+    transition: border-color .16s, background .16s;
+  }
+  .toggle:hover { border-color: var(--ink-3); }
+  .toggle:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .toggle svg { width: 20px; height: 20px; }
+  .toggle .when-rail { display: none; }
+  .app.is-rail .toggle .when-wide { display: none; }
+  .app.is-rail .toggle .when-rail { display: block; }
+
+  .crumb { font-size: var(--fs-body); font-weight: 600; }
+
+  .body { flex: 1; min-width: 0; display: grid; gap: 8px; align-content: start; margin-top: 12px; }
+  .skel {
+    height: 12px; border-radius: 6px; background: var(--rail);
+    transition: width .42s var(--spring);
+  }
+  .skel.w1 { width: 100%; }
+  .skel.w2 { width: 72%; }
+  .skel.w3 { width: 86%; }
+  .cardrow {
+    height: 54px; border-radius: 10px; background: var(--surface);
+    border: 1px solid var(--rail);
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin: 14px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 2px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .side, .item .lbl, .skel, .toggle, .item { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>侧栏收起</h1>
+  <p class="lede">侧栏折成一列图标，主区顺势变宽；按钮上的图标跟着镜像。</p>
+
+  <section class="card">
+    <div class="app" id="app">
+      <aside class="side">
+        <div class="brand"><span class="dot" aria-hidden="true"></span>DSH</div>
+        <nav class="nav" aria-label="主导航">
+          <button class="item is-active" type="button" aria-label="概览">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3.5" y="3.5" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8"/>
+              <rect x="13.5" y="3.5" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8"/>
+              <rect x="3.5" y="13.5" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8"/>
+              <rect x="13.5" y="13.5" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+            <span class="lbl">概览</span>
+          </button>
+          <button class="item" type="button" aria-label="会话">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9l-5 4z"
+                    stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            <span class="lbl">会话</span>
+          </button>
+          <button class="item" type="button" aria-label="文件">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 3.5h7l5 5v12H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M13 3.5v5h5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            <span class="lbl">文件</span>
+          </button>
+          <button class="item" type="button" aria-label="设置">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"
+                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span class="lbl">设置</span>
+          </button>
+        </nav>
+      </aside>
+
+      <div class="main">
+        <div class="bar">
+          <button class="toggle" id="toggle" type="button" role="switch" aria-checked="true"
+                  aria-label="收起侧栏">
+            <svg class="when-wide" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M9.5 4.5v15" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M14 11l-2 2 2 2" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg class="when-rail" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M9.5 4.5v15" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M12.5 11l2 2-2 2" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <span class="crumb">概览</span>
+        </div>
+        <div class="body" aria-hidden="true">
+          <div class="cardrow"></div>
+          <div class="skel w1"></div>
+          <div class="skel w3"></div>
+          <div class="skel w2"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">
+      <kbd>空格</kbd><kbd>Enter</kbd>收起 / 展开
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">侧栏展开，图标与名称都在</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const app = document.getElementById('app');
+  const toggle = document.getElementById('toggle');
+  const live = document.getElementById('live');
+
+  let rail = false;
+
+  function paint() {
+    app.classList.toggle('is-rail', rail);
+    toggle.setAttribute('aria-checked', rail ? 'false' : 'true');
+    toggle.setAttribute('aria-label', rail ? '展开侧栏' : '收起侧栏');
+    live.textContent = rail
+      ? '侧栏已收成一列图标，主区变宽'
+      : '侧栏已展开，图标与名称都在';
+  }
+
+  toggle.addEventListener('click', () => {
+    rail = !rail;
+    paint();
+  });
+})();
+</script>
+</body>
+</html>

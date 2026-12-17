@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>安全三角菜单 · Safe-Triangle Menu</title>
+<meta name="description" content="斜着划向子菜单时，途经其他行不会切换子菜单；安全三角淡淡画出原因。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    position: relative; background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+  .file {
+    display: flex; align-items: center; gap: 10px; margin: 0 0 14px;
+    padding: 10px 12px; border-radius: 10px; background: var(--raised);
+    font-size: var(--fs-body);
+  }
+  .file i { width: 22px; height: 28px; border: 1.5px solid var(--ink-3); border-radius: 3px; flex: none; }
+  .file b { font-weight: 600; }
+  .file span { margin-left: auto; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .wrap { position: relative; height: 244px; }
+
+  .menu, .sub {
+    position: absolute; padding: 5px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--rail); box-shadow: var(--shadow);
+  }
+  .menu { top: 4px; left: 0; width: 164px; }
+  /* 子菜单留在主菜单右侧、之间留 8px 空档，三角通道才是一条真走廊；宽度按容器收，不出横向滚动 */
+  .sub { top: 48px; left: 172px; width: 156px; max-width: calc(100% - 172px); }
+
+  .mi, .si {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
+    padding: 0 10px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--ink); font: 400 var(--fs-body)/1 var(--font); text-align: left; cursor: pointer;
+    transition: background .14s, color .14s;
+  }
+  .mi span, .si span { flex: 1; }
+  .mi i { color: var(--ink-2); font-style: normal; font-size: var(--fs-cap); }
+  .mi:hover, .si:hover, .mi:focus-visible, .si:focus-visible {
+    background: var(--accent-soft);
+  }
+  .mi:focus-visible, .si:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .mi[aria-expanded="true"] { background: var(--accent-soft); }
+  .si[aria-checked="true"] { font-weight: 600; }
+  .si::after { content: "✓"; color: var(--ink-2); font-size: var(--fs-cap); opacity: 0; }
+  .si[aria-checked="true"]::after { opacity: 1; }
+
+  .tri { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .tri polygon {
+    fill: var(--accent-soft); fill-opacity: .55;
+    stroke: var(--ink-3); stroke-opacity: .45; stroke-width: 1; stroke-dasharray: 3 3;
+  }
+
+  .foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 12px; }
+  .hint { margin: 0; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.55; }
+  .status { margin: 0; max-width: 62%; min-height: 18px; font-size: var(--fs-cap); line-height: 1.55; color: var(--ink-2); text-align: right; overflow-wrap: anywhere; }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  @media (prefers-reduced-motion: reduce) { .mi, .si { transition: none; } }
+  @media (max-width: 359px) {
+    .menu { width: 124px; }
+    .sub { left: 132px; width: auto; right: 0; max-width: none; }
+  }
+  @media (max-width: 319px) {
+    .menu { width: 112px; }
+    .sub { left: 120px; }
+    .mi, .si { padding: 0 8px; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>安全三角菜单</h1>
+  <p class="lede">展开「分享」后斜着划向子菜单，途经其他行时子菜单保持打开。</p>
+
+  <section class="card">
+    <p class="file"><i aria-hidden="true"></i><b>季度汇报.pptx</b><span>2.4 MB</span></p>
+
+    <div class="wrap" id="wrap">
+      <div class="menu" id="menu" role="menu" aria-label="文件操作">
+        <button class="mi" role="menuitem" tabindex="0" data-action="打开"><span>打开</span></button>
+        <button class="mi" role="menuitem" tabindex="-1" data-action="分享"
+                aria-haspopup="true" aria-expanded="false"><span>分享</span><i aria-hidden="true">›</i></button>
+        <button class="mi" role="menuitem" tabindex="-1" data-action="重命名"><span>重命名</span></button>
+        <button class="mi" role="menuitem" tabindex="-1" data-action="移到废纸篓"><span>移到废纸篓</span></button>
+      </div>
+
+      <div class="sub" id="sub" role="menu" aria-label="分享方式" hidden>
+        <button class="si" role="menuitemradio" aria-checked="false" tabindex="-1" data-action="微信"><span>微信</span></button>
+        <button class="si" role="menuitemradio" aria-checked="false" tabindex="-1" data-action="信息"><span>信息</span></button>
+        <button class="si" role="menuitemradio" aria-checked="false" tabindex="-1" data-action="邮件"><span>邮件</span></button>
+        <button class="si" role="menuitemradio" aria-checked="false" tabindex="-1" data-action="复制链接"><span>复制链接</span></button>
+      </div>
+
+      <svg class="tri" id="tri" aria-hidden="true"></svg>
+    </div>
+
+    <div class="foot">
+      <p class="hint"><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd><kbd>←</kbd><kbd>Enter</kbd></p>
+      <p class="status" id="state" role="status" aria-live="polite">尚未操作</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const wrap = document.getElementById('wrap');
+  const menu = document.getElementById('menu');
+  const sub = document.getElementById('sub');
+  const tri = document.getElementById('tri');
+  const file = document.querySelector('.file');
+  const stateEl = document.getElementById('state');
+
+  const tops = [...menu.querySelectorAll('.mi')];
+  const subs = [...sub.querySelectorAll('.si')];
+  const share = tops[1];
+
+  let subOpen = false;
+  let anchor = null;          // 打开子菜单时指针的位置（安全三角的顶点）
+  let lastPointer = null;
+  let closeTimer = 0;
+
+  const say = t => { stateEl.textContent = t; };
+
+  /* ---------- 安全三角几何 ---------- */
+  function shareAnchor() {
+    const r = share.getBoundingClientRect();
+    return { x: r.left + 12, y: r.top + r.height / 2 };
+  }
+
+  /* 全部用视口坐标：命中判定与指针事件同坐标系，绘制时再换成 wrap 局部坐标。
+     旧版这里减掉了 wrap 的偏移，再拿 clientX/clientY 去比对，三角形整体错位，
+     于是三角通道从来判不中，指针一离开「分享」这一行就被关掉。 */
+  function trianglePoints() {
+    const s = sub.getBoundingClientRect();
+    const a = anchor || shareAnchor();
+    return [
+      { x: a.x, y: a.y },
+      { x: s.left, y: s.top },
+      { x: s.left, y: s.bottom }
+    ];
+  }
+
+  function drawTriangle() {
+    const w = wrap.getBoundingClientRect();
+    const pts = trianglePoints().map(p => ({ x: p.x - w.left, y: p.y - w.top }));
+    tri.textContent = '';
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    poly.setAttribute('points', pts.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' '));
+    tri.append(poly);
+  }
+
+  function sign(p, a, b) {
+    return (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+  }
+
+  function inTriangle(x, y) {
+    const [a, b, c] = trianglePoints();
+    const p = { x, y };
+    const d1 = sign(p, a, b), d2 = sign(p, b, c), d3 = sign(p, c, a);
+    const neg = d1 < 0 || d2 < 0 || d3 < 0;
+    const pos = d1 > 0 || d2 > 0 || d3 > 0;
+    return !(neg && pos);
+  }
+
+  const inRectAt = (x, y, el) => {
+    const r = el.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+
+  /* 卡片 + 菜单 + 子菜单 + 三角通道的联合区域：指针在里面就绝不关闭 */
+  function inSafeZone(x, y) {
+    if (inRectAt(x, y, file) || inRectAt(x, y, menu) || inRectAt(x, y, sub)) return true;
+    return subOpen && inTriangle(x, y);
+  }
+
+  function cancelClose() {
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = 0; }
+  }
+
+  /* 关闭前给 160ms 缓冲：路径上抖一下、划快一点，都不至于把菜单弄没 */
+  function scheduleClose() {
+    if (closeTimer || !subOpen) return;
+    closeTimer = setTimeout(() => {
+      closeTimer = 0;
+      if (!subOpen) return;
+      if (lastPointer && inSafeZone(lastPointer.x, lastPointer.y)) return;
+      closeSub(true);
+    }, 160);
+  }
+
+  /* ---------- 开合 ---------- */
+  function openSub() {
+    if (!subOpen) {
+      cancelClose();
+      subOpen = true;
+      sub.hidden = false;
+      share.setAttribute('aria-expanded', 'true');
+      drawTriangle();
+      say('分享方式已展开');
+    }
+  }
+
+  function closeSub(quiet) {
+    if (!subOpen) return;
+    cancelClose();
+    subOpen = false;
+    sub.hidden = true;
+    share.setAttribute('aria-expanded', 'false');
+    tri.textContent = '';
+    if (!quiet) say('分享方式已收起');
+  }
+
+  /* ---------- 指针 ---------- */
+  document.addEventListener('pointermove', ev => {
+    lastPointer = { x: ev.clientX, y: ev.clientY };
+    if (!subOpen) return;
+    if (inSafeZone(ev.clientX, ev.clientY)) cancelClose();
+    else scheduleClose();
+  }, true);
+
+  wrap.addEventListener('pointerleave', ev => {
+    if (!subOpen) return;
+    if (inSafeZone(ev.clientX, ev.clientY)) return;   // 子菜单比 wrap 略宽，别误判成离开
+    scheduleClose();
+  });
+
+  document.addEventListener('pointerleave', () => { if (subOpen) scheduleClose(); });
+
+  share.addEventListener('pointerenter', ev => {
+    lastPointer = { x: ev.clientX, y: ev.clientY };
+    if (!subOpen) { anchor = { x: ev.clientX, y: ev.clientY }; openSub(); }
+    else cancelClose();
+  });
+
+  tops.forEach((btn, i) => {
+    if (i === 1) return;
+    btn.addEventListener('pointerenter', () => {
+      if (!subOpen) return;
+      if (lastPointer && inTriangle(lastPointer.x, lastPointer.y)) return;  // 从三角里划过来，别动
+      scheduleClose();
+    });
+    btn.addEventListener('click', () => {
+      say('已选择 ' + btn.dataset.action);
+      closeSub(true);
+    });
+  });
+
+  share.addEventListener('click', () => {
+    if (subOpen) { closeSub(); return; }
+    anchor = lastPointer || shareAnchor();
+    openSub();
+  });
+
+  subs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      subs.forEach(b => b.setAttribute('aria-checked', String(b === btn)));
+      say('已分享到' + btn.dataset.action);
+      closeSub(true);
+      focusTop(1);
+    });
+  });
+
+  /* ---------- 键盘 ---------- */
+  function focusTop(i) {
+    tops.forEach((b, k) => { b.tabIndex = k === i ? 0 : -1; });
+    tops[i].focus();
+  }
+
+  function focusSub(i) {
+    subs.forEach((b, k) => { b.tabIndex = k === i ? 0 : -1; });
+    subs[i].focus();
+  }
+
+  menu.addEventListener('keydown', ev => {
+    const i = tops.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); focusTop((i + 1) % tops.length); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); focusTop((i - 1 + tops.length) % tops.length); }
+    else if (ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      if (i === 1) {
+        anchor = shareAnchor();
+        openSub();
+        focusSub(0);
+      }
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeSub();
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      if (i === 1) {
+        ev.preventDefault();
+        if (!subOpen) { anchor = shareAnchor(); openSub(); }
+        focusSub(0);
+      }
+    }
+  });
+
+  sub.addEventListener('keydown', ev => {
+    const i = subs.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); focusSub((i + 1) % subs.length); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); focusSub((i - 1 + subs.length) % subs.length); }
+    else if (ev.key === 'ArrowLeft' || ev.key === 'Escape') {
+      ev.preventDefault();
+      closeSub(true);
+      focusTop(1);
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      document.activeElement.click();
+    }
+  });
+
+  document.addEventListener('pointerdown', ev => {
+    if (subOpen && !wrap.contains(ev.target)) closeSub(true);
+  });
+
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && subOpen) closeSub();
+  });
+
+  addEventListener('resize', () => { if (subOpen) drawTriangle(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>穿线排序 · Threaded Select</title>
+<meta name="description" content="按顺序挑选站点，一根线依次穿过它们；取消其中一个，线会被拉紧穿过其余站点。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 10px 14px 12px;
+  }
+
+  .stops { position: relative; width: 100%; }
+  .thread {
+    position: absolute; left: 0; top: 0; width: 46px; height: 100%;
+    pointer-events: none; overflow: visible;
+  }
+  .thread path {
+    fill: none; stroke-linecap: round; stroke-linejoin: round;
+    transition: stroke-dashoffset .32s cubic-bezier(.25, .75, .3, 1);
+  }
+  .thread__dash { stroke: var(--ink-3); stroke-width: 1.3; stroke-dasharray: 3 4; opacity: .7; }
+  .thread__main { stroke: var(--ink); stroke-width: 2.2; }
+  .thread__dot { fill: var(--ink); }
+  .thread__mid { fill: var(--ink); opacity: .55; }
+  .thread__arrow { fill: var(--ink); }
+
+  .stop {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    width: 100%; min-height: 46px; padding: 0 10px 0 44px;
+    border: 0; border-radius: 9px; background: transparent; color: var(--ink);
+    font: 400 var(--fs-body) var(--font); text-align: left; cursor: pointer;
+    transition: background .16s;
+  }
+  .stop:hover { background: var(--accent-soft); }
+  .stop:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .stop__dot {
+    position: absolute; left: 17px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px;
+    border-radius: 50%; border: 1.5px solid var(--ink-3); background: var(--surface);
+    transition: background .18s, border-color .18s, transform .2s var(--spring);
+  }
+  .stop.is-on .stop__dot { background: var(--ink); border-color: var(--ink); transform: scale(1.12); }
+  .stop__name { font-size: var(--fs-body); }
+  .stop__order {
+    margin-left: auto; font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .stop.is-on .stop__name { font-weight: 500; }
+
+  .foot {
+    display: flex; align-items: center; gap: 8px; margin-top: 6px;
+    padding-top: 8px; border-top: 1px solid var(--rail);
+  }
+  .foot__sum { font-size: var(--fs-cap); color: var(--ink-2); }
+  .clear {
+    margin-left: auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--rail);
+    border-radius: 9px; background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+  }
+  .clear:hover { color: var(--ink); border-color: var(--ink-3); }
+  .clear:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .thread path, .stop, .stop__dot { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>穿线排序</h1>
+  <p class="lede">按顺序点选站点，线会依次穿过；取消中间一个，线被拉紧改走其余站点。</p>
+
+  <section class="card">
+    <div class="stops" id="stops">
+      <svg class="thread" aria-hidden="true">
+        <defs>
+          <marker id="threadArrow" viewBox="0 0 10 10" refX="7" refY="5"
+                  markerWidth="5" markerHeight="5" orient="auto">
+            <path class="thread__arrow" d="M1 1.4 L7.4 5 L1 8.6 z"></path>
+          </marker>
+        </defs>
+        <path class="thread__dash" id="skipPath" d=""></path>
+        <path class="thread__main" id="threadPath" d="" marker-end="url(#threadArrow)"></path>
+        <g id="threadDots"></g>
+      </svg>
+    </div>
+
+    <div class="foot">
+      <span class="foot__sum" id="sum">还没选站点</span>
+      <button class="clear" type="button" id="clear">清空</button>
+    </div>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd>换站点 <kbd>空格</kbd>穿线 / 拆线 <kbd>Esc</kbd>全清
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const STOPS = ['南码头', '隧道口', '石桥', '旧车站', '灯塔', '岬角'];
+  const stops = document.getElementById('stops');
+  const thread = document.getElementById('threadPath');
+  const skipPath = document.getElementById('skipPath');
+  const dotLayer = document.getElementById('threadDots');
+  const sum = document.getElementById('sum');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const X = 22;
+
+  let order = [];      // 选中站点的下标，按点击顺序
+  const dots = [];
+  const nameEls = [];
+  const orderEls = [];
+
+  function say(text) { live.textContent = text; }
+
+  STOPS.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'stop';
+    b.dataset.i = String(i);
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', name + '，未选');
+
+    const dot = document.createElement('span');
+    dot.className = 'stop__dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    const label = document.createElement('span');
+    label.className = 'stop__name';
+    label.textContent = name;
+
+    const ord = document.createElement('span');
+    ord.className = 'stop__order';
+    ord.textContent = '';
+
+    b.append(dot, label, ord);
+    b.addEventListener('click', () => toggle(i));
+    b.addEventListener('keydown', ev => {
+      const idx = Number(b.dataset.i);
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); dots[Math.min(dots.length - 1, idx + 1)].focus(); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); dots[Math.max(0, idx - 1)].focus(); }
+      else if (ev.key === 'Home') { ev.preventDefault(); dots[0].focus(); }
+      else if (ev.key === 'End') { ev.preventDefault(); dots[dots.length - 1].focus(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); clearAll(); }
+    });
+
+    dots.push(b);
+    nameEls.push(label);
+    orderEls.push(ord);
+    stops.append(b);
+  });
+
+  function toggle(i) {
+    const at = order.indexOf(i);
+    if (at >= 0) {
+      order.splice(at, 1);
+      say('拆掉「' + STOPS[i] + '」，线拉紧了');
+    } else {
+      order.push(i);
+      say('穿进「' + STOPS[i] + '」，当前 ' + order.length + ' 站');
+    }
+    paint();
+  }
+
+  function clearAll() {
+    if (!order.length) { say('还没有穿线'); return; }
+    order = [];
+    paint();
+    say('线整根抽掉，回到未选');
+  }
+
+  function paint() {
+    dots.forEach((b, i) => {
+      const at = order.indexOf(i);
+      const on = at >= 0;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-label', STOPS[i] + (on ? '，第 ' + (at + 1) + ' 站' : '，未选'));
+      orderEls[i].textContent = on ? '第 ' + (at + 1) + ' 站' : '';
+    });
+
+    const list = order.map(i => STOPS[i]);
+    sum.textContent = list.length
+      ? list.length + ' 站：' + list.join(' → ')
+      : '还没选站点';
+
+    drawThread(true);
+  }
+
+  function stopYs() {
+    const box = stops.getBoundingClientRect();
+    return dots.map(el => {
+      const r = el.getBoundingClientRect();
+      return r.top - box.top + r.height / 2;
+    });
+  }
+
+  function drawThread(animate) {
+    const ys = stopYs();
+    const pts = order.map(i => ({ x: X, y: ys[i] }));
+
+    // 没穿过的针脚：虚线（选中的段是实线，跳过的是虚线）
+    let dash = '';
+    let run = [];
+    const flushRun = () => {
+      if (run.length > 1) dash += ' M' + X + ' ' + ys[run[0]] + ' L' + X + ' ' + ys[run[run.length - 1]];
+      run = [];
+    };
+    dots.forEach((_, i) => {
+      if (order.indexOf(i) >= 0) flushRun();
+      else run.push(i);
+    });
+    flushRun();
+    skipPath.setAttribute('d', dash.trim());
+
+    if (pts.length < 2) {
+      thread.setAttribute('d', '');
+      dotLayer.replaceChildren();
+      if (pts.length === 1) {
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('cx', pts[0].x);
+        c.setAttribute('cy', pts[0].y);
+        c.setAttribute('r', '2.4');
+        c.setAttribute('class', 'thread__dot');
+        dotLayer.append(c);
+      }
+      return;
+    }
+
+    let d = 'M' + pts[0].x + ' ' + pts[0].y;
+    const mids = [];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      const dy = b.y - a.y;
+      const bow = 10 + Math.min(16, Math.abs(dy) * 0.2);
+      const c1 = { x: a.x + bow, y: a.y + dy * 0.3 };
+      const c2 = { x: b.x + bow, y: a.y + dy * 0.7 };
+      d += ' C' + c1.x + ' ' + c1.y + ',' + c2.x + ' ' + c2.y + ',' + b.x + ' ' + b.y;
+      // 曲线中点，放一个小圆点指示走向
+      mids.push({
+        x: (a.x + 3 * c1.x + 3 * c2.x + b.x) / 8,
+        y: (a.y + 3 * c1.y + 3 * c2.y + b.y) / 8
+      });
+    }
+    thread.setAttribute('d', d);
+
+    dotLayer.replaceChildren();
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const addDot = (x, y, r, cls) => {
+      const c = document.createElementNS(svgNS, 'circle');
+      c.setAttribute('cx', x.toFixed(2));
+      c.setAttribute('cy', y.toFixed(2));
+      c.setAttribute('r', String(r));
+      c.setAttribute('class', cls);
+      dotLayer.append(c);
+    };
+    pts.forEach(p => addDot(p.x, p.y, 2.6, 'thread__dot'));
+    mids.forEach(m => addDot(m.x, m.y, 1.7, 'thread__mid'));
+
+    try {
+      const len = thread.getTotalLength();
+      if (!animate || reduce.matches) {
+        thread.style.strokeDasharray = 'none';
+        thread.style.strokeDashoffset = '0';
+      } else {
+        thread.style.transition = 'none';
+        thread.style.strokeDasharray = String(len);
+        thread.style.strokeDashoffset = String(len);
+        void thread.getBoundingClientRect();
+        thread.style.transition = '';
+        requestAnimationFrame(() => { thread.style.strokeDashoffset = '0'; });
+      }
+    } catch (err) {
+      thread.style.strokeDasharray = 'none';
+    }
+  }
+
+  addEventListener('resize', () => drawThread(false));
+  document.getElementById('clear').addEventListener('click', clearAll);
+
+  paint();
+  say('先穿「南码头」试试，线会跟着走');
+})();
+</script>
+</body>
+</html>

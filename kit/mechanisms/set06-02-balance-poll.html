@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>天平投票 · Balance Poll</title>
+<meta name="description" content="用天平做二选一投票：每一票是落进托盘的砝码，横梁随之倾斜、晃动，停在票数所指的位置。">
+<style>
+  @property --a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; --a: 0deg; transition: --a .62s var(--spring); }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 14px 16px;
+  }
+
+  .rig {
+    position: relative; height: 196px; overflow: hidden;
+    border-radius: 14px; background: var(--raised);
+  }
+  .beam {
+    position: absolute; left: 50%; top: 52px; width: 220px; height: 8px; margin-left: -110px;
+    border-radius: 4px; background: var(--ink);
+    transform-origin: 50% 50%; transform: rotate(var(--a));
+  }
+  .beam::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 13px; height: 13px;
+    margin: -6px 0 0 -6px; border-radius: 50%; background: var(--ink);
+    box-shadow: 0 0 0 3px var(--raised);
+  }
+  .post {
+    position: absolute; left: 50%; top: 58px; width: 10px; height: 96px; margin-left: -5px;
+    border-radius: 3px; background: var(--ink-2);
+  }
+  .foot {
+    position: absolute; left: 50%; bottom: 24px; width: 118px; height: 8px; margin-left: -59px;
+    border-radius: 4px; background: var(--ink-2);
+  }
+  .end {
+    position: absolute; top: 4px; width: 76px; height: 96px;
+    transform-origin: 50% 0; transform: rotate(calc(-1 * var(--a)));
+  }
+  .end--l { left: -38px; }
+  .end--r { right: -38px; }
+  .cord {
+    position: absolute; left: 50%; top: 4px; width: 1px; height: 22px;
+    margin-left: -.5px; background: var(--ink-2);
+  }
+  .pan {
+    position: absolute; left: 50%; top: 26px; width: 56px; height: 46px; margin-left: -28px;
+    border: 1.5px solid var(--ink-2); border-top-width: 3px; border-radius: 4px 4px 10px 10px;
+    background: var(--surface); overflow: hidden;
+  }
+  .pan__in {
+    position: absolute; inset: 0; display: grid; align-content: end; justify-content: center;
+    grid-template-columns: repeat(4, 7px); gap: 3px; padding: 4px;
+  }
+  .pan__in i {
+    display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink);
+    transform: scale(1); transition: transform .3s var(--spring);
+  }
+  .pan__in i.new { animation: drop .34s var(--spring); }
+  @keyframes drop {
+    from { transform: translateY(-18px) scale(.4); opacity: .4; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  .tally {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    margin: 12px 2px 0;
+  }
+  .tally__item {
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    padding: 0 2px; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .tally__item b {
+    font-size: var(--fs-num); line-height: 1.1; font-weight: 620; color: var(--ink);
+    font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  }
+  .lead { color: var(--ink); }
+
+  .options {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
+  }
+  .vote {
+    min-height: 44px; padding: 0 10px; border: 1px solid var(--rail); border-radius: 11px;
+    background: var(--surface); color: var(--ink); font: 500 var(--fs-body) var(--font);
+    cursor: pointer; transition: background .16s, border-color .16s, transform .16s var(--spring);
+  }
+  .vote:hover { background: var(--accent-soft); border-color: var(--ink-3); }
+  .vote:active { transform: scale(.98); }
+  .vote:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .reset {
+    margin-left: auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--rail);
+    border-radius: 8px; background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+  }
+  .reset:hover { color: var(--ink); border-color: var(--ink-3); }
+  .reset:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage { transition: none; }
+    .pan__in i, .vote { transition: none; }
+    .pan__in i.new { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <h1>天平投票</h1>
+  <p class="lede">每一票都是一颗砝码，落进托盘，横梁晃两下再停住。</p>
+
+  <section class="card">
+    <div class="rig" aria-hidden="true">
+      <span class="post"></span>
+      <span class="foot"></span>
+      <div class="beam">
+        <span class="end end--l">
+          <span class="cord"></span>
+          <span class="pan"><span class="pan__in" id="panA"></span></span>
+        </span>
+        <span class="end end--r">
+          <span class="cord"></span>
+          <span class="pan"><span class="pan__in" id="panB"></span></span>
+        </span>
+      </div>
+    </div>
+
+    <div class="tally">
+      <p class="tally__item"><span id="nameA">海边露营</span><b id="countA">0</b></p>
+      <p class="tally__item"><span id="nameB">山里徒步</span><b id="countB">0</b></p>
+    </div>
+
+    <div class="options" role="group" aria-label="为其中一个选项投票" id="options">
+      <button class="vote" type="button" id="voteA" aria-label="投海边，投票给海边露营">投海边</button>
+      <button class="vote" type="button" id="voteB" aria-label="投山里，投票给山里徒步">投山里</button>
+    </div>
+
+    <p class="hint">
+      <kbd>Tab</kbd>换选项 <kbd>Enter</kbd>投票
+      <button class="reset" type="button" id="reset">清空</button>
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const MAX_PIPS = 12;
+  const votes = { a: 0, b: 0 };
+
+  const stage = document.getElementById('stage');
+  const panA = document.getElementById('panA');
+  const panB = document.getElementById('panB');
+  const countA = document.getElementById('countA');
+  const countB = document.getElementById('countB');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function say(text) { live.textContent = text; }
+
+  function addPip(pan) {
+    if (pan.childElementCount >= MAX_PIPS) {
+      if (!reduce.matches) {
+        pan.firstElementChild.classList.add('new');
+        setTimeout(() => pan.firstElementChild && pan.firstElementChild.classList.remove('new'), 360);
+      }
+      return;
+    }
+    const pip = document.createElement('i');
+    if (!reduce.matches) pip.className = 'new';
+    pan.append(pip);
+  }
+
+  function paint(leadName) {
+    const total = votes.a + votes.b;
+    const tilt = Math.max(-16, Math.min(16, (votes.b - votes.a) * 3.4));
+    stage.style.setProperty('--a', tilt.toFixed(2) + 'deg');
+
+    countA.textContent = votes.a;
+    countB.textContent = votes.b;
+    countA.classList.toggle('lead', votes.a > votes.b);
+    countB.classList.toggle('lead', votes.b > votes.a);
+
+    const lead = total === 0 ? '' : (votes.a === votes.b ? '，平手' : (votes.a > votes.b ? '，海边领先' : '，山里领先'));
+    void lead;
+    document.getElementById('voteA').setAttribute('aria-label', '投海边，投票给海边露营。当前 ' + votes.a + ' 比 ' + votes.b);
+    document.getElementById('voteB').setAttribute('aria-label', '投山里，投票给山里徒步。当前 ' + votes.a + ' 比 ' + votes.b);
+  }
+
+  function cast(side) {
+    if (side === 'a') { votes.a += 1; addPip(panA); }
+    else { votes.b += 1; addPip(panB); }
+    const lead = paint();
+    const word = side === 'a' ? '海边' : '山里';
+    say(word + ' +1，' + votes.a + ' 比 ' + votes.b +
+      (votes.a === votes.b ? '，天平回到中间' : '，' + (votes.a > votes.b ? '海边' : '山里') + '那边沉下去'));
+    void lead;
+  }
+
+  const options = [document.getElementById('voteA'), document.getElementById('voteB')];
+  document.getElementById('voteA').addEventListener('click', () => cast('a'));
+  document.getElementById('voteB').addEventListener('click', () => cast('b'));
+
+  document.getElementById('options').addEventListener('keydown', ev => {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    ev.preventDefault();
+    const i = options.indexOf(document.activeElement);
+    const next = options[(i + (ev.key === 'ArrowRight' ? 1 : -1) + 2) % 2];
+    next.focus();
+  });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    votes.a = 0; votes.b = 0;
+    panA.textContent = ''; panB.textContent = '';
+    paint();
+    say('已清空，0 比 0，天平停在中间');
+  });
+
+  paint();
+  say('0 比 0，投一票看横梁往哪边沉');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>描边加载 · Edge Chase</title>
+<meta name="description" content="一条线沿边框奔跑，尾部加速追上头部，又再放开。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 22px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card { background: var(--surface); border: 1px solid var(--rail); border-radius: 18px; box-shadow: var(--shadow); padding: 16px; }
+
+  .ringstage {
+    position: relative; display: grid; place-items: center;
+    height: 214px; margin: 0 auto; overflow: hidden;
+  }
+  .ring { display: block; width: 176px; height: 176px; overflow: visible; }
+  .ring .rail { fill: none; stroke: var(--rail); stroke-width: 3; }
+  .ring .head {
+    fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round;
+    stroke-dasharray: 16 84; stroke-dashoffset: 0;
+    animation: run 1.5s linear infinite;
+  }
+  .ring .tail {
+    fill: none; stroke: var(--ink-2); stroke-width: 3; stroke-linecap: round;
+    stroke-dasharray: 30 70; stroke-dashoffset: -14;
+    animation: chase 2.7s cubic-bezier(.5, 0, .2, 1) infinite;
+  }
+  @keyframes run { to { stroke-dashoffset: -100; } }
+  @keyframes chase {
+    0% { stroke-dashoffset: -22; stroke-dasharray: 8 92; }
+    40% { stroke-dashoffset: -8; stroke-dasharray: 34 66; }
+    70% { stroke-dashoffset: -3; stroke-dasharray: 8 92; }
+    100% { stroke-dashoffset: -22; stroke-dasharray: 8 92; }
+  }
+  .card.is-paused .head, .card.is-paused .tail { animation-play-state: paused; }
+
+  .center {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; pointer-events: none;
+  }
+  .center b { font-size: var(--fs-num); font-weight: 620; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .center span { font-size: var(--fs-cap); color: var(--ink-2); }
+
+  .row { display: flex; gap: 10px; margin-top: 14px; }
+  .row button {
+    flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--rail);
+    background: var(--surface); color: var(--ink); font: 600 var(--fs-body)/1 var(--font);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: border-color .18s, background .18s;
+  }
+  .row button:hover { border-color: var(--ink-3); }
+  .row button:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .row button:active { background: var(--raised); }
+  .row button:disabled { opacity: .5; cursor: default; }
+
+  .bar { height: 4px; margin-top: 12px; border-radius: 2px; background: var(--rail); overflow: hidden; }
+  .bar i { display: block; width: 0%; height: 4px; border-radius: 2px; background: var(--ink); transition: width .2s linear; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 12px 0 0; font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font); color: var(--ink-2); text-align: center;
+  }
+  .status { margin: 8px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ring .head, .ring .tail { animation: none; }
+    .bar i { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>描边加载</h1>
+  <p class="lede">一条线沿边框跑，尾巴加速追上头，再放开。</p>
+
+  <section class="card" id="card">
+    <div class="ringstage">
+      <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+        <rect class="rail" x="12" y="12" width="176" height="176" rx="46" pathLength="100"/>
+        <rect class="tail" x="12" y="12" width="176" height="176" rx="46" pathLength="100"/>
+        <rect class="head" x="12" y="12" width="176" height="176" rx="46" pathLength="100"/>
+      </svg>
+      <div class="center">
+        <b id="pct" role="progressbar" aria-label="载入进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</b>
+        <span>正在载入</span>
+      </div>
+    </div>
+
+    <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+
+    <div class="row">
+      <button id="toggle" type="button">暂停</button>
+      <button id="restart" type="button">重来一遍</button>
+    </div>
+
+    <p class="hint"><kbd>空格</kbd> 暂停 / 继续 <kbd>R</kbd> 重来</p>
+    <p class="status" id="status" role="status" aria-live="polite">载入中，0%。</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const card = document.getElementById('card');
+  const pct = document.getElementById('pct');
+  const barFill = document.getElementById('barFill');
+  const status = document.getElementById('status');
+  const toggleBtn = document.getElementById('toggle');
+  const restartBtn = document.getElementById('restart');
+  const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const isReduce = () => reduceQuery.matches;
+
+  let value = 0;
+  let paused = false;
+  let timer = 0;
+  let lastSay = -1;
+
+  function paint() {
+    const v = Math.round(value);
+    pct.textContent = v + '%';
+    pct.setAttribute('aria-valuenow', String(v));
+    pct.setAttribute('aria-valuetext', v + '%');
+    barFill.style.width = v + '%';
+    if (v !== lastSay && v % 10 === 0) {
+      lastSay = v;
+      status.textContent = '载入中，' + v + '%。';
+    }
+  }
+
+  function step() {
+    if (paused) return;
+    value += 0.9;
+    let wrapped = false;
+    if (value >= 100) {
+      value = 0;
+      wrapped = true;
+    }
+    paint();
+    if (wrapped) status.textContent = '这一轮跑完，继续下一轮。';
+  }
+
+  function start() {
+    clearInterval(timer);
+    timer = 0;
+    if (isReduce() || paused) return;
+    timer = setInterval(step, 110);
+  }
+
+  function applyReduce() {
+    clearInterval(timer);
+    timer = 0;
+    value = 62;
+    paused = true;
+    lastSay = -1;
+    card.classList.add('is-paused');
+    toggleBtn.disabled = true;
+    toggleBtn.textContent = '已减弱动效';
+    paint();
+    status.textContent = '已减弱动效，进度停在 62%。';
+  }
+
+  function setPaused(next) {
+    if (isReduce()) next = true;
+    paused = next;
+    card.classList.toggle('is-paused', paused);
+    toggleBtn.disabled = isReduce();
+    toggleBtn.textContent = isReduce() ? '已减弱动效' : (paused ? '继续' : '暂停');
+    if (paused) {
+      clearInterval(timer);
+      timer = 0;
+      status.textContent = isReduce()
+        ? '已减弱动效，进度停在 ' + Math.round(value) + '%。'
+        : '已暂停在 ' + Math.round(value) + '%。';
+    } else {
+      start();
+      status.textContent = '继续载入。';
+    }
+  }
+
+  function restart() {
+    clearInterval(timer);
+    timer = 0;
+    if (isReduce()) { applyReduce(); return; }
+    paused = false;
+    card.classList.remove('is-paused');
+    toggleBtn.disabled = false;
+    toggleBtn.textContent = '暂停';
+    value = 0;
+    lastSay = -1;
+    paint();
+    status.textContent = '重来一遍，从 0% 开始。';
+    start();
+  }
+
+  toggleBtn.addEventListener('click', () => { if (!isReduce()) setPaused(!paused); });
+  restartBtn.addEventListener('click', restart);
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === ' ' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); if (!isReduce()) setPaused(!paused); }
+    else if (ev.key === 'r' || ev.key === 'R') restartBtn.click();
+  });
+
+  reduceQuery.addEventListener('change', () => {
+    if (reduceQuery.matches) applyReduce();
+    else {
+      paused = true;
+      card.classList.add('is-paused');
+      toggleBtn.disabled = false;
+      toggleBtn.textContent = '继续';
+      status.textContent = '已暂停在 ' + Math.round(value) + '%，按继续载入。';
+    }
+  });
+
+  if (reduceQuery.matches) {
+    applyReduce();
+  } else {
+    paint();
+    start();
+  }
+})();
+</script>
+</body>
+</html>

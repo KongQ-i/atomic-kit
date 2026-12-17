@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>幽灵补全 · Ghost Complete</title>
+<meta name="description" content="没有下拉框的自动补全：最可能的地址以灰字预先写出，Tab 接受，↑↓ 换候选。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+  }
+
+  .label { display: block; margin-bottom: 8px; font-size: var(--fs-cap); color: var(--ink-2); }
+  .field-wrap {
+    position: relative; height: 54px;
+    border: 1px solid var(--rail); border-radius: 12px; background: var(--surface);
+    transition: border-color .18s, box-shadow .18s;
+  }
+  .field-wrap:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  /* 灰字建议：整行都用同一套字号和内边距，前段透明、后段灰 */
+  .ghost {
+    position: absolute; inset: 1px; display: flex; align-items: center;
+    padding: 0 13px; overflow: hidden; white-space: pre; pointer-events: none;
+    font: 400 var(--fs-title)/1.3 var(--font);
+  }
+  .ghost span { display: inline-block; }
+  .ghost__typed { color: transparent; }
+  .ghost__rest { color: var(--ink-2); }
+
+  .field-wrap input {
+    position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px);
+    margin: 0; padding: 0 13px; border: 0; background: transparent;
+    color: var(--ink); font: 400 var(--fs-title)/1.3 var(--font); outline: none;
+  }
+  .field-wrap input::placeholder { color: var(--ink-2); }
+
+  /* 候选地址：一眼看见补全池里有哪几个域名，点一下即采用 */
+  .sugg { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+  .sugg button {
+    min-height: 44px; max-width: 100%; padding: 6px 12px;
+    border: 1px solid var(--rail); border-radius: 10px; background: var(--surface);
+    color: var(--ink-2); font: 400 var(--fs-body)/1.25 var(--font); text-align: left;
+    white-space: normal; overflow-wrap: anywhere; cursor: pointer;
+    transition: color .14s, border-color .14s;
+  }
+  .sugg button:hover, .sugg button:focus-visible { color: var(--ink); border-color: var(--ink); outline: none; }
+
+  .list { list-style: none; margin: 10px 0 0; padding: 0; }
+  .list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 40px; border-bottom: 1px solid var(--rail);
+  }
+  .list li:last-child { border-bottom: 0; }
+  .list .addr {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--fs-body); color: var(--ink);
+  }
+  .del {
+    flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--ink-2); font: 400 var(--fs-title) var(--font);
+    cursor: pointer; transition: color .15s, background .15s;
+  }
+  .del:hover { color: var(--ink); background: var(--raised); }
+  .del:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); color: var(--ink); }
+
+  .hint { margin: 14px 0 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .status { margin: 6px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .field-wrap, .del { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>幽灵补全</h1>
+  <p class="lede">建议以灰字跟在光标后：Tab 接受，继续输入即细化，↑↓ 换一个候选。</p>
+
+  <section class="card">
+    <label class="label" for="addr">收件人</label>
+    <div class="field-wrap">
+      <div class="ghost" id="ghost" aria-hidden="true"><span class="ghost__typed" id="ghost-typed"></span><span class="ghost__rest" id="ghost-rest"></span></div>
+      <input id="addr" type="text" role="textbox" aria-autocomplete="inline"
+             autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="输入地址，如 ada" aria-describedby="hint">
+    </div>
+
+    <div class="sugg" id="sugg" hidden></div>
+    <ul class="list" id="list" hidden></ul>
+
+    <p class="hint" id="hint"><kbd>Tab</kbd>或<kbd>→</kbd>接受 · <kbd>↑</kbd><kbd>↓</kbd>换候选 · <kbd>Enter</kbd>添加</p>
+    <p class="status" id="live" role="status" aria-live="polite">输入地址开始补全</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const PEOPLE = [
+    'ada@studio.cn',
+    'ada.lin@studio.cn',
+    'ada.wu@post.io',
+    'ada@loom.dev',
+    'bo@studio.cn',
+    'chen@loom.dev',
+    'dara@post.io',
+    'wen@studio.cn'
+  ];
+
+  /* 补全区按这些域名接龙：@ 之后只补域名部分 */
+  const DOMAINS = [
+    'gmail.com',
+    'outlook.com',
+    'qq.com',
+    '163.com',
+    'company.cn',
+    'studio.cn',
+    'loom.dev',
+    'post.io'
+  ];
+
+  const input = document.getElementById('addr');
+  const ghostTyped = document.getElementById('ghost-typed');
+  const ghostRest = document.getElementById('ghost-rest');
+  const sugg = document.getElementById('sugg');
+  const list = document.getElementById('list');
+  const live = document.getElementById('live');
+
+  const state = { matches: [], index: 0, added: [] };
+  /* 本地部分 a-z0-9._%+- ；域名允许子域；顶级域 2–24 位 */
+  const EMAIL = /^[a-z0-9._%+-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}$/i;
+
+  function say(text) { live.textContent = text; }
+
+  function paintGhost() {
+    const typed = input.value;
+    const match = state.matches[state.index];
+    ghostTyped.textContent = typed;
+    ghostRest.textContent = match && match.length > typed.length ? match.slice(typed.length) : '';
+  }
+
+  function paintSugg() {
+    sugg.textContent = '';
+    const top = state.matches.slice(0, 4);
+    top.forEach((addr, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = addr;
+      btn.setAttribute('aria-label', '使用候选 ' + addr);
+      btn.addEventListener('click', () => { state.index = i; accept(); });
+      sugg.append(btn);
+    });
+    sugg.hidden = top.length === 0;
+  }
+
+  /* 一条路径出候选：@ 之后接域名，含 name@ / name@gm / name@gmail. 这类半成品 */
+  function candidatesFor(typed) {
+    if (!typed) return [];
+    const q = typed.toLowerCase();
+    const at = q.lastIndexOf('@');
+    const domainHits = [];
+    if (at > -1) {
+      const local = typed.slice(0, at);
+      const part = q.slice(at + 1);
+      if (local) {
+        DOMAINS.forEach(d => {
+          if (d.indexOf(part) === 0 && d.length > part.length) domainHits.push(local + '@' + d);
+        });
+      }
+    }
+    const peopleHits = PEOPLE
+      .filter(p => p.length > typed.length && p.toLowerCase().indexOf(q) === 0)
+      .sort((a, b) => a.length - b.length || a.localeCompare(b));
+    const seen = new Set();
+    return domainHits.concat(peopleHits).filter(addr => {
+      const key = addr.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  function refresh() {
+    const typed = input.value;
+    state.matches = candidatesFor(typed);
+    if (state.index >= state.matches.length) state.index = 0;
+    paintGhost();
+    paintSugg();
+  }
+
+  function cycle(dir) {
+    if (!state.matches.length) return;
+    state.index = (state.index + dir + state.matches.length) % state.matches.length;
+    paintGhost();
+    say('候选 ' + state.matches[state.index] + '，' + (state.index + 1) + ' / ' + state.matches.length);
+  }
+
+  function accept() {
+    const match = state.matches[state.index];
+    if (!match) return false;
+    input.value = match;
+    try { input.setSelectionRange(match.length, match.length); } catch (err) {}
+    refresh();
+    say('已接受 ' + match);
+    return true;
+  }
+
+  function paintList() {
+    list.textContent = '';
+    state.added.forEach((addr, i) => {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.className = 'addr';
+      span.textContent = addr;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'del';
+      btn.setAttribute('aria-label', '移除 ' + addr);
+      btn.textContent = '×';
+      btn.addEventListener('click', () => {
+        state.added.splice(i, 1);
+        paintList();
+        say('已移除 ' + addr);
+        input.focus();
+      });
+      li.append(span, btn);
+      list.append(li);
+    });
+    list.hidden = state.added.length === 0;
+  }
+
+  function commit() {
+    let value = input.value.trim();
+    if (!value) return;
+    const match = state.matches[state.index];
+    if (match) {
+      value = match;
+      input.value = value;
+    }
+    if (!EMAIL.test(value)) { say('地址还不完整'); return; }
+    if (state.added.indexOf(value) !== -1) {
+      say('已经在列表里');
+      input.select();
+      return;
+    }
+    state.added.push(value);
+    paintList();
+    input.value = '';
+    state.index = 0;
+    refresh();
+    say('已添加 ' + value);
+    input.focus();
+  }
+
+  input.addEventListener('input', () => {
+    state.index = 0;
+    refresh();
+  });
+
+  input.addEventListener('keydown', ev => {
+    if (ev.key === 'Tab') {
+      /* Shift+Tab 一律放行，否则列表里有候选时会把焦点困在输入框 */
+      if (ev.shiftKey) return;
+      if (state.matches[state.index]) { ev.preventDefault(); accept(); }
+      return;
+    }
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); cycle(1); return; }
+    if (ev.key === 'ArrowUp') { ev.preventDefault(); cycle(-1); return; }
+    if (ev.key === 'ArrowRight') {
+      if (input.selectionStart === input.value.length && state.matches[state.index]) {
+        ev.preventDefault();
+        accept();
+      }
+      return;
+    }
+    if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+  });
+
+  refresh();
+  say('输入地址开始补全，@ 之后按常见域名接龙');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Atomic components",
+    "description": "187 self-contained UI components (133 clean-room rewrites + 54 MIT-derived UI Moments originals): the Agent gets an atomic_kit tool to search and fetch sources (it consults the library by default when building UI); a Components panel in the composer dock browses, previews and copies them.",
+    "detail": "docs/DETAIL.md"
+  }
+}

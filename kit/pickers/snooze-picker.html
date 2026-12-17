@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>稍后提醒 · Snooze Picker</title>
+<meta name="description" content="沿着从现在到下周的标尺拖一下铃铛即可稍后提醒：临近的几个小时占据更多空间，滑块吸附到常用时间，夜间时段以阴影标出。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+  }
+
+  .value {
+    margin: 0; font-size: var(--fs-num); font-weight: 620; line-height: 28px;
+    letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  }
+  .sub { margin: 1px 0 0; font-size: var(--fs-cap); line-height: 17px; color: var(--ink-2); }
+
+  .ruler {
+    position: relative; height: 120px; margin-top: 12px; border-radius: 12px;
+    background: var(--raised); overflow: hidden; touch-action: none;
+    cursor: grab; user-select: none;
+  }
+  .ruler.is-drag { cursor: grabbing; }
+  .night {
+    position: absolute; top: 0; bottom: 0;
+    background: var(--ink-3); opacity: .16;
+  }
+  .daytick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-3); opacity: .5; }
+
+  .bell {
+    position: absolute; top: 50%; width: 44px; height: 44px; padding: 0; margin: 0;
+    display: grid; place-items: center; border-radius: 50%; z-index: 2;
+    border: 1px solid var(--rail); background: var(--surface); box-shadow: var(--shadow);
+    cursor: grab; touch-action: none; transform: translate(-50%, -50%);
+    transition: transform .2s var(--spring), box-shadow .18s, border-color .18s;
+  }
+  .bell::after { content: ""; display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+  .bell::before {
+    content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 120px;
+    margin-left: -1px; background: var(--ink); opacity: .35;
+  }
+  .bell:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .bell.is-drag { cursor: grabbing; transform: translate(-50%, -50%) scale(1.08); }
+
+  .ruler-labels { position: relative; height: 18px; margin-top: 6px; }
+  .ruler-labels span {
+    position: absolute; top: 0; font-size: var(--fs-cap); line-height: 18px;
+    color: var(--ink-2); white-space: nowrap;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chip {
+    flex: 1 1 calc(33.333% - 4px); min-width: 0; min-height: 44px; padding: 0 8px;
+    border: 1px solid var(--rail); border-radius: 10px; background: var(--surface);
+    color: var(--ink-2); font: 500 var(--fs-cap) var(--font); white-space: nowrap;
+    cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+  }
+  .chip:hover { color: var(--ink); border-color: var(--ink-3); }
+  .chip[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); background: var(--accent-soft); }
+  .chip:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+  .hint p { margin: 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); white-space: nowrap; }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .undo {
+    flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2); font: 500 var(--fs-cap) var(--font);
+    cursor: pointer; transition: color .15s, border-color .15s;
+  }
+  .undo:hover { color: var(--ink); border-color: var(--ink-3); }
+  .undo:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .status { margin: 8px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 18px; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bell, .chip, .undo { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>稍后提醒</h1>
+  <p class="lede">沿标尺拖动铃铛，松手即推迟；临近的几个小时占更多空间，松手会吸附到常用时间。</p>
+
+  <section class="card">
+    <p class="value" id="value">明天 09:00</p>
+    <p class="sub" id="sub">约 11 小时后</p>
+
+    <div class="ruler" id="ruler">
+      <div class="nightlayer" id="night" aria-hidden="true"></div>
+      <div id="ticks" aria-hidden="true"></div>
+      <button class="bell" id="bell" type="button" role="slider" aria-label="稍后提醒时间"
+              aria-valuemin="0" aria-valuemax="10080" aria-valuenow="30" aria-valuetext="30 分钟"></button>
+    </div>
+    <div class="ruler-labels" aria-hidden="true">
+      <span id="lab-now">现在</span>
+      <span id="lab-day">1 天</span>
+      <span id="lab-week">1 周</span>
+    </div>
+
+    <div class="chips" role="group" aria-label="常用推迟时间">
+      <button class="chip" type="button" data-min="10">10 分</button>
+      <button class="chip" type="button" data-min="30">30 分</button>
+      <button class="chip" type="button" data-min="60">1 时</button>
+      <button class="chip" type="button" data-min="180">3 时</button>
+      <button class="chip" type="button" data-min="1440">1 天</button>
+      <button class="chip" type="button" data-min="10080">1 周</button>
+    </div>
+
+    <div class="hint">
+      <p><kbd>←</kbd><kbd>→</kbd>微调 <kbd>↑</kbd><kbd>↓</kbd>建议 <kbd>Enter</kbd>推迟</p>
+      <button class="undo" id="undo" type="button">撤销</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const DAY = 1440, WEEK = 7 * DAY;
+  const K = 30;                                  // 压缩系数：临近几小时占更多空间
+  const DETENTS = [10, 30, 60, 180, 1440, 10080];
+  const START = 30;
+  const LMAX = Math.log(1 + WEEK / K);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const frac = m => Math.log(1 + clamp(m, 0, WEEK) / K) / LMAX;
+  const inv = f => K * (Math.exp(clamp(f, 0, 1) * LMAX) - 1);
+
+  const base = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const day0 = new Date(base.getFullYear(), base.getMonth(), base.getDate()).getTime();
+
+  const ruler = document.getElementById('ruler');
+  const night = document.getElementById('night');
+  const ticks = document.getElementById('ticks');
+  const bell = document.getElementById('bell');
+  const valueEl = document.getElementById('value');
+  const subEl = document.getElementById('sub');
+  const statusEl = document.getElementById('status');
+  const chips = Array.from(document.querySelectorAll('.chip'));
+
+  let minutes = START;
+  let applied = false;
+  let undoSaved = null;
+  let drag = null;
+  let dragStart = 0;
+
+  function at(m) { return new Date(base.getTime() + m * 60000); }
+
+  function targetText(m) {
+    const d = at(m);
+    const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - day0) / 86400000);
+    const time = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (diff === 0) return '今天 ' + time;
+    if (diff === 1) return '明天 ' + time;
+    if (diff >= 7) return '下周 ' + time;
+    return '周' + '日一二三四五六'[d.getDay()] + ' ' + time;
+  }
+
+  function relText(m) {
+    if (m < 60) return m + ' 分钟';
+    if (m < DAY) return (m / 60).toFixed(1).replace(/\.0$/, '') + ' 小时';
+    return (m / DAY).toFixed(1).replace(/\.0$/, '') + ' 天';
+  }
+
+  function paint() {
+    const f = frac(minutes);
+    bell.style.left = (f * 100) + '%';
+    bell.setAttribute('aria-valuenow', String(minutes));
+    bell.setAttribute('aria-valuetext', targetText(minutes));
+    valueEl.textContent = targetText(minutes);
+    subEl.textContent = '约 ' + relText(minutes) + '后';
+    chips.forEach(c => {
+      c.setAttribute('aria-pressed', Number(c.dataset.min) === minutes ? 'true' : 'false');
+    });
+  }
+
+  function say(text) { statusEl.textContent = text; }
+
+  /* 夜间时段（22:00–07:00）按压缩后的刻度画阴影 */
+  (function bands() {
+    const runs = [];
+    let from = null;
+    for (let m = 0; m <= WEEK; m += 5) {
+      const h = at(m).getHours();
+      const isNight = h < 7 || h >= 22;
+      if (isNight && from === null) from = m;
+      if (!isNight && from !== null) { runs.push([from, m]); from = null; }
+    }
+    if (from !== null) runs.push([from, WEEK]);
+    runs.forEach(([a, b]) => {
+      const el = document.createElement('div');
+      el.className = 'night';
+      el.style.left = (frac(a) * 100) + '%';
+      el.style.width = ((frac(b) - frac(a)) * 100) + '%';
+      night.append(el);
+    });
+    for (let i = 1; i < 7; i++) {
+      const t = document.createElement('div');
+      t.className = 'daytick';
+      t.style.left = (frac(i * DAY) * 100) + '%';
+      ticks.append(t);
+    }
+  })();
+
+  const labNow = document.getElementById('lab-now');
+  const labDay = document.getElementById('lab-day');
+  const labWeek = document.getElementById('lab-week');
+  const place = (el, f, anchor) => {
+    el.style.left = (f * 100) + '%';
+    el.style.transform = 'translateX(' + anchor + ')';
+  };
+  place(labNow, 0, '0');
+  place(labDay, frac(DAY), '-50%');
+  place(labWeek, 1, '-100%');
+
+  function set(raw, quiet, snap) {
+    if (!applied && undoSaved === null) undoSaved = minutes;
+    let m = clamp(Math.round(raw), 0, WEEK);
+    if (snap) {
+      const f = frac(m);
+      const w = ruler.clientWidth || 1;
+      let best = null, bestPx = 14;
+      DETENTS.forEach(d => {
+        const px = Math.abs(frac(d) - f) * w;
+        if (px < bestPx) { bestPx = px; best = d; }
+      });
+      if (best !== null) m = best;
+    }
+    if (m === minutes) return;
+    minutes = m;
+    paint();
+    if (!quiet) say(targetText(minutes) + '，约 ' + relText(minutes) + '后');
+  }
+
+  function minuteAt(clientX) {
+    const r = ruler.getBoundingClientRect();
+    return inv(clamp((clientX - r.left) / r.width, 0, 1));
+  }
+
+  function applyNow() {
+    if (undoSaved === null) undoSaved = minutes;
+    applied = true;
+    statusEl.textContent = '已推迟到 ' + targetText(minutes) + ' · Z 撤销';
+  }
+
+  ruler.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    bell.focus();
+    ruler.classList.add('is-drag');
+    bell.setPointerCapture(ev.pointerId);
+    drag = ev.pointerId;
+    dragStart = minutes;
+    set(minuteAt(ev.clientX), true, true);
+  });
+
+  bell.addEventListener('pointermove', ev => {
+    if (drag === null || ev.pointerId !== drag) return;
+    set(minuteAt(ev.clientX), true, true);
+  });
+
+  function release(ev) {
+    if (drag === null || (ev && ev.pointerId !== drag)) return;
+    drag = null;
+    ruler.classList.remove('is-drag');
+    set(minuteAt(ev.clientX), true, true);
+    applyNow();
+  }
+  bell.addEventListener('pointerup', release);
+  bell.addEventListener('pointercancel', ev => {
+    if (drag === null || ev.pointerId !== drag) return;
+    drag = null;
+    ruler.classList.remove('is-drag');
+    minutes = dragStart;
+    paint();
+  });
+
+  function undo() {
+    if (!applied) { say('还没有推迟'); return; }
+    if (undoSaved !== null) { minutes = undoSaved; }
+    applied = false;
+    undoSaved = null;
+    paint();
+    statusEl.textContent = '已撤销';
+    say('已撤销');
+  }
+
+  bell.addEventListener('keydown', ev => {
+    const step = ev.shiftKey ? 60 : 5;
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      set(minutes + (ev.key === 'ArrowLeft' ? -step : step), false, false);
+    } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      const dir = ev.key === 'ArrowUp' ? -1 : 1;
+      const i = DETENTS.indexOf(minutes);
+      if (i >= 0) {
+        set(DETENTS[clamp(i + dir, 0, DETENTS.length - 1)], false, false);
+      } else {
+        const next = dir > 0
+          ? DETENTS.find(d => d > minutes)
+          : DETENTS.slice().reverse().find(d => d < minutes);
+        set(next === undefined ? minutes : next, false, false);
+      }
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      applyNow();
+    }
+  });
+
+  document.addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key !== 'z' && ev.key !== 'Z') return;
+    if (ev.target && ev.target.closest && ev.target.closest('input, textarea, [contenteditable]')) return;
+    ev.preventDefault();
+    undo();
+  });
+
+  chips.forEach(c => {
+    c.addEventListener('click', () => {
+      set(Number(c.dataset.min), false, false);
+      applyNow();
+    });
+  });
+
+  document.getElementById('undo').addEventListener('click', undo);
+
+  valueEl.textContent = targetText(START);
+  paint();
+})();
+</script>
+</body>
+</html>

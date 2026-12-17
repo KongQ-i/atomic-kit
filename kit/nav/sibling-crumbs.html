@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>旁支路径 · Sibling Crumbs</title>
+<meta name="description" content="能横向移动的面包屑：每一级就地展开同级项，每个分支记住你在其中到过哪里。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .crumbs-wrap { position: relative; min-height: 0; padding-bottom: 6px; }
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 44px; }
+  .crumb {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 44px; min-width: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 9px;
+    background: transparent; color: var(--ink-2);
+    font: 400 var(--fs-body)/1 var(--font); cursor: pointer;
+    transition: background .14s, color .14s;
+  }
+  .crumb:hover { background: var(--raised); color: var(--ink); }
+  .crumb:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink-3) inset; }
+  .crumb[aria-expanded="true"] { background: var(--accent-soft); color: var(--ink); }
+  .crumb:last-of-type { color: var(--ink); font-weight: 600; }
+  .crumb svg { opacity: .75; }
+  .sep { color: var(--ink-2); font-size: var(--fs-cap); user-select: none; padding: 0 1px; }
+
+  .siblings {
+    position: absolute; top: 48px; min-width: 168px; padding: 5px; z-index: 3;
+    border-radius: 12px; background: var(--surface);
+    border: 1px solid var(--rail); box-shadow: var(--shadow);
+    transform-origin: top left;
+    animation: drop .2s var(--spring) both;
+  }
+  @keyframes drop { from { opacity: 0; transform: translateY(-5px) scale(.97); } to { opacity: 1; transform: none; } }
+
+  .sib {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
+    padding: 0 10px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--ink); font: 400 var(--fs-body)/1 var(--font); text-align: left; cursor: pointer;
+    transition: background .14s;
+  }
+  .sib span { flex: 1; }
+  .sib i { font-style: normal; color: var(--ink-2); font-size: var(--fs-cap); opacity: 0; }
+  .sib:hover, .sib:focus-visible { background: var(--accent-soft); }
+  .sib:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .sib[aria-checked="true"] { font-weight: 600; }
+  .sib[aria-checked="true"] i { opacity: 1; }
+
+  .doc { margin-top: 14px; min-height: 116px; padding: 12px; border-radius: 10px; background: var(--raised); }
+  .doc b { display: block; font-size: var(--fs-body); font-weight: 650; }
+  .doc span { color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .hint { margin: 12px 0 0; color: var(--ink-2); font-size: var(--fs-cap); }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .status { margin: 6px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .crumb, .sib { transition: none; }
+    .siblings { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>旁支路径</h1>
+  <p class="lede">点任意一级就地展开同级项横向切过去；每个分支都会记住你在里面到过的位置。</p>
+
+  <section class="card">
+    <div class="crumbs-wrap" id="wrap">
+      <nav class="crumbs" id="crumbs" aria-label="路径"></nav>
+    </div>
+
+    <div class="doc">
+      <b id="leafName">组件</b>
+      <span id="leafPath">工作区 / 项目 / 设计 / 组件</span>
+    </div>
+
+    <p class="hint"><kbd>←</kbd><kbd>→</kbd> 选级 · <kbd>↓</kbd> 展开同级 · <kbd>↑</kbd><kbd>↓</kbd> 选择 · <kbd>Enter</kbd> · <kbd>Esc</kbd></p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const NODES = {
+    work:    { label: '工作区', children: ['proj', 'quote', 'meeting'] },
+    team:    { label: '团队', children: ['member', 'hiring'] },
+    archive: { label: '归档', children: ['old'] },
+
+    proj:    { label: '项目', children: ['design', 'dev', 'mkt'] },
+    quote:   { label: '报价', children: ['q1', 'q2'] },
+    meeting: { label: '会议', children: ['weekly', 'review'] },
+
+    design:  { label: '设计', children: ['comp', 'icon', 'spec'] },
+    dev:     { label: '研发', children: ['api', 'app'] },
+    mkt:     { label: '市场', children: [] },
+
+    comp: { label: '组件', children: [] },
+    icon: { label: '图标', children: [] },
+    spec: { label: '规范', children: [] },
+    api:  { label: '接口', children: [] },
+    app:  { label: '客户端', children: [] },
+
+    q1: { label: '一季度', children: [] },
+    q2: { label: '二季度', children: [] },
+    weekly: { label: '周会', children: [] },
+    review: { label: '评审', children: [] },
+    member: { label: '成员', children: [] },
+    hiring: { label: '招聘', children: [] },
+    old:    { label: '往年', children: [] }
+  };
+  const ROOT = ['work', 'team', 'archive'];
+
+  const wrap = document.getElementById('wrap');
+  const crumbs = document.getElementById('crumbs');
+  const live = document.getElementById('live');
+  const leafName = document.getElementById('leafName');
+  const leafPath = document.getElementById('leafPath');
+
+  const memory = {};              // 父节点 id -> 上次选中的子节点 id
+  let trail = ['work', 'proj', 'design', 'comp'];
+  let openIndex = -1;
+  let sibEl = null;
+
+  const say = t => { live.textContent = t; };
+  const label = id => NODES[id].label;
+  /* 第 i 级的同级项 = 第 i-1 级的子项；第 0 级用根列表 */
+  const siblingsOf = i => (i <= 0 ? ROOT : NODES[trail[i - 1]].children);
+
+  function complete(prefix) {
+    const out = prefix.slice();
+    while (out.length < 6) {
+      const last = out[out.length - 1];
+      const kids = NODES[last].children;
+      if (!kids.length) break;
+      out.push(kids.indexOf(memory[last]) >= 0 ? memory[last] : kids[0]);
+    }
+    return out;
+  }
+
+  function render() {
+    crumbs.textContent = '';
+    trail.forEach((id, i) => {
+      if (i > 0) {
+        const sep = document.createElement('span');
+        sep.className = 'sep';
+        sep.textContent = '/';
+        sep.setAttribute('aria-hidden', 'true');
+        crumbs.append(sep);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'crumb';
+      btn.dataset.i = String(i);
+      btn.setAttribute('aria-haspopup', 'menu');
+      btn.setAttribute('aria-expanded', String(openIndex === i));
+      btn.textContent = label(id);
+
+      if (openIndex === i) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '8');
+        svg.setAttribute('height', '8');
+        svg.setAttribute('viewBox', '0 0 8 8');
+        svg.setAttribute('aria-hidden', 'true');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', 'M1 2.5 4 5.5 7 2.5');
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', 'currentColor');
+        path.setAttribute('stroke-width', '1.5');
+        path.setAttribute('stroke-linecap', 'round');
+        svg.append(path);
+        btn.append(svg);
+      }
+      crumbs.append(btn);
+    });
+
+    const last = trail[trail.length - 1];
+    leafName.textContent = label(last);
+    leafPath.textContent = trail.map(label).join(' / ');
+  }
+
+  function closeSiblings() {
+    const box = sibEl;
+    sibEl = null;
+    openIndex = -1;
+    if (box) box.remove();
+    [...crumbs.querySelectorAll('.crumb')].forEach(b => b.setAttribute('aria-expanded', 'false'));
+  }
+
+  function openSiblings(i, focus) {
+    closeSiblings();
+    openIndex = i;
+    const ids = siblingsOf(i);
+
+    const box = document.createElement('div');
+    box.className = 'siblings';
+    box.setAttribute('role', 'menu');
+    box.setAttribute('aria-label', (i === 0 ? '顶层' : label(trail[i - 1])) + '的同级项');
+
+    ids.forEach((id, k) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sib';
+      btn.setAttribute('role', 'menuitemradio');
+      const on = trail[i] === id;
+      btn.setAttribute('aria-checked', String(on));
+      btn.dataset.id = id;
+      btn.tabIndex = on ? 0 : (k === 0 ? 0 : -1);
+      btn.innerHTML = '<span></span><i>当前</i>';
+      btn.querySelector('span').textContent = label(id);
+      box.append(btn);
+    });
+
+    const anchor = crumbs.querySelector('.crumb[data-i="' + i + '"]');
+    const base = wrap.getBoundingClientRect();
+    const r = anchor ? anchor.getBoundingClientRect() : base;
+    const left = Math.min(Math.max(0, r.left - base.left), Math.max(0, base.width - 176));
+    box.style.left = left + 'px';
+    wrap.append(box);
+    sibEl = box;
+
+    crumbs.querySelectorAll('.crumb').forEach(b => {
+      b.setAttribute('aria-expanded', String(Number(b.dataset.i) === i));
+    });
+
+    if (focus) {
+      const checked = box.querySelector('[aria-checked="true"]') || box.querySelector('.sib');
+      if (checked) { checked.tabIndex = 0; checked.focus(); }
+    }
+    say('同级项：' + ids.map(label).join('、'));
+  }
+
+  function pick(i, id) {
+    if (i > 0) memory[trail[i - 1]] = id;
+    trail = complete(trail.slice(0, i).concat([id]));
+    closeSiblings();
+    render();
+    const crumb = crumbs.querySelector('.crumb[data-i="' + i + '"]');
+    if (crumb) crumb.focus();
+    say('已切换到 ' + label(id) + '，当前在 ' + label(trail[trail.length - 1]));
+  }
+
+  /* 点击身体：面包屑开合同级 / 同级项选中 */
+  wrap.addEventListener('click', ev => {
+    const sib = ev.target.closest('.sib');
+    if (sib) { pick(openIndex, sib.dataset.id); return; }
+
+    const crumb = ev.target.closest('.crumb');
+    if (!crumb) return;
+    const i = Number(crumb.dataset.i);
+    if (openIndex === i) closeSiblings();
+    else openSiblings(i, false);
+  });
+
+  /* 指针在菜单项上移动时同步焦点，键盘焦点始终落在当前项上 */
+  wrap.addEventListener('pointerover', ev => {
+    const sib = ev.target.closest('.sib');
+    if (!sib || document.activeElement === sib) return;
+    sib.focus();
+  });
+
+  crumbs.addEventListener('keydown', ev => {
+    const crumb = ev.target.closest ? ev.target.closest('.crumb') : null;
+    if (!crumb) return;
+    const i = Number(crumb.dataset.i);
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      const next = crumbs.querySelector('.crumb[data-i="' + (i + (ev.key === 'ArrowRight' ? 1 : -1)) + '"]');
+      if (next) next.focus();
+    } else if (ev.key === 'ArrowDown' || ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      openSiblings(i, true);
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeSiblings();
+    }
+  });
+
+  wrap.addEventListener('keydown', ev => {
+    const sib = ev.target.closest ? ev.target.closest('.sib') : null;
+    if (!sib) return;
+    const all = [...sibEl.querySelectorAll('.sib')];
+    const k = all.indexOf(sib);
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      const n = (k + (ev.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length;
+      all.forEach((b, j) => { b.tabIndex = j === n ? 0 : -1; });
+      all[n].focus();
+    } else if (ev.key === 'Home' || ev.key === 'End') {
+      ev.preventDefault();
+      const n = ev.key === 'Home' ? 0 : all.length - 1;
+      all.forEach((b, j) => { b.tabIndex = j === n ? 0 : -1; });
+      all[n].focus();
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      pick(openIndex, sib.dataset.id);
+    } else if (ev.key === 'Tab') {
+      ev.preventDefault();
+      const i = openIndex;
+      const list = [...crumbs.querySelectorAll('.crumb')];
+      const cur = list.findIndex(b => Number(b.dataset.i) === i);
+      const next = cur + (ev.shiftKey ? -1 : 1);
+      closeSiblings();
+      if (next >= 0 && next < list.length) list[next].focus();
+      else if (cur >= 0) list[cur].focus();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      const i = openIndex;
+      closeSiblings();
+      const crumb = crumbs.querySelector('.crumb[data-i="' + i + '"]');
+      if (crumb) crumb.focus();
+    }
+  });
+  wrap.addEventListener('focusout', ev => {
+    if (sibEl && !wrap.contains(ev.relatedTarget)) closeSiblings();
+  });
+
+  document.addEventListener('pointerdown', ev => {
+    if (!sibEl) return;
+    if (!sibEl.contains(ev.target) && !ev.target.closest('.crumb')) closeSiblings();
+  });
+
+  render();
+  crumbs.querySelector('.crumb').focus();
+  say('当前位置：' + trail.map(label).join(' / '));
+})();
+</script>
+</body>
+</html>

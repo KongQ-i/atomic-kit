@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>拉弓发送 · Bowstring Send</title>
+<meta name="description" content="把消息当箭拉出去：张力随拉距的平方增长，松手按力度分为普通、优先、紧急；拉得太少就取消。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+
+  .bow {
+    position: relative; height: 152px; overflow: hidden;
+    border-radius: 12px; background: var(--raised);
+    touch-action: none; cursor: grab;
+  }
+  .bow.is-drag { cursor: grabbing; }
+  .bow:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .bow svg { display: block; width: 100%; height: 100%; }
+  #rig { transition: transform .42s var(--spring); }
+  #tremble { transform-origin: 235px 76px; }
+  .bow.is-full #tremble { animation: tremble .12s linear infinite alternate; }
+  @keyframes tremble {
+    from { transform: translate(-0.8px, 0.6px) rotate(-.25deg); }
+    to { transform: translate(0.8px, -0.6px) rotate(.25deg); }
+  }
+
+  .tension {
+    position: relative; height: 6px; margin: 12px 4px 0;
+    border-radius: 3px; background: var(--rail); overflow: hidden;
+  }
+  .tension__fill {
+    display: block; height: 100%; width: 0; border-radius: 3px;
+    background: var(--ink);
+  }
+  .scale {
+    display: flex; justify-content: space-between; margin: 6px 4px 0;
+    font-size: var(--fs-cap); color: var(--ink-2); font-variant-numeric: tabular-nums;
+  }
+  .zone { text-align: center; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 8px; margin: 12px 2px 0;
+    font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    .bow.is-full #tremble { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>拉弓发送</h1>
+  <p class="lede">把消息往后拉，越拉张力越大；松手按力度发出去，拉得太少就作废。</p>
+
+  <section class="card">
+    <div class="bow" id="bow" tabindex="0" role="slider"
+         aria-label="拉弓力度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+         aria-valuetext="还没拉">
+      <svg viewBox="0 0 340 152" aria-hidden="true">
+        <!-- 弓背：向右凸、凸向目标 -->
+        <path d="M200 14 Q270 76 200 138" fill="none" stroke="var(--ink-2)" stroke-width="3" stroke-linecap="round"></path>
+        <!-- 握把：弓背最右边一段加粗 -->
+        <path d="M235 64 L235 88" stroke="var(--ink-2)" stroke-width="5.5" stroke-linecap="round"></path>
+        <!-- 弦：两端挂在弓梢上，中点即搭箭点 -->
+        <path id="string" d="M200 14 L200 76 L200 138" fill="none" stroke="var(--ink-3)" stroke-width="1.4"></path>
+        <circle cx="200" cy="14" r="2.4" fill="var(--ink-2)"></circle>
+        <circle cx="200" cy="138" r="2.4" fill="var(--ink-2)"></circle>
+        <g id="rig">
+          <g id="tremble">
+            <!-- 箭杆：杆尾搭在弦中点上 -->
+            <line x1="200" y1="76" x2="312" y2="76" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"></line>
+            <!-- 箭头，越过弓背 -->
+            <path d="M312 76l-15-6.5v13z" fill="var(--ink)"></path>
+            <!-- 箭羽：贴杆尾向后掠的羽片 -->
+            <path d="M204 76l12-7M212 76l12-7M204 76l12 7M212 76l12 7" stroke="var(--ink-2)" stroke-width="1.6" stroke-linecap="round"></path>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="tension" aria-hidden="true"><span class="tension__fill" id="tfill"></span></div>
+    <div class="scale">
+      <span class="zone">太短取消</span><span class="zone">普通</span><span class="zone">优先</span><span class="zone">紧急</span>
+    </div>
+
+    <p class="hint"><kbd>←</kbd> 拉 <kbd>Enter</kbd> 松手 <kbd>Esc</kbd> 取消</p>
+    <p class="status" id="live" role="status" aria-live="polite">把箭往后拉</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const bow = document.getElementById('bow');
+  const string = document.getElementById('string');
+  const rig = document.getElementById('rig');
+  const tfill = document.getElementById('tfill');
+  const live = document.getElementById('live');
+
+  const MAX = 118;
+  const MIN_SEND = 15;
+  const NOCK_X = 200;
+  const NOCK_Y = 76;
+  const PULL_RATIO = 0.5; // 弦中点位移 = 拉距 × 0.5，满弓弦深约占弓高一半
+
+  let pull = 0;
+  let dragging = false;
+  let flying = false;
+
+  const say = t => { live.textContent = t; };
+
+  function zoneOf(p) {
+    if (p < MIN_SEND) return 'cancel';
+    const t = p / MAX;
+    if (t >= 0.8) return 'urgent';
+    if (t >= 0.5) return 'priority';
+    return 'normal';
+  }
+
+  function paint(announce) {
+    const pct = Math.round((pull / MAX) * 100);
+    const nx = NOCK_X - pull * PULL_RATIO;
+    string.setAttribute('d', `M${NOCK_X} 14 L${nx.toFixed(1)} ${NOCK_Y} L${NOCK_X} 138`);
+    rig.setAttribute('transform', 'translate(' + (-pull * PULL_RATIO).toFixed(1) + ' 0)');
+    tfill.style.width = pct + '%';
+    bow.classList.toggle('is-full', pull > MAX * 0.84);
+    bow.setAttribute('aria-valuenow', String(pct));
+    const z = zoneOf(pull);
+    bow.setAttribute('aria-valuetext',
+      z === 'cancel' ? '力度不足，松手会取消' :
+      z === 'urgent' ? '紧急' : z === 'priority' ? '优先' : '普通');
+    if (announce) {
+      say(z === 'cancel' ? '力度不够，松手会取消' :
+        '张力 ' + Math.round((pull / MAX) * (pull / MAX) * 100) + '%，' +
+        (z === 'urgent' ? '紧急' : z === 'priority' ? '优先' : '普通'));
+    }
+  }
+
+  function setPull(next, announce) {
+    if (flying) return;
+    pull = Math.max(0, Math.min(MAX, next));
+    paint(announce);
+  }
+
+  function release() {
+    if (flying) return;
+    const z = zoneOf(pull);
+    flying = true;
+    if (z === 'cancel') {
+      setPull(0, false);
+      say('拉得太少，取消了');
+      flying = false;
+      return;
+    }
+    rig.style.transform = 'translate(' + (MAX * 1.6).toFixed(0) + 'px,-40px)';
+    rig.style.opacity = '0';
+    say(z === 'urgent' ? '已发出，紧急' : z === 'priority' ? '已发出，优先' : '已发出，普通');
+    setTimeout(() => {
+      rig.style.transition = 'none';
+      rig.style.transform = '';
+      rig.style.opacity = '1';
+      pull = 0;
+      paint(false);
+      void rig.getBoundingClientRect();
+      rig.style.transition = '';
+      flying = false;
+    }, 460);
+  }
+
+  function cancel() {
+    setPull(0, false);
+    say('已收弓，没有发送');
+  }
+
+  let startX = 0;
+  let basePull = 0;
+
+  bow.addEventListener('pointerdown', ev => {
+    if (ev.button > 0 || flying) return;
+    ev.preventDefault();
+    dragging = true;
+    bow.focus({ preventScroll: true });
+    bow.setPointerCapture(ev.pointerId);
+    bow.classList.add('is-drag');
+    startX = ev.clientX;
+    basePull = pull;
+  });
+
+  bow.addEventListener('pointermove', ev => {
+    if (!dragging) return;
+    setPull(basePull + (startX - ev.clientX) * 1.25, false);
+  });
+
+  function endDrag(ev, cancelled) {
+    if (!dragging) return;
+    dragging = false;
+    bow.classList.remove('is-drag');
+    if (bow.hasPointerCapture(ev.pointerId)) bow.releasePointerCapture(ev.pointerId);
+    if (cancelled) { cancel(); return; }
+    release();
+  }
+  bow.addEventListener('pointerup', ev => endDrag(ev, false));
+  bow.addEventListener('pointercancel', ev => endDrag(ev, true));
+
+  bow.addEventListener('keydown', ev => {
+    if (flying) return;
+    const step = ev.shiftKey ? 26 : 13;
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      setPull(pull + step, true);
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      if (pull < MIN_SEND) { say('先往后拉一点，太短会取消'); return; }
+      release();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      cancel();
+    }
+  });
+
+  paint(false);
+})();
+</script>
+</body>
+</html>

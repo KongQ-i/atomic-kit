@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>蠕虫指示点 · Worm Dots</title>
+<meta name="description" content="翻页指示器：活动点先向目标伸长，尾部随后跟上，像一条蠕虫爬过去。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .deck {
+    display: grid; align-content: center; gap: 6px;
+    height: 168px; padding: 18px; border-radius: 16px;
+    background: var(--raised); overflow: hidden; touch-action: pan-y;
+  }
+  .deck:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .page { animation: pageIn .34s var(--spring) both; }
+  .page__title { display: block; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .page__body { margin: 6px 0 0; color: var(--ink-2); font-size: var(--fs-body); line-height: 1.6; }
+  @keyframes pageIn {
+    from { opacity: .2; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .track {
+    position: relative; display: flex; height: 56px; margin-top: 10px;
+    border-radius: 14px; overflow: hidden;
+  }
+  .dot {
+    flex: 1; position: relative; display: grid; place-items: center;
+    min-height: 44px; min-width: 44px; padding: 0;
+    border: 0; background: transparent; cursor: pointer; border-radius: 12px;
+  }
+  .dot__core {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ink-2); opacity: .45;
+    transition: opacity .2s, background .2s;
+  }
+  .dot:hover .dot__core { opacity: .8; }
+  .dot:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink) inset; }
+  .worm {
+    position: absolute; top: calc(50% - 4px); left: 0; width: 8px; height: 8px;
+    border-radius: 4px; background: var(--ink); pointer-events: none;
+  }
+
+  .hint { margin: 6px 0 0; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.9; }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .status {
+    margin: 6px 0 0; min-height: 18px; color: var(--ink-2);
+    font-size: var(--fs-cap); line-height: 1.5; overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page { animation: none; }
+    .dot__core { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>蠕虫指示点</h1>
+  <p class="lede">翻页时指示条先伸长再收尾，像虫子从旧位置爬到新位置。</p>
+
+  <section class="card">
+    <div class="deck" id="deck" role="group" tabindex="0" aria-label="页面内容，左右键或左右拖动翻页">
+      <div class="page" id="page">
+        <b class="page__title" id="pTitle"></b>
+        <p class="page__body" id="pBody"></p>
+      </div>
+    </div>
+
+    <div class="track" id="track" role="tablist" aria-label="页面选择">
+      <span class="worm" id="worm" aria-hidden="true"></span>
+    </div>
+
+    <p class="hint"><kbd>←</kbd><kbd>→</kbd> 翻页 · <kbd>Home</kbd><kbd>End</kbd> 首尾 · 左右拖动内容</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const PAGES = [
+    { t: '从简出发', b: '先删掉不必要的东西，再谈风格。' },
+    { t: '留白说话', b: '空隙不是浪费，是层级。' },
+    { t: '动效克制', b: '只让变化被看见，不让它抢戏。' },
+    { t: '一致优先', b: '同样的动作，永远同样的手感。' },
+    { t: '收尾干净', b: '停下来的时候，界面也该静下来。' }
+  ];
+  const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const deck = document.getElementById('deck');
+  const pTitle = document.getElementById('pTitle');
+  const pBody = document.getElementById('pBody');
+  const page = document.getElementById('page');
+  const track = document.getElementById('track');
+  const worm = document.getElementById('worm');
+  const live = document.getElementById('live');
+
+  let index = 0;
+  let active = false;
+  let wormTimer = 0;
+  const tabs = [];
+
+  const say = t => { live.textContent = t; };
+
+  function wormCenter(i) {
+    const btn = tabs[i];
+    return btn.offsetLeft + btn.offsetWidth / 2;
+  }
+
+  function moveWorm(from, to) {
+    const a = wormCenter(from);
+    const b = wormCenter(to);
+    clearTimeout(wormTimer);
+    worm.style.transition = 'none';
+    worm.style.left = (a - 4) + 'px';
+    worm.style.width = '8px';
+    if (a === b) return;
+    void worm.getBoundingClientRect();
+    if (reduceQuery.matches) {
+      worm.style.left = (b - 4) + 'px';
+      return;
+    }
+    worm.style.transition = 'left .3s var(--spring), width .3s var(--spring)';
+    worm.style.left = Math.min(a, b) - 4 + 'px';
+    worm.style.width = Math.abs(a - b) + 8 + 'px';
+    wormTimer = setTimeout(() => {
+      worm.style.transition = 'left .26s var(--spring), width .26s var(--spring)';
+      worm.style.left = (b - 4) + 'px';
+      worm.style.width = '8px';
+    }, 300);
+  }
+
+  function paintPage(animate) {
+    pTitle.textContent = PAGES[index].t;
+    pBody.textContent = PAGES[index].b;
+    if (animate && !reduceQuery.matches) {
+      page.style.animation = 'none';
+      void page.getBoundingClientRect();
+      page.style.animation = '';
+    }
+  }
+
+  function go(next, animate) {
+    const from = index;
+    index = (next + PAGES.length) % PAGES.length;
+    paintPage(animate);
+    tabs.forEach((btn, i) => {
+      const on = i === index;
+      btn.setAttribute('aria-selected', String(on));
+      btn.tabIndex = on ? 0 : -1;
+      btn.querySelector('.dot__core').style.opacity = on ? '0' : '';
+    });
+    moveWorm(from, index);
+    say('第 ' + (index + 1) + ' 页，共 ' + PAGES.length + ' 页：' + PAGES[index].t);
+  }
+
+  PAGES.forEach((item, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dot';
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', 'false');
+    btn.setAttribute('aria-label', '第 ' + (i + 1) + ' 页，' + item.t);
+    const core = document.createElement('span');
+    core.className = 'dot__core';
+    btn.append(core);
+    btn.addEventListener('click', () => go(i, true));
+    btn.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight' || ev.key === 'Home' || ev.key === 'End') {
+        ev.preventDefault();
+        let target = index;
+        if (ev.key === 'ArrowLeft') target = index - 1;
+        else if (ev.key === 'ArrowRight') target = index + 1;
+        else if (ev.key === 'Home') target = 0;
+        else target = PAGES.length - 1;
+        go(target, true);
+        tabs[index].focus();
+      }
+    });
+    track.append(btn);
+    tabs.push(btn);
+  });
+
+  deck.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); go(index - 1, true); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); go(index + 1, true); }
+    else if (ev.key === 'Home') { ev.preventDefault(); go(0, true); }
+    else if (ev.key === 'End') { ev.preventDefault(); go(PAGES.length - 1, true); }
+  });
+
+  let startX = 0;
+  let tracking = false;
+
+  deck.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    tracking = true;
+    startX = ev.clientX;
+    deck.setPointerCapture(ev.pointerId);
+  });
+  deck.addEventListener('pointerup', ev => {
+    if (!tracking) return;
+    tracking = false;
+    const dx = ev.clientX - startX;
+    if (dx <= -40) go(index + 1, true);
+    else if (dx >= 40) go(index - 1, true);
+  });
+  deck.addEventListener('pointercancel', () => { tracking = false; });
+
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
+    if (active) moveWorm(index, index);
+  });
+  addEventListener('resize', () => { if (active) moveWorm(index, index); });
+
+  paintPage(false);
+  go(0, false);
+  active = true;
+  worm.style.transition = 'none';
+  worm.style.left = (wormCenter(0) - 4) + 'px';
+})();
+</script>
+</body>
+</html>

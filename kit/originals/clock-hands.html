@@ -1,0 +1,80 @@
+<!-- Derived from guanmo-ai/ui-moments (MIT, © 2026 guanmo-ai) — https://github.com/guanmo-ai/ui-moments -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<meta name="dsh-design" content="web">
+<title>时针 · Clock Hands</title>
+<meta name="description" content="长针转一圈，短针向前移动，刻度随之亮起。">
+<style>
+
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5; --surface: #fff; --rail: #e4e4e7;
+    --ink: #18181b; --ink-2: #616168;
+    --um-color: #18181b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #0b0b0c; --surface: #141416; --rail: #27272a;
+      --ink: #fafafa; --ink-2: #a8a8b0; --um-color: #d2d2d7; }
+  }
+
+
+  html, body { height: 100%; }
+  body {
+    box-sizing: border-box; margin: 0; display: grid; place-items: center; padding: 24px;
+    background: var(--page); color: var(--ink);
+    font: 400 13px/1.55 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .um-shell { display: grid; justify-items: center; gap: 18px; text-align: center; }
+  .um-stage { display: grid; place-items: center; width: 220px; height: 220px; border-radius: 18px;
+    border: 1px solid var(--rail); background: var(--surface); }
+  .um-caption h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+  .um-caption p { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); max-width: 280px; }
+  .um-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+</style>
+<style>
+:root { --um-light: #2f6f86; }
+@media (prefers-color-scheme: dark) { :root { --um-color: #9fdcf0; } }
+.um-clock-hands {
+  display: block;
+  position: relative;
+  width: var(--size);
+  aspect-ratio: 1;
+  color: var(--color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .um-clock-hands *, .um-clock-hands *::before, .um-clock-hands *::after {
+    animation-play-state: paused !important;
+  }
+}
+
+.um-clock-hands .face { position: absolute; inset: 14%; border-radius: 50%; border: calc(var(--size) * .045) solid currentColor; opacity: .3; }
+.um-clock-hands .tick { position: absolute; left: 48.5%; top: 20%; width: 3%; height: 8%; border-radius: 100px; background: currentColor; transform-origin: 50% 375%; transform: rotate(var(--r)); animation: um-clock-tick calc(var(--period) * 4) steps(1) var(--d) infinite; opacity: .3; }
+.um-clock-hands .tick-1 { --r: 0deg; --d: 0s; }
+.um-clock-hands .tick-2 { --r: 90deg; --d: calc(var(--period) * -3); }
+.um-clock-hands .tick-3 { --r: 180deg; --d: calc(var(--period) * -2); }
+.um-clock-hands .tick-4 { --r: 270deg; --d: calc(var(--period) * -1); }
+.um-clock-hands .hand { position: absolute; left: 48%; bottom: 50%; width: 4%; border-radius: 100px; background: currentColor; transform-origin: 50% 100%; }
+.um-clock-hands .hand-minute { height: 30%; animation: um-clock-spin var(--period) linear infinite; }
+.um-clock-hands .hand-hour { height: 20%; opacity: .7; animation: um-clock-spin calc(var(--period) * 4) steps(4) infinite; }
+.um-clock-hands .pin { position: absolute; inset: 46%; border-radius: 50%; background: currentColor; }
+@keyframes um-clock-spin { to { transform: rotate(1turn); } }
+@keyframes um-clock-tick { 0% { opacity: 1; } 25%, 100% { opacity: .3; } }
+
+</style>
+</head>
+<body>
+<main class="um-shell">
+  <span class="um-sr" role="status">加载中：时针</span>
+  <div class="um-stage"><span class="um-clock-hands" style="--size:72px;--color:var(--um-color);--period:2s"><span class="face"></span><span class="tick tick-1"></span><span class="tick tick-2"></span><span class="tick tick-3"></span><span class="tick tick-4"></span><span class="hand hand-hour"></span><span class="hand hand-minute"></span><span class="pin"></span></span></div>
+  <div class="um-caption">
+    <h2>时针</h2>
+    <p>长针转一圈，短针向前移动，刻度随之亮起。</p>
+  </div>
+</main>
+</body>
+</html>

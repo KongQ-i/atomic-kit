@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>节奏解锁 · Knock Unlock</title>
+<meta name="description" content="用暗号敲门解锁：敲击变成五线谱上的音符，按节奏比例匹配，快慢都行；敲错音符散落重置。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+
+  .staff {
+    position: relative; height: 118px; overflow: hidden;
+    border-radius: 12px; background: var(--raised);
+  }
+  .staff svg { display: block; width: 100%; height: 100%; }
+  #notes ellipse { transition: transform .3s var(--spring); }
+  #notes text { font: 500 12px var(--font); fill: var(--ink-2); }
+  #notes .is-scatter ellipse { animation: scatter .42s ease-in forwards; }
+  @keyframes scatter {
+    to { transform: translate(var(--sx, 0), var(--sy, 22px)) rotate(35deg); opacity: 0; }
+  }
+
+  .pad {
+    display: block; width: 100%; min-height: 88px; margin-top: 12px;
+    border: 1px solid var(--rail); border-radius: 14px;
+    background: var(--surface); color: var(--ink);
+    font: 650 var(--fs-body) var(--font); letter-spacing: .02em;
+    cursor: pointer; touch-action: manipulation;
+    transition: background .14s, border-color .14s, transform .12s var(--spring);
+  }
+  .pad:hover { border-color: var(--ink-3); background: var(--raised); }
+  .pad[aria-disabled="true"] { opacity: .6; cursor: default; }
+  .pad:active { transform: scale(.985); }
+  .pad:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 8px; margin: 12px 2px 0;
+    font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>节奏解锁</h1>
+  <p class="lede">暗号是“短、长”两拍。敲三下，比例对上就开锁；敲错音符会散落。</p>
+
+  <section class="card">
+    <div class="staff" aria-hidden="true">
+      <svg viewBox="0 0 340 118">
+        <g stroke="var(--ink-3)" stroke-width="1" opacity=".55">
+          <line x1="24" y1="42" x2="316" y2="42"></line>
+          <line x1="24" y1="52" x2="316" y2="52"></line>
+          <line x1="24" y1="62" x2="316" y2="62"></line>
+          <line x1="24" y1="72" x2="316" y2="72"></line>
+          <line x1="24" y1="82" x2="316" y2="82"></line>
+        </g>
+        <text x="24" y="104" font-size="12" fill="var(--ink-2)">短 · 长</text>
+        <g id="notes"></g>
+      </svg>
+    </div>
+
+    <button class="pad" id="pad" type="button" aria-label="敲一下">敲一下</button>
+
+    <p class="hint"><kbd>空格</kbd> / <kbd>Enter</kbd> 敲 <kbd>Esc</kbd> 重来</p>
+    <p class="status" id="live" role="status" aria-live="polite">等第一下敲门</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const notes = document.getElementById('notes');
+  const pad = document.getElementById('pad');
+  const live = document.getElementById('live');
+
+  const YS = [76, 62, 52];
+  const WANT = 0.5;       // 节奏比例：第一段是第二段的一半
+  const TOL = 0.24;
+  const GAP_RESET = 2600;
+  const MIN_GAP = 0.06;
+
+  let taps = [];
+  let groups = [];
+  let resetTimer = 0;
+  let cleanupTimer = 0;
+  let busy = false;
+
+  const say = t => { live.textContent = t; };
+
+  function clearNotes() {
+    notes.textContent = '';
+    groups = [];
+  }
+
+  function layout() {
+    const first = taps[0];
+    const last = taps[taps.length - 1];
+    const span = last - first;
+    taps.forEach((t, i) => {
+      const g = groups[i];
+      if (!g) return;
+      const x = span > 0.12 ? 40 + ((t - first) / span) * 250 : 70 + i * 90;
+      g.setAttribute('transform', 'translate(' + (x - 120).toFixed(1) + ' 0)');
+    });
+  }
+
+  function addNote(i) {
+    const g = document.createElementNS(NS, 'g');
+    const y = YS[i] || 52;
+    const stem = document.createElementNS(NS, 'line');
+    stem.setAttribute('x1', '120');
+    stem.setAttribute('y1', String(y));
+    stem.setAttribute('x2', '120');
+    stem.setAttribute('y2', String(y - 26));
+    stem.setAttribute('stroke', 'var(--ink)');
+    stem.setAttribute('stroke-width', '1.8');
+
+    const head = document.createElementNS(NS, 'ellipse');
+    head.setAttribute('cx', '120');
+    head.setAttribute('cy', String(y));
+    head.setAttribute('rx', '6.5');
+    head.setAttribute('ry', '4.6');
+    head.setAttribute('fill', 'var(--ink)');
+    head.setAttribute('transform', 'rotate(-18 120 ' + y + ')');
+
+    g.append(stem, head);
+    notes.append(g);
+    groups.push(g);
+    layout();
+  }
+
+  function scatterAndReset(message) {
+    busy = true;
+    pad.setAttribute('aria-disabled', 'true');
+    clearTimeout(resetTimer);
+    clearTimeout(cleanupTimer);
+    groups.forEach((g, i) => {
+      g.style.setProperty('--sx', ((i % 2 ? 1 : -1) * (14 + Math.random() * 26)).toFixed(0) + 'px');
+      g.style.setProperty('--sy', (-10 - Math.random() * 26).toFixed(0) + 'px');
+      g.classList.add('is-scatter');
+    });
+    taps = [];
+    say(message);
+    cleanupTimer = setTimeout(() => {
+      cleanupTimer = 0;
+      clearNotes();
+      padsReady();
+    }, 460);
+  }
+
+  function padsReady() {
+    pad.textContent = '敲一下';
+    pad.removeAttribute('aria-disabled');
+    busy = false;
+  }
+
+  function unlock() {
+    busy = true;
+    pad.setAttribute('aria-disabled', 'true');
+    clearTimeout(resetTimer);
+    clearTimeout(cleanupTimer);
+    groups.forEach(g => {
+      g.querySelectorAll('line').forEach(l => l.setAttribute('stroke-width', '2.4'));
+    });
+    pad.textContent = '已解锁';
+    say('对了，门开了');
+    taps = [];
+    cleanupTimer = setTimeout(() => {
+      cleanupTimer = 0;
+      clearNotes();
+      padsReady();
+    }, 1500);
+  }
+
+  function tap() {
+    if (busy) return;
+    const now = performance.now() / 1000;
+    clearTimeout(resetTimer);
+
+    if (taps.length && now - taps[taps.length - 1] > GAP_RESET) {
+      clearNotes();
+      taps = [];
+    }
+    if (taps.length && now - taps[taps.length - 1] < MIN_GAP) return;
+
+    taps.push(now);
+    addNote(taps.length - 1);
+    pad.textContent = '第 ' + taps.length + ' 下';
+
+    if (taps.length < 3) {
+      say('已记下第 ' + taps.length + ' 下，还差 ' + (3 - taps.length) + ' 下');
+      resetTimer = setTimeout(() => {
+        if (taps.length && taps.length < 3) {
+          clearNotes();
+          taps = [];
+          pad.textContent = '敲一下';
+          say('等太久了，重新来');
+        }
+      }, GAP_RESET);
+      return;
+    }
+
+    const g1 = taps[1] - taps[0];
+    const g2 = taps[2] - taps[1];
+    const ratio = g1 / g2;
+    const ok = Math.abs(ratio - WANT) / WANT < TOL;
+    if (ok) {
+      unlock();
+    } else {
+      scatterAndReset('节奏不对，音符散了，再来一次');
+    }
+  }
+
+  pad.addEventListener('click', tap);
+  pad.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      clearTimeout(resetTimer);
+      clearTimeout(cleanupTimer);
+      cleanupTimer = 0;
+      busy = false;
+      pad.removeAttribute('aria-disabled');
+      clearNotes();
+      taps = [];
+      pad.textContent = '敲一下';
+      say('已清空，重新敲');
+    }
+  });
+})();
+</script>
+</body>
+</html>

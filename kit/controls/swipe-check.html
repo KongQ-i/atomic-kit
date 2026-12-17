@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>划选勾选 · Swipe Check</title>
+<meta name="description" content="一笔划选一串邮件，往回划即可退选；批量栏实时计数，归档可以撤销。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 26px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 10px 12px 12px;
+  }
+
+  .bulk {
+    display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 6px;
+    border-bottom: 1px solid var(--rail); margin-bottom: 4px;
+  }
+  .bulk__count { font-size: var(--fs-body); font-weight: 560; font-variant-numeric: tabular-nums; }
+  .bulk__count small { display: block; font-size: var(--fs-cap); font-weight: 400; color: var(--ink-2); line-height: 1.3; }
+  .btn {
+    margin-left: auto; min-width: 76px; height: 44px; padding: 0 14px;
+    border: 1px solid transparent; border-radius: 10px;
+    background: var(--ink); color: var(--surface);
+    font: 600 var(--fs-cap) var(--font); cursor: pointer;
+    transition: opacity .15s, background .15s, color .15s;
+  }
+  .btn:disabled { background: var(--raised); color: var(--ink-2); cursor: default; }
+  .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .rows { list-style: none; margin: 0; padding: 0; min-height: 292px; touch-action: none; }
+  .row {
+    position: relative; display: grid; grid-template-columns: 18px 1fr auto;
+    gap: 2px 10px; align-content: center; min-height: 58px; padding: 8px 10px;
+    border-radius: 10px; cursor: pointer; user-select: none;
+    transition: background .16s;
+  }
+  .row + .row { margin-top: 2px; }
+  .row:hover { background: var(--accent-soft); }
+  .row.is-on { background: var(--accent-soft); }
+  .row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+
+  .row__tick {
+    grid-row: 1 / 3; align-self: center; width: 18px; height: 18px;
+    border: 1.5px solid var(--ink-3); border-radius: 5px; position: relative;
+    transition: background .15s, border-color .15s;
+  }
+  .row.is-on .row__tick { background: var(--accent); border-color: var(--accent); }
+  .row.is-on .row__tick::after {
+    content: ''; position: absolute; left: 3.5px; top: 5px; width: 8px; height: 4px;
+    border-left: 2px solid var(--surface); border-bottom: 2px solid var(--surface);
+    transform: rotate(-45deg);
+  }
+  .row__from { font-size: var(--fs-body); font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row__time { font-size: var(--fs-cap); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row__sub {
+    grid-column: 2 / 4; font-size: var(--fs-cap); color: var(--ink-2);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .empty { padding: 96px 0; text-align: center; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .undo {
+    display: flex; align-items: center; gap: 8px; min-height: 56px; margin-top: 4px;
+    padding: 0 10px; border-radius: 10px; background: var(--raised);
+    font-size: var(--fs-cap); color: var(--ink-2);
+    opacity: 0; transform: translateY(4px); pointer-events: none; visibility: hidden;
+    transition: opacity .2s, transform .22s var(--spring), visibility 0s linear .22s;
+  }
+  .undo.is-on { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: opacity .2s, transform .22s var(--spring); }
+  .undo button {
+    margin-left: auto; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 8px;
+    background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-cap) var(--font); cursor: pointer;
+  }
+  .undo button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 14px 6px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 10px 4px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status:empty { min-height: 0; margin-top: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row, .row__tick, .undo, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>划选勾选</h1>
+  <p class="lede">按住一行横向或纵向划过去即可连选，往回划退选。</p>
+
+  <section class="card">
+    <div class="bulk">
+      <span class="bulk__count" id="count">未选择<small>拖动划过邮件</small></span>
+      <button class="btn" id="archive" type="button" disabled>归档</button>
+    </div>
+
+    <div class="rows" id="rows" role="group" aria-label="收件箱"></div>
+
+    <div class="undo" id="undo" role="status" aria-live="polite">
+      <span id="undoText"></span>
+      <button type="button" id="undoBtn" disabled>撤销</button>
+    </div>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd> 移动 <kbd>空格</kbd> 勾选 <kbd>Shift</kbd>+<kbd>↑</kbd><kbd>↓</kbd> 连选
+      <kbd>E</kbd> 归档 <kbd>Z</kbd> 撤销
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const DATA = [
+    { id: 'm1', from: '财务部',   subject: 'Q4 预算复核意见',        time: '09:12' },
+    { id: 'm2', from: '周岚',     subject: '设计评审改到周四下午',    time: '08:47' },
+    { id: 'm3', from: 'GitHub',   subject: '3 个 PR 等待你审阅',      time: '昨天' },
+    { id: 'm4', from: '行政',     subject: '年假余额提醒',            time: '昨天' },
+    { id: 'm5', from: '客户成功', subject: '客户反馈汇总（第 46 周）', time: '周一' }
+  ];
+
+  const rowsEl = document.getElementById('rows');
+  const countEl = document.getElementById('count');
+  const archiveBtn = document.getElementById('archive');
+  const undoEl = document.getElementById('undo');
+  const undoText = document.getElementById('undoText');
+  const undoBtn = document.getElementById('undoBtn');
+  const live = document.getElementById('live');
+
+  let items = DATA.map(d => Object.assign({ inbox: true }, d));
+  let selected = new Set();
+  let undoIds = [];
+  let focusId = items[0].id;
+  let stroking = false;
+  let anchorIdx = -1;
+
+  const say = t => { live.textContent = t; };
+  const visible = () => items.filter(r => r.inbox);
+
+  function render(restore) {
+    rowsEl.textContent = '';
+    const vis = visible();
+
+    if (!vis.length) {
+      const li = document.createElement('div');
+      li.className = 'empty';
+      li.textContent = '收件箱已清空';
+      rowsEl.append(li);
+    }
+
+    vis.forEach(r => {
+      const li = document.createElement('div');
+      li.className = 'row';
+      li.dataset.id = r.id;
+      li.tabIndex = 0;
+      li.setAttribute('role', 'checkbox');
+      const on = selected.has(r.id);
+      li.setAttribute('aria-checked', on ? 'true' : 'false');
+      li.setAttribute('aria-label', r.from + '：' + r.subject + '，' + r.time);
+      if (on) li.classList.add('is-on');
+
+      const tick = document.createElement('span');
+      tick.className = 'row__tick';
+      tick.setAttribute('aria-hidden', 'true');
+      const from = document.createElement('span');
+      from.className = 'row__from';
+      from.textContent = r.from;
+      const time = document.createElement('span');
+      time.className = 'row__time';
+      time.textContent = r.time;
+      const sub = document.createElement('span');
+      sub.className = 'row__sub';
+      sub.textContent = r.subject;
+
+      li.append(tick, from, time, sub);
+      li.addEventListener('keydown', onRowKey);
+      rowsEl.append(li);
+    });
+
+    paintBar();
+    if (restore) restoreFocus();
+  }
+
+  function restoreFocus() {
+    const vis = visible();
+    if (!vis.length) { archiveBtn.focus(); return; }
+    if (!vis.some(r => r.id === focusId)) focusId = vis[0].id;
+    const el = rowsEl.querySelector('[data-id="' + focusId + '"]');
+    if (el) el.focus({ preventScroll: true });
+  }
+
+  function sync() {
+    rowsEl.querySelectorAll('.row').forEach(el => {
+      const on = selected.has(el.dataset.id);
+      el.classList.toggle('is-on', on);
+      el.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    paintBar();
+  }
+
+  function paintBar() {
+    const n = selected.size;
+    countEl.textContent = n ? '已选 ' + n + ' 封' : '未选择';
+    const sub = document.createElement('small');
+    sub.textContent = n ? '松开手指确认选择' : '拖动划过邮件';
+    countEl.append(sub);
+    archiveBtn.disabled = n === 0;
+  }
+
+  function rangeSelect(idx) {
+    const vis = visible();
+    const a = Math.min(anchorIdx, idx);
+    const b = Math.max(anchorIdx, idx);
+    const next = new Set(vis.slice(a, b + 1).map(r => r.id));
+    if (next.size === selected.size && [...next].every(id => selected.has(id))) return;
+    selected = next;
+    sync();
+    say('已选 ' + selected.size + ' 封');
+  }
+
+  function indexOfPoint(x, y) {
+    const el = document.elementFromPoint(x, y);
+    const row = el && el.closest ? el.closest('.row') : null;
+    if (!row) return -1;
+    return visible().findIndex(r => r.id === row.dataset.id);
+  }
+
+  rowsEl.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    const row = ev.target.closest ? ev.target.closest('.row') : null;
+    if (!row) return;
+    ev.preventDefault();
+    stroking = true;
+    anchorIdx = visible().findIndex(r => r.id === row.dataset.id);
+    selected = new Set([row.dataset.id]);
+    focusId = row.dataset.id;
+    sync();
+    say('已选 1 封');
+    try { rowsEl.setPointerCapture(ev.pointerId); } catch (_) {}
+  });
+
+  rowsEl.addEventListener('pointermove', ev => {
+    if (!stroking) return;
+    const idx = indexOfPoint(ev.clientX, ev.clientY);
+    if (idx >= 0) rangeSelect(idx);
+  });
+
+  function endStroke() {
+    if (!stroking) return;
+    stroking = false;
+    say(selected.size ? '已选 ' + selected.size + ' 封' : '已取消选择');
+  }
+  rowsEl.addEventListener('pointerup', endStroke);
+  rowsEl.addEventListener('pointercancel', endStroke);
+
+  document.addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.target.closest && ev.target.closest('input, textarea')) return;
+    const k = ev.key.toLowerCase();
+    if (k === 'e') { ev.preventDefault(); archive(); }
+    else if (k === 'z') { ev.preventDefault(); undoArchive(); }
+  });
+
+  function onRowKey(ev) {
+    const vis = visible();
+    const i = vis.findIndex(r => r.id === ev.currentTarget.dataset.id);
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      const d = ev.key === 'ArrowDown' ? 1 : -1;
+      const j = Math.max(0, Math.min(vis.length - 1, i + d));
+      const target = vis[j];
+      if (!target) return;
+      focusId = target.id;
+      const el = rowsEl.querySelector('[data-id="' + target.id + '"]');
+      if (el) el.focus({ preventScroll: true });
+      if (ev.shiftKey) {
+        if (anchorIdx < 0) anchorIdx = i;
+        const a = Math.min(anchorIdx, j);
+        const b = Math.max(anchorIdx, j);
+        selected = new Set(vis.slice(a, b + 1).map(r => r.id));
+        sync();
+        say('已选 ' + selected.size + ' 封');
+      } else {
+        anchorIdx = j;
+      }
+    } else if (ev.key === ' ') {
+      ev.preventDefault();
+      const id = ev.currentTarget.dataset.id;
+      if (selected.has(id)) selected.delete(id); else selected.add(id);
+      anchorIdx = i;
+      sync();
+      say(selected.size ? '已选 ' + selected.size + ' 封' : '已取消选择');
+    } else if (ev.key === 'Escape') {
+      selected.clear();
+      sync();
+      say('已取消选择');
+    }
+  }
+
+  function archive() {
+    const ids = visible().filter(r => selected.has(r.id)).map(r => r.id);
+    if (!ids.length) { say('还没有选中的邮件'); return; }
+    undoIds = ids;
+    ids.forEach(id => {
+      const r = items.find(x => x.id === id);
+      if (r) r.inbox = false;
+    });
+    selected = new Set();
+    anchorIdx = -1;
+    const vis = visible();
+    focusId = vis.length ? vis[0].id : '';
+    render(true);
+    undoText.textContent = '已归档 ' + ids.length + ' 封';
+    undoEl.classList.add('is-on');
+    undoBtn.disabled = false;
+    say('已归档 ' + ids.length + ' 封，可按 Z 撤销');
+  }
+
+  function undoArchive() {
+    if (!undoIds.length) { say('没有可撤销的归档'); return; }
+    undoIds.forEach(id => {
+      const r = items.find(x => x.id === id);
+      if (r) r.inbox = true;
+    });
+    focusId = undoIds[0];
+    undoIds = [];
+    undoEl.classList.remove('is-on');
+    undoBtn.disabled = true;
+    render(true);
+    say('已撤销归档');
+  }
+
+  archiveBtn.addEventListener('click', archive);
+  undoBtn.addEventListener('click', undoArchive);
+
+  render();
+  say('划选邮件后归档，' + items.length + ' 封未读');
+})();
+</script>
+</body>
+</html>

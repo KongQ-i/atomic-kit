@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>回顶部 · Back to Top</title>
+<meta name="description" content="往下翻时圆环逐渐填满；到最后一页箭头向上射出，内容回到开头。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 22px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card { background: var(--surface); border: 1px solid var(--rail); border-radius: 18px; box-shadow: var(--shadow); padding: 14px; }
+
+  .pane {
+    position: relative; height: 232px; overflow: hidden;
+    border-radius: 12px; background: var(--raised); padding: 14px 16px;
+  }
+  .pane:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .pagebody { height: 204px; transition: opacity .22s, transform .24s var(--spring); }
+  .pagebody.is-out { opacity: 0; transform: translateY(-6px); }
+  .pagebody h2 { margin: 0 0 8px; font-size: var(--fs-title); font-weight: 640; line-height: 1.35; letter-spacing: -.01em; }
+  .pagebody p { margin: 0 0 8px; font-size: var(--fs-body); line-height: 1.7; color: var(--ink-2); }
+  .pagebody p:last-child { margin-bottom: 0; }
+
+  .foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .readout { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.55; }
+
+  .top {
+    position: relative; flex: none; width: 58px; height: 58px; padding: 0;
+    border: 0; border-radius: 50%; background: var(--surface); cursor: pointer;
+    display: grid; place-items: center; color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: var(--shadow);
+  }
+  .top:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--ink); }
+  .ring { position: absolute; inset: 0; width: 58px; height: 58px; transform: rotate(-90deg); }
+  .ring__track { fill: none; stroke: var(--rail); stroke-width: 3; }
+  .ring__bar {
+    fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round;
+    stroke-dasharray: 138.5; stroke-dashoffset: 138.5;
+    transition: stroke-dashoffset .22s linear;
+  }
+  .arrow { display: block; width: 18px; height: 18px; transition: transform .3s var(--spring); }
+  .arrow path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .top.is-armed .arrow { animation: bob .9s ease-in-out infinite alternate; }
+  @keyframes bob {
+    0% { transform: translateY(1px); }
+    100% { transform: translateY(-3px); }
+  }
+  .top.is-shoot .arrow { animation: shoot .42s cubic-bezier(.3, .7, .3, 1); }
+  @keyframes shoot {
+    0% { transform: translateY(0); }
+    55% { transform: translateY(-16px); opacity: .2; }
+    100% { transform: translateY(0); }
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 0 0; font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font); color: var(--ink-2); text-align: center;
+  }
+  .status { margin: 8px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .top.is-armed .arrow, .top.is-shoot .arrow { animation: none; }
+    .ring__bar, .arrow, .pagebody { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>回顶部</h1>
+  <p class="lede">往下翻，圆环跟着填满；最后一页箭头向上射出，回到开头。</p>
+
+  <section class="card">
+    <div class="pane" id="pane" tabindex="0" role="region" aria-label="长文，分三页">
+      <div class="pagebody" id="pagebody">
+        <h2 id="pageTitle">桥面只剩两车道之后</h2>
+        <p id="pageP1">修桥那年我还在上小学，栏杆是绿漆，冬天摸上去粘手。后来换过一次颜色，换成灰的。</p>
+        <p id="pageP2">傍晚六点以后，骑行的人从西岸过来，车灯连成一条断续的线。有人会在桥中间停下来拍照，把车横在路边。</p>
+      </div>
+    </div>
+
+    <div class="foot">
+      <p class="readout" id="readout" role="progressbar" aria-label="阅读进度"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">第 1 / 3 页 · 滚了 0%</p>
+      <button class="top" id="top" type="button" aria-label="回到顶部">
+        <svg class="ring" viewBox="0 0 58 58" aria-hidden="true">
+          <circle class="ring__track" cx="29" cy="29" r="22"/>
+          <circle class="ring__bar" id="ringBar" cx="29" cy="29" r="22"/>
+        </svg>
+        <svg class="arrow" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 14.5V4M4 8.6 9 3.6l5 5"/></svg>
+      </button>
+    </div>
+
+    <p class="hint"><kbd>Tab</kbd> 到长文 <kbd>↓</kbd> 往下翻 <kbd>Enter</kbd> 在箭头上回顶部</p>
+    <p class="status" id="status" role="status" aria-live="polite">还在第一页，圆环是空的。</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const PAGES = [
+    {
+      title: '桥面只剩两车道之后',
+      p1: '修桥那年我还在上小学，栏杆是绿漆，冬天摸上去粘手。后来换过一次颜色，换成灰的。',
+      p2: '傍晚六点以后，骑行的人从西岸过来，车灯连成一条断续的线。有人会在桥中间停下来拍照，把车横在路边。'
+    },
+    {
+      title: '桥中间的平台',
+      p1: '平台常年有人钓鱼，桶里空着也不走。问过一次，说是在等潮水，等到了也不一定钓得着。',
+      p2: '我在这里等过一次日落，云很厚，光从缝里漏下来，把整条江照成了铜色。那天之后我就习惯把笔记本带在身上。'
+    },
+    {
+      title: '后来的翻修',
+      p1: '遇到这样的光就坐下来写两行，写完再走。写不出来就看着水面，等路灯一盏一盏亮起来。',
+      p2: '再往后，桥面翻修，加了隔离栏。骑行线被切断，人们绕到下游那座新桥去，老桥只剩遛狗和吃盒饭的人。'
+    }
+  ];
+
+  const pane = document.getElementById('pane');
+  const body = document.getElementById('pagebody');
+  const title = document.getElementById('pageTitle');
+  const p1 = document.getElementById('pageP1');
+  const p2 = document.getElementById('pageP2');
+  const readout = document.getElementById('readout');
+  const ringBar = document.getElementById('ringBar');
+  const topBtn = document.getElementById('top');
+  const status = document.getElementById('status');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const LEN = 138.5;
+  let page = 0;
+  let wheelLock = 0;
+
+  function pct() {
+    return Math.round((page / (PAGES.length - 1)) * 100);
+  }
+
+  function paint(announce, prev) {
+    const p = pct();
+    ringBar.style.strokeDashoffset = String(LEN * (1 - p / 100));
+    ringBar.style.opacity = '1';
+    readout.textContent = '第 ' + (page + 1) + ' / ' + PAGES.length + ' 页 · 滚了 ' + p + '%';
+    readout.setAttribute('aria-valuenow', String(p));
+    topBtn.classList.toggle('is-armed', page === PAGES.length - 1);
+    if (announce) {
+      status.textContent = page === 0 ? '回到第一页，圆环清空。'
+        : page === PAGES.length - 1 ? '到最后一页，圆环满格，箭头在往上跳。'
+        : '第 ' + (page + 1) + ' 页，圆环填到 ' + p + '%。';
+    }
+    if (prev !== page) {
+      const item = PAGES[page];
+      if (reduce) {
+        title.textContent = item.title;
+        p1.textContent = item.p1;
+        p2.textContent = item.p2;
+      } else {
+        body.classList.add('is-out');
+        setTimeout(() => {
+          title.textContent = item.title;
+          p1.textContent = item.p1;
+          p2.textContent = item.p2;
+          body.classList.remove('is-out');
+        }, 140);
+      }
+    }
+  }
+
+  function go(next, announce) {
+    const target = Math.max(0, Math.min(PAGES.length - 1, next));
+    if (target === page) {
+      if (announce) status.textContent = target === PAGES.length - 1 ? '已经在最后一页了。' : '已经在第一页了。';
+      return;
+    }
+    const prev = page;
+    page = target;
+    paint(announce, prev);
+  }
+
+  topBtn.addEventListener('click', () => {
+    if (page === 0) {
+      status.textContent = '已经在顶部了。';
+      return;
+    }
+    if (!reduce) {
+      topBtn.classList.remove('is-shoot');
+      void topBtn.getBoundingClientRect();
+      topBtn.classList.add('is-shoot');
+    }
+    page = 0;
+    paint(false, 1);
+    status.textContent = '箭头向上射出，内容回到开头。';
+  });
+  topBtn.addEventListener('animationend', ev => {
+    if (ev.animationName === 'shoot') topBtn.classList.remove('is-shoot');
+  });
+
+  pane.addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight' || ev.key === 'PageDown') {
+      ev.preventDefault();
+      go(page + 1, true);
+    } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft' || ev.key === 'PageUp') {
+      ev.preventDefault();
+      go(page - 1, true);
+    } else if (ev.key === 'Home') {
+      ev.preventDefault();
+      go(0, true);
+    } else if (ev.key === 'End') {
+      ev.preventDefault();
+      go(PAGES.length - 1, true);
+    }
+  });
+
+  pane.addEventListener('wheel', (ev) => {
+    ev.preventDefault();
+    const now = Date.now();
+    if (now - wheelLock < 260) return;
+    wheelLock = now;
+    go(page + (ev.deltaY > 0 ? 1 : -1), true);
+  }, { passive: false });
+
+  paint(false, -1);
+})();
+</script>
+</body>
+</html>

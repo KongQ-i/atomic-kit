@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>小票打印 · Receipt Print</title>
+<meta name="description" content="用一张打印小票作为付款反馈：纸张随步进电机一行一行送出，打完后撕下；再次付款会排队打印。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 16px 14px;
+  }
+
+  .printer { position: relative; border-radius: 14px; overflow: hidden; background: var(--raised); }
+  .slot { height: 12px; background: var(--ink); }
+  .slot i {
+    display: block; height: 3px; margin: 0 14px; top: 4px; position: relative;
+    background: var(--surface); border-radius: 2px; opacity: .5;
+  }
+  .win { position: relative; height: 200px; overflow: hidden; }
+
+  .paper {
+    position: absolute; left: 20px; right: 20px; top: 0;
+    background: var(--surface); border: 1px solid var(--rail); border-top: 0;
+    padding: 10px 12px 14px; will-change: transform;
+  }
+  .paper__row {
+    display: flex; justify-content: space-between; gap: 8px;
+    font-size: var(--fs-cap); line-height: 1.65; color: var(--ink-2);
+  }
+  .paper__row b { color: var(--ink); font-weight: 500; }
+  .paper__title { margin: 0 0 4px; font-size: var(--fs-body); font-weight: 620; color: var(--ink); }
+  .paper__rule { height: 1px; margin: 6px 0; background: var(--rail); }
+  .paper__total {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .paper__total b {
+    font-size: var(--fs-num); font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums;
+  }
+  .paper__barcode {
+    display: flex; gap: 2px; height: 20px; margin-top: 8px; align-items: stretch;
+  }
+  .paper__barcode i { display: block; width: 2px; background: var(--ink); }
+  .paper__barcode i:nth-child(2n) { width: 3px; }
+  .paper__barcode i:nth-child(3n) { width: 1px; }
+  .paper__barcode i:nth-child(4n) { width: 4px; }
+
+  .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--ink);
+    border-radius: 11px; background: var(--ink); color: var(--surface);
+    font: 500 var(--fs-body) var(--font); cursor: pointer;
+    transition: opacity .16s, transform .16s var(--spring);
+  }
+  .btn:hover { opacity: .88; }
+  .btn:active { transform: scale(.985); }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 5px var(--ink); }
+  .btn--ghost {
+    flex: 0 0 auto; background: var(--surface); color: var(--ink); border-color: var(--rail);
+    font-weight: 500;
+  }
+  .btn--ghost:hover { border-color: var(--ink-3); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>小票打印</h1>
+  <p class="lede">付款后小票一行一行送出来，打完撕下；再付一次会排在后面打印。</p>
+
+  <section class="card">
+    <div class="printer">
+      <div class="slot" aria-hidden="true"><i></i></div>
+      <div class="win" id="win">
+        <div class="paper" id="paper"></div>
+      </div>
+    </div>
+
+    <div class="acts">
+      <button class="btn" type="button" id="pay">付款 ¥ 28.50</button>
+      <button class="btn btn--ghost" type="button" id="tear">撕下</button>
+    </div>
+
+    <p class="hint">
+      <kbd>Enter</kbd>付款 <kbd>T</kbd>撕下，连按会排队
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const win = document.getElementById('win');
+  const paper = document.getElementById('paper');
+  const pay = document.getElementById('pay');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let seq = 1041;
+  let printing = false;
+  let queue = 0;
+  let stepTimer = 0;
+  let holdTimer = 0;
+  let tearTimer = 0;
+  let tearRaf = 0;
+
+  function say(text) { live.textContent = text; }
+
+  function row(label, value) {
+    const p = document.createElement('p');
+    p.className = 'paper__row';
+    const a = document.createElement('span');
+    a.textContent = label;
+    const b = document.createElement('b');
+    b.textContent = value;
+    p.append(a, b);
+    return p;
+  }
+
+  function fillPlaceholder() {
+    paper.textContent = '';
+    const t = document.createElement('p');
+    t.className = 'paper__title';
+    t.textContent = '收银台';
+
+    const row1 = document.createElement('p');
+    row1.className = 'paper__row';
+    const l1 = document.createElement('span');
+    l1.textContent = '还没有小票';
+    const r1 = document.createElement('b');
+    r1.textContent = '待付款';
+    row1.append(l1, r1);
+
+    const rule = document.createElement('div');
+    rule.className = 'paper__rule';
+
+    const note = document.createElement('p');
+    note.className = 'paper__row';
+    const n1 = document.createElement('span');
+    n1.textContent = '点付款开始打印';
+    note.append(n1);
+
+    paper.append(t, row1, rule, note);
+    paper.style.transform = 'translateY(0)';
+    paper.style.opacity = '1';
+  }
+
+  function fillReceipt(n) {
+    paper.textContent = '';
+    const t = document.createElement('p');
+    t.className = 'paper__title';
+    t.textContent = '付款成功';
+
+    const meta = document.createElement('p');
+    meta.className = 'paper__row';
+    const m1 = document.createElement('span');
+    m1.textContent = '单号 #' + n;
+    const m2 = document.createElement('span');
+    m2.textContent = '21:24';
+    meta.append(m1, m2);
+
+    const rule = document.createElement('div');
+    rule.className = 'paper__rule';
+
+    const total = document.createElement('div');
+    total.className = 'paper__total';
+    const tl = document.createElement('span');
+    tl.textContent = '合计';
+    const tv = document.createElement('b');
+    tv.textContent = '¥ 28.50';
+    total.append(tl, tv);
+
+    const barcode = document.createElement('div');
+    barcode.className = 'paper__barcode';
+    for (let i = 0; i < 26; i++) barcode.append(document.createElement('i'));
+
+    paper.append(t, meta, rule, row('拿铁（大）', '¥ 24.00'), row('可颂', '¥ 4.50'), rule, total, barcode);
+  }
+
+  function printReceipt() {
+    if (printing || holdTimer) {
+      queue += 1;
+      say('已排队 ' + queue + ' 张，稍后打印');
+      return;
+    }
+    /* 新票开始：取消尚未执行的“撕下后清空占位”回调，避免覆盖正在打印的新票面 */
+    clearTimeout(tearTimer);
+    tearTimer = 0;
+    cancelAnimationFrame(tearRaf);
+    tearRaf = 0;
+    printing = true;
+    seq += 1;
+    const id = seq;
+    fillReceipt(id);
+
+    if (reduce.matches) {
+      paper.style.transform = 'translateY(0)';
+      paper.style.opacity = '1';
+      printing = false;
+      say('小票 #' + id + ' 打好了，共 ¥ 28.50' + (queue ? '，后面还排着 ' + queue + ' 张' : ''));
+      if (queue) nextInQueue();
+      return;
+    }
+
+    paper.style.transform = 'translateY(-100%)';
+    paper.style.opacity = '1';
+    const STEPS = 12;
+    let i = 0;
+    say('步进电机开始送纸，单号 #' + id);
+    clearInterval(stepTimer);
+    stepTimer = setInterval(() => {
+      i += 1;
+      const y = -100 + (i / STEPS) * 100;
+      paper.style.transform = 'translateY(' + y.toFixed(2) + '%)';
+      if (i >= STEPS) {
+        clearInterval(stepTimer);
+        stepTimer = 0;
+        paper.style.transform = 'translateY(0)';
+        printing = false;
+        say('小票 #' + id + ' 打好了，共 ¥ 28.50' + (queue ? '，后面还排着 ' + queue + ' 张' : ''));
+        if (queue) nextInQueue();
+      }
+    }, 58);
+  }
+
+  function nextInQueue() {
+    queue -= 1;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      holdTimer = 0;
+      printReceipt();
+    }, 900);
+  }
+
+  function tear() {
+    if (printing || holdTimer) { say('还在打印或排队，等它送完再撕'); return; }
+    clearTimeout(tearTimer);
+    cancelAnimationFrame(tearRaf);
+    if (reduce.matches) {
+      paper.style.opacity = '0';
+      tearTimer = setTimeout(() => { tearTimer = 0; fillPlaceholder(); }, 10);
+      say('小票已撕下，桌面清空');
+      return;
+    }
+    paper.style.transform = 'translateY(-105%) rotate(-1.5deg)';
+    paper.style.opacity = '0';
+    tearTimer = setTimeout(() => {
+      tearTimer = 0;
+      fillPlaceholder();
+      paper.style.transform = 'translateY(-8%)';
+      tearRaf = requestAnimationFrame(() => {
+        tearRaf = 0;
+        paper.style.transform = 'translateY(0)';
+        say('小票已撕下，桌面清空');
+      });
+    }, 260);
+  }
+
+  pay.addEventListener('click', printReceipt);
+  document.getElementById('tear').addEventListener('click', tear);
+
+  addEventListener('keydown', ev => {
+    if (ev.target && /input|textarea/i.test(ev.target.tagName)) return;
+    if (ev.key === 'Enter') { ev.preventDefault(); printReceipt(); }
+    else if (ev.key === 't' || ev.key === 'T') { ev.preventDefault(); tear(); }
+  });
+
+  fillPlaceholder();
+  say('一张空收据在出纸口，点付款开始打印');
+})();
+</script>
+</body>
+</html>

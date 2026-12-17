@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>定位 · Locate Me</title>
+<meta name="description" content="搜索时准星不断脉动；找到后脉动收拢到中心，准星被填满。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .map {
+    position: relative; height: 206px; border-radius: 14px;
+    background: var(--raised); overflow: hidden;
+    background-image:
+      linear-gradient(var(--rail) 1px, transparent 1px),
+      linear-gradient(90deg, var(--rail) 1px, transparent 1px);
+    background-size: 26px 26px;
+    background-position: center;
+  }
+  .blob { position: absolute; border-radius: 50%; background: var(--accent-soft); }
+  .blob.b1 { width: 130px; height: 130px; left: -34px; top: 26px; }
+  .blob.b2 { width: 96px; height: 96px; right: -22px; bottom: 14px; }
+  .road {
+    position: absolute; left: -10%; right: -10%; top: 58%;
+    height: 10px; background: var(--rail); transform: rotate(-7deg);
+  }
+  .road.r2 {
+    top: 26%; height: 7px; transform: rotate(11deg); opacity: .8;
+  }
+
+  .rings { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .ring {
+    position: absolute; left: 50%; top: 50%; width: 132px; height: 132px;
+    margin: -66px 0 0 -66px; border-radius: 50%;
+    border: 1.5px solid var(--ink);
+    opacity: 0; transform: scale(.2);
+  }
+  .map.is-searching .ring {
+    animation: pulse 1.9s cubic-bezier(.2, .6, .4, 1) infinite;
+  }
+  .map.is-searching .ring:nth-child(2) { animation-delay: .63s; }
+  .map.is-searching .ring:nth-child(3) { animation-delay: 1.26s; }
+  @keyframes pulse {
+    0% { opacity: .75; transform: scale(.18); }
+    70% { opacity: .12; }
+    100% { opacity: 0; transform: scale(1.12); }
+  }
+  .map.is-found .ring {
+    animation: none;
+    opacity: 0; transform: scale(0);
+    transition: transform .4s cubic-bezier(.4, 0, .2, 1), opacity .3s;
+  }
+
+  .cross {
+    position: absolute; left: 50%; top: 50%; width: 64px; height: 64px;
+    margin: -32px 0 0 -32px; color: var(--ink);
+  }
+  .cross .ticks { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .cross .dot {
+    fill: none; stroke: currentColor; stroke-width: 2;
+    transition: fill .24s ease, stroke-width .24s;
+    transform-box: fill-box; transform-origin: center;
+  }
+  .map.is-found .cross .dot { fill: currentColor; stroke-width: 0; }
+  .map.is-searching .cross { animation: sweep 2.6s linear infinite; }
+  @keyframes sweep {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .map.is-found .cross { animation: none; transform: none; }
+
+  .tag {
+    position: absolute; left: 10px; bottom: 10px;
+    padding: 2px 8px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--rail);
+    font-size: var(--fs-cap); line-height: 18px; color: var(--ink-2);
+  }
+
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  button.btn {
+    flex: 1; height: 44px; padding: 0 14px; border-radius: 11px; cursor: pointer;
+    border: 1px solid transparent; background: var(--accent); color: var(--surface);
+    font: 600 var(--fs-body) var(--font);
+    transition: opacity .16s, transform .16s var(--spring);
+  }
+  button.btn:active { transform: scale(.98); }
+  button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none; }
+  button.btn[disabled] { opacity: .55; cursor: default; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin: 12px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 2px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .map.is-searching .ring { animation: none; opacity: .5; transform: scale(.55); }
+    .map.is-searching .cross { animation: none; }
+    .map.is-found .ring { transition: none; }
+    .cross .dot, button.btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>定位</h1>
+  <p class="lede">找的时候准星一圈圈脉动；找到后脉动收进中心，准星被填满。</p>
+
+  <section class="card">
+    <div class="map" id="map">
+      <span class="blob b1" aria-hidden="true"></span>
+      <span class="blob b2" aria-hidden="true"></span>
+      <span class="road" aria-hidden="true"></span>
+      <span class="road r2" aria-hidden="true"></span>
+
+      <div class="rings" aria-hidden="true">
+        <span class="ring"></span>
+        <span class="ring"></span>
+        <span class="ring"></span>
+      </div>
+
+      <svg class="cross" viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ticks" d="M32 4v11M32 49v11M4 32h11M49 32h11"></path>
+        <circle class="dot" cx="32" cy="32" r="6.5"></circle>
+      </svg>
+
+      <span class="tag" id="tag">未定位</span>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="locate" type="button">定位我的位置</button>
+    </div>
+
+    <p class="hint">
+      <kbd>Enter</kbd>开始定位
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">还没有定位</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const map = document.getElementById('map');
+  const locate = document.getElementById('locate');
+  const tag = document.getElementById('tag');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let timer = 0;
+  let found = false;
+
+  function reset() {
+    clearTimeout(timer);
+    found = false;
+    map.classList.remove('is-found', 'is-searching');
+    tag.textContent = '未定位';
+    locate.disabled = false;
+    locate.textContent = '定位我的位置';
+  }
+
+  function start() {
+    reset();
+    map.classList.add('is-searching');
+    map.setAttribute('aria-busy', 'true');
+    locate.disabled = true;
+    locate.textContent = '正在定位';
+    tag.textContent = '搜索中';
+    live.textContent = '正在定位，准星在搜索';
+
+    timer = setTimeout(() => {
+      map.classList.remove('is-searching');
+      map.classList.add('is-found');
+      map.removeAttribute('aria-busy');
+      found = true;
+      tag.textContent = '已定位';
+      locate.disabled = false;
+      locate.textContent = '重新定位';
+      live.textContent = '已定位，误差约 8 米';
+    }, reduce.matches ? 600 : 1750);
+  }
+
+  locate.addEventListener('click', start);
+})();
+</script>
+</body>
+</html>

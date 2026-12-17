@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>意图提示 · Intent Tooltip</title>
+<meta name="description" content="只有指针在按钮上放慢才出现的提示；出现后沿工具栏即时跟随，下方仪表显示指针速度。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 28px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 16px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .board { position: relative; padding-top: 6px; }
+
+  .toolbar {
+    display: flex; gap: 6px; padding: 8px;
+    border: 1px solid var(--rail); border-radius: 14px;
+    background: var(--raised);
+  }
+  .tool {
+    flex: 1 1 0; min-width: 0; height: 56px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    display: grid; place-items: center; padding: 0 2px;
+    transition: color .15s, background .15s, border-color .15s;
+    -webkit-user-select: none; user-select: none;
+  }
+  .tool:hover { color: var(--ink); border-color: var(--ink-3); }
+  .tool.is-hot { background: var(--accent-soft); color: var(--ink); border-color: var(--ink-3); }
+  .tool:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .tip {
+    position: absolute; left: 0; top: 80px; z-index: 3;
+    padding: 5px 10px; border-radius: 8px;
+    background: var(--ink); color: var(--surface);
+    font-size: var(--fs-cap); line-height: 1.5; white-space: nowrap;
+    transform: translateX(-50%) translateY(-4px);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .12s, transform .2s var(--spring), left .12s;
+  }
+  .tip.is-on { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+
+  .meter {
+    position: relative; height: 6px; margin-top: 42px;
+    border-radius: 3px; background: var(--raised); overflow: hidden;
+  }
+  .meter__fill {
+    display: block; height: 100%; width: 0%; border-radius: 3px;
+    background: var(--ink-3); transition: width .08s linear;
+  }
+  .meter__mark {
+    position: absolute; top: -3px; bottom: -3px; left: 22%;
+    width: 1px; background: var(--rail);
+  }
+  .state {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-top: 8px; font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .state strong { font-weight: 560; color: var(--ink-2); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 22px 4px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 10px 4px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status:empty { min-height: 0; margin-top: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tip, .tool, .meter__fill { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>意图提示</h1>
+  <p class="lede">快速划过不出提示；在按钮上放慢，提示才出现，随后即时跟随。</p>
+
+  <section class="card">
+    <div class="board" id="board">
+      <div class="toolbar" id="toolbar" role="toolbar" aria-label="编辑工具栏">
+        <button class="tool" type="button" data-tip="撤销上一步 ⌘Z" aria-describedby="tip">撤销</button>
+        <button class="tool" type="button" data-tip="重做 ⌘⇧Z" aria-describedby="tip">重做</button>
+        <button class="tool" type="button" data-tip="复制选中内容 ⌘C" aria-describedby="tip">复制</button>
+        <button class="tool" type="button" data-tip="生成分享链接" aria-describedby="tip">分享</button>
+        <button class="tool" type="button" data-tip="更多操作" aria-describedby="tip">更多</button>
+      </div>
+      <div class="tip" id="tip" role="tooltip"></div>
+
+      <div class="meter" aria-hidden="true">
+        <span class="meter__fill" id="meterFill"></span>
+        <span class="meter__mark"></span>
+      </div>
+      <div class="state">
+        <span id="speedText">指针速度 0</span>
+        <strong id="modeText">等待放慢</strong>
+      </div>
+    </div>
+
+    <p class="hint">
+      <kbd>←</kbd><kbd>→</kbd> 切换工具（聚焦即显示） <kbd>Esc</kbd> 收起
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const SLOW = 0.32;      // 低于此速度视为“放慢”，单位 px/ms
+  const DWELL = 380;      // 需要保持多慢才出提示
+  const MAX_SPEED = 1.6;  // 仪表量程
+
+  const board = document.getElementById('board');
+  const toolbar = document.getElementById('toolbar');
+  const tip = document.getElementById('tip');
+  const meterFill = document.getElementById('meterFill');
+  const speedText = document.getElementById('speedText');
+  const modeText = document.getElementById('modeText');
+  const live = document.getElementById('live');
+  const tools = [...toolbar.querySelectorAll('.tool')];
+
+  /* 提示里的修饰键跟随平台：Mac 用 ⌘，其余用 Ctrl+ */
+  const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+  tools.forEach(t => {
+    t.dataset.tip = t.dataset.tip
+      .replace(/⌘/g, isMac ? '⌘' : 'Ctrl+')
+      .replace(/⇧/g, isMac ? '⇧' : 'Shift+');
+  });
+  tools.forEach((t, i) => { t.tabIndex = i === 0 ? 0 : -1; });
+
+  let speed = 0;
+  let lastT = 0;
+  let lastX = 0;
+  let lastY = 0;
+  let hover = null;
+  let shown = false;
+  let dwell = 0;
+  let raf = 0;
+  let hideTimer = 0;
+  let lastFrame = performance.now();
+  let lastTipWord = '';
+
+  const say = t => { live.textContent = t; };
+
+  function paintMeter() {
+    const pct = Math.max(0, Math.min(1, speed / MAX_SPEED)) * 100;
+    meterFill.style.width = pct.toFixed(1) + '%';
+    speedText.textContent = '指针速度 ' + speed.toFixed(2);
+  }
+
+  function positionTip(btn) {
+    const left = btn.offsetLeft + btn.offsetWidth / 2;
+    const pad = 4;
+    const half = tip.offsetWidth / 2;
+    const max = board.clientWidth - pad;
+    tip.style.left = Math.max(half + pad, Math.min(max - half, left)) + 'px';
+  }
+
+  function showTip(btn, announce) {
+    if (!btn) return;
+    if (shown && tip.textContent === btn.dataset.tip) return;
+    tip.textContent = btn.dataset.tip;
+    tip.classList.add('is-on');
+    positionTip(btn);
+    shown = true;
+    modeText.textContent = '提示已跟随';
+    tools.forEach(t => t.classList.toggle('is-hot', t === btn));
+    if (announce && btn.dataset.tip !== lastTipWord) {
+      lastTipWord = btn.dataset.tip;
+      say('提示：' + btn.dataset.tip);
+    }
+  }
+
+  function hideTip(quiet) {
+    if (!shown) return;
+    shown = false;
+    tip.classList.remove('is-on');
+    modeText.textContent = '等待放慢';
+    tools.forEach(t => t.classList.remove('is-hot'));
+    lastTipWord = '';
+    if (!quiet) say('提示已收起');
+  }
+
+  function frame(now) {
+    const dt = Math.min(64, now - lastFrame);
+    lastFrame = now;
+
+    if (now - lastT > 110) speed *= Math.pow(0.82, dt / 16);
+
+    if (hover && speed < SLOW) {
+      dwell += dt;
+      if (!shown && dwell >= DWELL) showTip(hover, true);
+    } else if (!shown) {
+      dwell = 0;
+    }
+
+    paintMeter();
+    /* 空闲就停掉循环：未显示时无人悬停；显示后（或刚离开时）速度已归零 */
+    if (speed < 0.01 && (shown || !hover)) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+  }
+
+  function kick() {
+    if (raf) return;
+    lastFrame = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+
+  toolbar.addEventListener('pointermove', ev => {
+    const now = performance.now();
+    const dt = now - lastT;
+    if (dt > 0) {
+      const d = Math.hypot(ev.clientX - lastX, ev.clientY - lastY);
+      speed = speed * 0.55 + (d / dt) * 0.45;
+    }
+    lastT = now;
+    lastX = ev.clientX;
+    lastY = ev.clientY;
+
+    const btn = ev.target.closest ? ev.target.closest('.tool') : null;
+    if (btn && btn !== hover) {
+      hover = btn;
+      if (shown) showTip(btn, true);
+      else dwell = 0;
+    }
+    if (!btn) hover = null;
+    kick();
+  });
+
+  toolbar.addEventListener('pointerleave', () => {
+    hover = null;
+    dwell = 0;
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => hideTip(true), 140);
+  });
+
+  toolbar.addEventListener('pointerdown', ev => {
+    const btn = ev.target.closest ? ev.target.closest('.tool') : null;
+    if (btn) { showTip(btn, true); btn.focus({ preventScroll: true }); }
+  });
+
+  toolbar.addEventListener('focusin', ev => {
+    const btn = ev.target.closest ? ev.target.closest('.tool') : null;
+    if (!btn) return;
+    clearTimeout(hideTimer);
+    tools.forEach(t => { t.tabIndex = t === btn ? 0 : -1; });
+    hover = btn;
+    showTip(btn, true);
+  });
+
+  toolbar.addEventListener('focusout', () => {
+    if (toolbar.contains(document.activeElement)) return;
+    hover = null;
+    dwell = 0;
+    hideTip(true);
+  });
+
+  toolbar.addEventListener('keydown', ev => {
+    const i = tools.indexOf(document.activeElement);
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+      ev.preventDefault();
+      const d = ev.key === 'ArrowRight' ? 1 : -1;
+      const next = (i + d + tools.length) % tools.length;
+      tools.forEach((t, k) => { t.tabIndex = k === next ? 0 : -1; });
+      tools[next].focus();
+    } else if (ev.key === 'Home' || ev.key === 'End') {
+      ev.preventDefault();
+      const next = ev.key === 'Home' ? 0 : tools.length - 1;
+      tools.forEach((t, k) => { t.tabIndex = k === next ? 0 : -1; });
+      tools[next].focus();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      hideTip();
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    }
+  });
+
+  addEventListener('blur', () => hideTip(true));
+  addEventListener('visibilitychange', () => {
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
+  });
+
+  raf = requestAnimationFrame(frame);
+  paintMeter();
+})();
+</script>
+</body>
+</html>

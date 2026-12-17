@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>回溯撤销 · Rewind Undo</title>
+<meta name="description" content="用倒带来撤销：删除被录成一小段影片，拖动进度条按自己的节奏倒放，松手时过半就恢复。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+
+  .item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px; border-radius: 12px; background: var(--raised);
+    transition: opacity .2s, transform .2s var(--spring);
+  }
+  .item.is-gone { opacity: 0; transform: scale(.96); }
+  .thumb {
+    flex: none; width: 46px; height: 46px; border-radius: 8px;
+    background: linear-gradient(155deg, #b9c6cf, #7a8e9c 55%, #414f5b);
+  }
+  .meta { min-width: 0; }
+  .meta b { display: block; font-size: var(--fs-body); font-weight: 600; line-height: 1.4; }
+  .meta span { display: block; font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.4; }
+
+  .strip {
+    position: relative; display: flex; gap: 4px;
+    height: 40px; margin-top: 12px; padding: 4px;
+    border-radius: 8px; background: var(--raised); overflow: hidden;
+  }
+  .strip i {
+    flex: 1 1 0; border-radius: 3px;
+    background: linear-gradient(160deg, #c3ced6, #8092a0 60%, #4a5864);
+  }
+  .strip__scrim {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+    background: var(--surface); opacity: .82;
+  }
+
+  .track {
+    position: relative; height: 44px; margin-top: 6px;
+    padding: 0 11px; display: grid; align-items: center;
+    touch-action: none; cursor: ew-resize;
+  }
+  .track:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .track__rail {
+    position: relative; height: 8px; border-radius: 4px;
+    background: var(--rail); overflow: hidden;
+  }
+  .track__fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+    border-radius: 4px; background: var(--ink-2);
+  }
+  .track__mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--ink-3); }
+  .track__knob {
+    position: absolute; top: 50%; left: 0; width: 22px; height: 22px;
+    margin-top: -11px; border-radius: 50%; background: var(--surface);
+    border: 2px solid var(--ink); transform: translateX(-11px);
+    transition: left .12s linear, box-shadow .16s;
+    pointer-events: none;
+  }
+  .track:focus-visible .track__knob { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
+
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .btn {
+    flex: 1 1 auto; min-height: 44px; min-width: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-body) var(--font); cursor: pointer;
+  }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .btn:hover { border-color: var(--ink-3); }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--ink); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 8px; margin: 12px 2px 0;
+    font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>回溯撤销</h1>
+  <p class="lede">删除被录成一小段影片，往回拖就能倒放；松手时过半就恢复，否则删完。</p>
+
+  <section class="card">
+    <div class="item" id="item">
+      <span class="thumb" aria-hidden="true"></span>
+      <span class="meta"><b>海边的合影</b><span>2.4 MB · 原图</span></span>
+    </div>
+
+    <div class="strip" id="strip" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <span class="strip__scrim" id="scrim"></span>
+    </div>
+
+    <div class="track" id="track" role="slider" tabindex="0"
+         aria-label="删除进度，向左拖动可恢复" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span class="track__rail">
+        <span class="track__fill" id="fill"></span>
+      </span>
+      <span class="track__mid" aria-hidden="true"></span>
+      <span class="track__knob" id="knob"></span>
+    </div>
+
+    <div class="row">
+      <button class="btn primary" id="del" type="button">删除这张</button>
+      <button class="btn" id="again" type="button">重置</button>
+    </div>
+
+    <p class="hint"><kbd>←</kbd><kbd>→</kbd> 倒放 / 前进 <kbd>Enter</kbd> 松手定夺 <kbd>R</kbd> 重置</p>
+    <p class="status" id="live" role="status" aria-live="polite">这张还在</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const item = document.getElementById('item');
+  const track = document.getElementById('track');
+  const fill = document.getElementById('fill');
+  const knob = document.getElementById('knob');
+  const scrim = document.getElementById('scrim');
+  const delBtn = document.getElementById('del');
+  const againBtn = document.getElementById('again');
+  const live = document.getElementById('live');
+
+  const DURATION = 2.4;      // 一次删除播放 2.4 秒
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let p = 0;                 // 0 完好 → 100 删除完成
+  let auto = false;
+  let locked = false;        // 已删除完成
+  let dragging = false;
+  let dragStart = null;
+  let raf = 0;
+  let lastT = 0;
+
+  const say = t => { live.textContent = t; };
+
+  function paint() {
+    const railRect = fill.parentElement.getBoundingClientRect();
+    const trackRect = track.getBoundingClientRect();
+    const offset = railRect.left - trackRect.left;
+    fill.style.width = p.toFixed(1) + '%';
+    knob.style.left = (offset + railRect.width * p / 100).toFixed(1) + 'px';
+    scrim.style.width = p.toFixed(1) + '%';
+    track.setAttribute('aria-valuenow', String(Math.round(p)));
+    track.setAttribute('aria-valuetext', Math.round(p) + '% 已删除');
+    item.style.opacity = String(p >= 100 ? 0 : 1 - p / 100 * 0.55);
+  }
+
+  function loop(now) {
+    raf = 0;
+    if (!lastT) lastT = now;
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    if (auto && !dragging) {
+      p = Math.min(100, p + (dt / DURATION) * 100);
+      if (p >= 100) { auto = false; finish(); }
+      else paint();
+    }
+    if (auto && !dragging) raf = requestAnimationFrame(loop);
+  }
+
+  function finish() {
+    p = 100;
+    locked = true;
+    auto = false;
+    paint();
+    item.classList.add('is-gone');
+    delBtn.textContent = '再来一次';
+    say('删掉了，按「再来一次」重放这段影片');
+  }
+
+  function restore() {
+    p = 0;
+    locked = false;
+    auto = false;
+    item.classList.remove('is-gone');
+    paint();
+    delBtn.textContent = '删除这张';
+    say('倒回去了，照片恢复原样');
+  }
+
+  function commit() {
+    if (p >= 100) { finish(); return; }
+    if (p < 50) restore();
+    else {
+      p = 100;
+      finish();
+      say('过半了，删除完成');
+    }
+  }
+
+  function start() {
+    if (reduce.matches) {
+      p = 100;
+      auto = false;
+      finish();
+      return;
+    }
+    const replay = locked;
+    if (locked) {
+      locked = false;
+      item.classList.remove('is-gone');
+      delBtn.textContent = '删除这张';
+    }
+    p = 0;
+    auto = true;
+    lastT = 0;
+    say(replay ? '重新播放删除，往回拖可以倒放' : '开始删除，往回拖可以倒放');
+    paint();
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+
+  delBtn.addEventListener('click', start);
+  againBtn.addEventListener('click', restore);
+
+  function at(clientX) {
+    const r = fill.parentElement.getBoundingClientRect();
+    return Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100));
+  }
+
+  track.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    track.focus({ preventScroll: true });
+    track.setPointerCapture(ev.pointerId);
+    dragging = true;
+    dragStart = { p, locked };
+    auto = false;
+    if (locked) { locked = false; item.classList.remove('is-gone'); delBtn.textContent = '删除这张'; }
+    p = at(ev.clientX);
+    paint();
+  });
+  track.addEventListener('pointermove', ev => {
+    if (!dragging) return;
+    p = at(ev.clientX);
+    paint();
+  });
+  function endDrag(ev, cancelled) {
+    if (!dragging) return;
+    dragging = false;
+    if (track.hasPointerCapture(ev.pointerId)) track.releasePointerCapture(ev.pointerId);
+    if (cancelled) {
+      const s = dragStart || { p, locked };
+      dragStart = null;
+      p = s.p;
+      locked = s.locked;
+      auto = false;
+      item.classList.toggle('is-gone', locked);
+      delBtn.textContent = locked ? '再来一次' : '删除这张';
+      paint();
+      say('手势被取消，进度回到拖动前');
+      return;
+    }
+    dragStart = null;
+    commit();
+  }
+  track.addEventListener('pointerup', ev => endDrag(ev, false));
+  track.addEventListener('pointercancel', ev => endDrag(ev, true));
+
+  track.addEventListener('keydown', ev => {
+    const step = ev.shiftKey ? 20 : 5;
+    if (ev.key === 'ArrowLeft') {
+      ev.preventDefault();
+      auto = false;
+      p = Math.max(0, p - step);
+      paint();
+      say(Math.round(p) + '%，松手判断');
+    } else if (ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      auto = false;
+      p = Math.min(100, p + step);
+      paint();
+      say(Math.round(p) + '%，松手判断');
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      commit();
+    } else if ((ev.key === 'r' || ev.key === 'R') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      ev.preventDefault();
+      restore();
+    }
+  });
+
+  paint();
+  reduce.addEventListener('change', () => {
+    if (reduce.matches && auto) { auto = false; p = 100; finish(); }
+  });
+})();
+</script>
+</body>
+</html>

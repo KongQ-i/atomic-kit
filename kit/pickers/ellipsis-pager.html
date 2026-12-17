@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>省略分页 · Ellipsis Pager</title>
+<meta name="description" content="可以拖动的分页：横向拖动时页码窗口滑过，每个省略号标出它藏了几页。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .sheet {
+    height: 244px; padding: 16px; border-radius: 12px; background: var(--raised);
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .sheet h2 { margin: 0; font-size: var(--fs-body); font-weight: 650; letter-spacing: .01em; }
+  .lines { margin-top: 12px; display: grid; gap: 9px; }
+  .lines i { display: block; height: 8px; border-radius: 4px; background: var(--rail); }
+  .lines i:nth-child(1) { width: 92%; }
+  .lines i:nth-child(2) { width: 78%; }
+  .lines i:nth-child(3) { width: 86%; }
+  .lines i:nth-child(4) { width: 54%; }
+  .sheet__no {
+    display: flex; align-items: baseline; gap: 6px;
+    font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: var(--fs-cap);
+  }
+  .sheet__no b { font-size: var(--fs-num); font-weight: 650; color: var(--ink); letter-spacing: -.02em; }
+
+  .pager {
+    display: flex; align-items: center; justify-content: center; gap: 0;
+    margin-top: 16px; padding: 2px; border-radius: 12px;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    outline: none; transition: background .16s, box-shadow .16s;
+  }
+  .pager:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pager.dragging { background: var(--raised); }
+
+  .pg {
+    flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+    border: 1px solid transparent; border-radius: 10px; background: transparent;
+    color: var(--ink-2); font: 500 var(--fs-body)/1 var(--font);
+    font-variant-numeric: tabular-nums; cursor: pointer;
+    transition: background .14s, color .14s, border-color .14s, transform .18s var(--spring);
+  }
+  .pg:hover { background: var(--raised); color: var(--ink); }
+  .pg:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink-3) inset; }
+  .pg[aria-current="page"] {
+    background: var(--accent); border-color: var(--accent); color: var(--page); font-weight: 650;
+  }
+  .pager.dragging .pg:not([aria-current="page"]) { color: var(--ink-2); }
+  .pg--gap {
+    width: auto; min-width: 44px; height: 44px; padding: 0 4px;
+    display: flex; align-items: center; justify-content: center; gap: 1px;
+    white-space: nowrap; font-size: var(--fs-cap); letter-spacing: .02em;
+  }
+  .pg--gap s { text-decoration: none; color: var(--ink-2); margin-left: 2px; }
+
+  .hint { margin: 12px 0 0; color: var(--ink-2); font-size: var(--fs-cap); }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .status { margin: 10px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pg, .pager { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>省略分页</h1>
+  <p class="lede">在页码上横向拖动快速翻页；每个省略号标出它藏了几页，点它跳进中间。</p>
+
+  <section class="card">
+    <div class="sheet">
+      <div>
+        <h2>季度数据</h2>
+        <div class="lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="sheet__no"><b id="big">8</b><span>共 24 页</span></div>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="分页" tabindex="0"></nav>
+
+    <p class="hint"><kbd>←</kbd><kbd>→</kbd> 翻页 · <kbd>Home</kbd><kbd>End</kbd> 首尾 · <kbd>PgUp</kbd><kbd>PgDn</kbd> 跳五页</p>
+    <p class="status" id="live" role="status" aria-live="polite">第 8 页，共 24 页</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const TOTAL = 24;
+  const GAP = 'gap';
+  const pager = document.getElementById('pager');
+  const big = document.getElementById('big');
+  const live = document.getElementById('live');
+
+  let current = 8;
+
+  const say = t => { live.textContent = t; };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const range = (a, b) => { const out = []; for (let i = a; i <= b; i++) out.push(i); return out; };
+
+  /* 固定 7 个槽位：首尾常在，中间窗口跟着当前页滑 */
+  function slots(cur) {
+    if (TOTAL <= 7) return range(1, TOTAL);
+    if (cur <= 4) return [1, 2, 3, 4, 5, GAP, TOTAL];
+    if (cur >= TOTAL - 3) return [1, GAP, TOTAL - 4, TOTAL - 3, TOTAL - 2, TOTAL - 1, TOTAL];
+    return [1, GAP, cur - 1, cur, cur + 1, GAP, TOTAL];
+  }
+
+  function render() {
+    const list = slots(current);
+    pager.textContent = '';
+
+    list.forEach((v, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pg';
+
+      if (v === GAP) {
+        const prev = list[i - 1];
+        const next = list[i + 1];
+        const hidden = next - prev - 1;
+        const mid = Math.floor((prev + next) / 2);
+        btn.classList.add('pg--gap');
+        btn.dataset.jump = String(mid);
+        btn.setAttribute('aria-label', '第 ' + prev + ' 到 ' + next + ' 页之间，共 ' + hidden + ' 页，点击跳到第 ' + mid + ' 页');
+        btn.innerHTML = '…<s>' + hidden + '</s>';
+      } else {
+        btn.textContent = String(v);
+        btn.dataset.page = String(v);
+        if (v === current) btn.setAttribute('aria-current', 'page');
+        btn.setAttribute('aria-label', '第 ' + v + ' 页');
+      }
+      pager.append(btn);
+    });
+
+    big.textContent = String(current);
+  }
+
+  function go(page, announce) {
+    const next = clamp(Math.round(page), 1, TOTAL);
+    const changed = next !== current;
+    const hadFocus = pager.contains(document.activeElement);
+    current = next;
+    render();
+    if (hadFocus) pager.focus();
+    if (announce) say(changed ? '第 ' + current + ' 页' : '已经是第 ' + current + ' 页');
+  }
+
+  /* 点一格页码 = 激活指针真正按下的那一格。
+     不能靠 click 委托：pointerdown 里的 setPointerCapture 会把随后的 click
+     重定向到 .pager 本身，委托拿到的 target 永远是 pager，点页码全部落空。 */
+  function activate(btn) {
+    if (!btn || !btn.dataset) return;
+    const jump = Number(btn.dataset.jump);
+    const page = Number(btn.dataset.page);
+    if (jump) go(jump, true);
+    else if (page) go(page, true);
+  }
+
+  /* 键盘触发的 click（detail === 0，含程序化 click）走这里；指针点击在 pointerup 里处理 */
+  pager.addEventListener('click', ev => {
+    if (ev.detail !== 0) return;
+    const hit = ev.target.closest ? ev.target.closest('.pg') : null;
+    const focused = document.activeElement && document.activeElement.closest
+      ? document.activeElement.closest('.pg') : null;
+    activate(hit || focused);
+  });
+
+  /* 横向拖动扫过页码 */
+  const STEP = 30;
+  let dragId = null, downBtn = null, startX = 0, startPage = 8, moved = false;
+
+  pager.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    dragId = ev.pointerId;
+    try { pager.setPointerCapture(ev.pointerId); } catch (err) {}
+    pager.focus();
+    downBtn = ev.target.closest ? ev.target.closest('.pg') : null;
+    startX = ev.clientX;
+    startPage = current;
+    moved = false;
+    pager.classList.add('dragging');
+  });
+
+  pager.addEventListener('pointermove', ev => {
+    if (dragId === null || ev.pointerId !== dragId) return;
+    const dx = ev.clientX - startX;
+    if (!moved && Math.abs(dx) < 6) return;   /* 6px 以内不算拖动，留给点击 */
+    moved = true;
+    go(startPage + Math.round(dx / STEP), false);
+  });
+
+  pager.addEventListener('pointerup', ev => {
+    if (dragId === null || ev.pointerId !== dragId) return;
+    dragId = null;
+    try { if (pager.hasPointerCapture(ev.pointerId)) pager.releasePointerCapture(ev.pointerId); } catch (err) {}
+    pager.classList.remove('dragging');
+    if (moved) { say('第 ' + current + ' 页'); downBtn = null; return; }
+    activate(downBtn);              /* 没拖动 = 点了一下 */
+    downBtn = null;
+  });
+
+  pager.addEventListener('pointercancel', ev => {
+    if (dragId === null || ev.pointerId !== dragId) return;
+    dragId = null;
+    try { if (pager.hasPointerCapture(ev.pointerId)) pager.releasePointerCapture(ev.pointerId); } catch (err) {}
+    pager.classList.remove('dragging');
+    downBtn = null;
+  });
+
+  pager.addEventListener('keydown', ev => {
+    const k = ev.key;
+    if (k === 'ArrowLeft' || k === 'ArrowRight') {
+      ev.preventDefault();
+      go(current + (k === 'ArrowRight' ? 1 : -1), true);
+    } else if (k === 'Home') { ev.preventDefault(); go(1, true); }
+    else if (k === 'End') { ev.preventDefault(); go(TOTAL, true); }
+    else if (k === 'PageUp') { ev.preventDefault(); go(current - 5, true); }
+    else if (k === 'PageDown') { ev.preventDefault(); go(current + 5, true); }
+    else if (/^[1-9]$/.test(k)) {
+      ev.preventDefault();
+      const jumps = slots(current).filter(v => v !== GAP);
+      const pick = Number(k);
+      if (pick <= jumps.length) go(jumps[pick - 1], true);
+    }
+  });
+
+  render();
+  say('第 ' + current + ' 页，共 ' + TOTAL + ' 页');
+})();
+</script>
+</body>
+</html>

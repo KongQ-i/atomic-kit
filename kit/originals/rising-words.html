@@ -1,0 +1,96 @@
+<!-- Derived from guanmo-ai/ui-moments (MIT, © 2026 guanmo-ai) — https://github.com/guanmo-ai/ui-moments -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<meta name="dsh-design" content="web">
+<title>浮字 · Floating Text</title>
+<meta name="description" content="「Loading」的字母从左向右依次升起、落下。">
+<style>
+
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5; --surface: #fff; --rail: #e4e4e7;
+    --ink: #18181b; --ink-2: #616168;
+    --um-color: #18181b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #0b0b0c; --surface: #141416; --rail: #27272a;
+      --ink: #fafafa; --ink-2: #a8a8b0; --um-color: #d2d2d7; }
+  }
+
+
+  html, body { height: 100%; }
+  body {
+    box-sizing: border-box; margin: 0; display: grid; place-items: center; padding: 24px;
+    background: var(--page); color: var(--ink);
+    font: 400 13px/1.55 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .um-shell { display: grid; justify-items: center; gap: 18px; text-align: center; }
+  .um-stage { display: grid; place-items: center; width: 220px; height: 220px; border-radius: 18px;
+    border: 1px solid var(--rail); background: var(--surface); }
+  .um-caption h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+  .um-caption p { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); max-width: 280px; }
+  .um-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+</style>
+<style>
+:root { --um-light: #18181b; }
+@media (prefers-color-scheme: dark) { :root { --um-color: #fafafa; } }
+.um-rising-words {
+  display: block;
+  position: relative;
+  width: var(--size);
+  aspect-ratio: 1;
+  color: var(--color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .um-rising-words *, .um-rising-words *::before, .um-rising-words *::after {
+    animation-play-state: paused !important;
+  }
+}
+
+.um-rising-words {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--size) * 1.5);
+  font: 600 calc(var(--size) * .22) / 1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  letter-spacing: .01em;
+}
+.um-rising-words .ch { animation: um-words-rise var(--period) cubic-bezier(.3,.7,.3,1) infinite; }
+.um-rising-words .ch-0 { animation-delay: calc(var(--period) * 0.00); }
+.um-rising-words .ch-0::before { content: 'L'; }
+.um-rising-words .ch-1 { animation-delay: calc(var(--period) * 0.07); }
+.um-rising-words .ch-1::before { content: 'o'; }
+.um-rising-words .ch-2 { animation-delay: calc(var(--period) * 0.14); }
+.um-rising-words .ch-2::before { content: 'a'; }
+.um-rising-words .ch-3 { animation-delay: calc(var(--period) * 0.21); }
+.um-rising-words .ch-3::before { content: 'd'; }
+.um-rising-words .ch-4 { animation-delay: calc(var(--period) * 0.28); }
+.um-rising-words .ch-4::before { content: 'i'; }
+.um-rising-words .ch-5 { animation-delay: calc(var(--period) * 0.35); }
+.um-rising-words .ch-5::before { content: 'n'; }
+.um-rising-words .ch-6 { animation-delay: calc(var(--period) * 0.42); }
+.um-rising-words .ch-6::before { content: 'g'; }
+@keyframes um-words-rise {
+  0%, 50%, 100% { transform: translateY(0); opacity: .4; }
+  20% { transform: translateY(-22%); opacity: 1; }
+  32% { transform: translateY(4%); opacity: .85; }
+}
+
+</style>
+</head>
+<body>
+<main class="um-shell">
+  <span class="um-sr" role="status">加载中：浮字</span>
+  <div class="um-stage"><span class="um-rising-words" style="--size:72px;--color:var(--um-color);--period:1.8s"><span class="ch ch-0"></span><span class="ch ch-1"></span><span class="ch ch-2"></span><span class="ch ch-3"></span><span class="ch ch-4"></span><span class="ch ch-5"></span><span class="ch ch-6"></span></span></div>
+  <div class="um-caption">
+    <h2>浮字</h2>
+    <p>「Loading」的字母从左向右依次升起、落下。</p>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>环形区间 · Ring Range</title>
+<meta name="description" content="把免打扰时段放在 24 小时圆环上，区间可以跨过午夜；拖动两端调整，拖动弧段整体平移。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+  }
+
+  .readout { display: flex; justify-content: space-between; gap: 12px; }
+  .readout__cell { display: flex; flex-direction: column; gap: 1px; }
+  .readout__cell--end { align-items: flex-end; }
+  .readout__cap { font-size: var(--fs-cap); line-height: 16px; color: var(--ink-2); }
+  .readout__val {
+    font-size: var(--fs-num); font-weight: 620; line-height: 26px; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ring { position: relative; width: 220px; height: 220px; margin: 4px auto 0; }
+  .ring__svg { display: block; width: 100%; height: 100%; }
+  .ring__track { fill: none; stroke: var(--rail); stroke-width: 10; }
+  .ring__arc { fill: none; stroke: var(--ink); stroke-width: 10; stroke-linecap: round; }
+  .ring__hit {
+    fill: none; stroke: transparent; stroke-width: 34; pointer-events: stroke;
+    cursor: grab; touch-action: none;
+  }
+  .ring__hit.is-drag { cursor: grabbing; }
+  .ring__center {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    text-align: center; pointer-events: none;
+  }
+  .ring__dur {
+    font-size: var(--fs-num); font-weight: 620; line-height: 24px; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .knob {
+    position: absolute; width: 44px; height: 44px; padding: 0; margin: 0;
+    display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid var(--rail); background: var(--surface); box-shadow: var(--shadow);
+    cursor: grab; touch-action: none; transform: translate(-50%, -50%);
+    transition: transform .2s var(--spring), box-shadow .18s, border-color .18s;
+  }
+  .knob::after { content: ""; display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+  .knob:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .knob.is-drag { cursor: grabbing; transform: translate(-50%, -50%) scale(1.1); }
+
+  .hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+  .hint p { margin: 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); white-space: nowrap; }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .reset {
+    flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2); font: 500 var(--fs-cap) var(--font);
+    cursor: pointer; transition: color .15s, border-color .15s;
+  }
+  .reset:hover { color: var(--ink); border-color: var(--ink-3); }
+  .reset:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .knob, .reset { transition: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>环形区间</h1>
+  <p class="lede">免打扰时段放在 24 小时圆环上，区间可以跨过午夜；拖两端改边界，拖弧段整体平移。</p>
+
+  <section class="card">
+    <div class="readout">
+      <div class="readout__cell">
+        <span class="readout__cap">开始</span>
+        <span class="readout__val" id="v-start">22:00</span>
+      </div>
+      <div class="readout__cell readout__cell--end">
+        <span class="readout__cap">结束</span>
+        <span class="readout__val" id="v-end">07:00</span>
+      </div>
+    </div>
+
+    <div class="ring" id="ring">
+      <svg class="ring__svg" id="svg" viewBox="0 0 220 220" aria-hidden="true">
+        <circle class="ring__track" cx="110" cy="110" r="88"></circle>
+        <path class="ring__arc" id="arc" d=""></path>
+        <path class="ring__hit" id="hit" d=""></path>
+      </svg>
+      <div class="ring__center"><b class="ring__dur" id="dur">9 小时</b></div>
+      <button class="knob" id="k-start" type="button" role="slider" aria-label="开始时间"
+              aria-valuemin="0" aria-valuemax="1439" aria-valuenow="1320" aria-valuetext="22:00"></button>
+      <button class="knob" id="k-end" type="button" role="slider" aria-label="结束时间"
+              aria-valuemin="0" aria-valuemax="1439" aria-valuenow="420" aria-valuetext="07:00"></button>
+    </div>
+
+    <div class="hint">
+      <p><kbd>←</kbd><kbd>→</kbd>15 分 <kbd>Shift</kbd>1 时 <kbd>↑</kbd><kbd>↓</kbd>换端</p>
+      <button class="reset" id="reset" type="button">重置</button>
+    </div>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const DAY = 1440, R = 88, C = 110, CX = 220;
+  const MIN_DUR = 15, MAX_DUR = 1425;
+  const START = 22 * 60, END = 7 * 60;
+  const mod = (v, n) => ((v % n) + n) % n;
+  const pad = n => String(n).padStart(2, '0');
+  const hm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+
+  const svg = document.getElementById('svg');
+  const ring = document.getElementById('ring');
+  const arc = document.getElementById('arc');
+  const hit = document.getElementById('hit');
+  const durEl = document.getElementById('dur');
+  const vStart = document.getElementById('v-start');
+  const vEnd = document.getElementById('v-end');
+  const live = document.getElementById('live');
+  const kS = document.getElementById('k-start');
+  const kE = document.getElementById('k-end');
+
+  let start = START, end = END;
+  let drag = null;
+
+  const duration = () => mod(end - start, DAY) || DAY;
+
+  const pt = (deg, r) => {
+    const a = (deg - 90) * Math.PI / 180;
+    return [C + r * Math.cos(a), C + r * Math.sin(a)];
+  };
+
+  function arcPath(a0, sweep) {
+    const [x0, y0] = pt(a0, R);
+    const [x1, y1] = pt(a0 + sweep, R);
+    const large = sweep > 180 ? 1 : 0;
+    return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) +
+      ' A' + R + ' ' + R + ' 0 ' + large + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
+  }
+
+  function durText(d) {
+    const h = Math.floor(d / 60), m = d % 60;
+    if (!h) return m + ' 分钟';
+    return h + ' 小时' + (m ? ' ' + m + ' 分' : '');
+  }
+
+  function place(knob, minute) {
+    const deg = minute / DAY * 360;
+    const [x, y] = pt(deg, R);
+    knob.style.left = (x / 220 * 100) + '%';
+    knob.style.top = (y / 220 * 100) + '%';
+    knob.setAttribute('aria-valuenow', String(minute));
+    knob.setAttribute('aria-valuetext', hm(minute));
+  }
+
+  function paint() {
+    const d = duration();
+    const d2 = arcPath(start / DAY * 360, mod(end - start, DAY) / DAY * 360);
+    arc.setAttribute('d', d2);
+    hit.setAttribute('d', d2);
+    place(kS, start);
+    place(kE, end);
+    vStart.textContent = hm(start);
+    vEnd.textContent = hm(end);
+    durEl.textContent = durText(d);
+  }
+
+  function say(text) { live.textContent = text; }
+
+  function summary() { return '免打扰 ' + hm(start) + ' 到 ' + hm(end) + '，' + durText(duration()); }
+
+  function setStart(m, quiet) {
+    m = mod(Math.round(m / 5) * 5, DAY);
+    const d = mod(end - m, DAY);
+    if (d < MIN_DUR) m = mod(end - MIN_DUR, DAY);
+    else if (d > MAX_DUR) m = mod(end - MAX_DUR, DAY);
+    if (m === start) return;
+    start = m;
+    paint();
+    if (!quiet) say('开始 ' + hm(start) + '，' + durText(duration()));
+  }
+
+  function setEnd(m, quiet) {
+    m = mod(Math.round(m / 5) * 5, DAY);
+    const d = mod(m - start, DAY);
+    if (d < MIN_DUR) m = mod(start + MIN_DUR, DAY);
+    else if (d > MAX_DUR) m = mod(start + MAX_DUR, DAY);
+    if (m === end) return;
+    end = m;
+    paint();
+    if (!quiet) say('结束 ' + hm(end) + '，' + durText(duration()));
+  }
+
+  function angleOf(clientX, clientY) {
+    const r = svg.getBoundingClientRect();
+    const dx = clientX - (r.left + r.width / 2);
+    const dy = clientY - (r.top + r.height / 2);
+    let deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+    return mod(deg, 360);
+  }
+
+  const minuteOf = (x, y) => mod(Math.round(angleOf(x, y) * 4 / 5) * 5, DAY);
+
+  function grab(kind, ev) {
+    drag = { kind, id: ev.pointerId, angle: angleOf(ev.clientX, ev.clientY) };
+    ev.currentTarget.classList.add('is-drag');
+  }
+
+  kS.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    kS.focus();
+    kS.setPointerCapture(ev.pointerId);
+    grab('start', ev);
+  });
+  kE.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    kE.focus();
+    kE.setPointerCapture(ev.pointerId);
+    grab('end', ev);
+  });
+  hit.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    hit.setPointerCapture(ev.pointerId);
+    grab('shift', ev);
+  });
+
+  addEventListener('pointermove', ev => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    ev.preventDefault();
+    if (drag.kind === 'shift') {
+      const now = angleOf(ev.clientX, ev.clientY);
+      let delta = Math.round((now - drag.angle) * 4 / 5) * 5;
+      if (delta > DAY / 2) delta -= DAY;
+      if (delta < -DAY / 2) delta += DAY;
+      if (delta) {
+        start = mod(start + delta, DAY);
+        end = mod(end + delta, DAY);
+        drag.angle = now;
+        paint();
+      }
+    } else if (drag.kind === 'start') {
+      // 从指针角度直接定位，跨午夜时取最近的那一侧
+      const m = minuteOf(ev.clientX, ev.clientY);
+      setStart(m, true);
+    } else {
+      setEnd(minuteOf(ev.clientX, ev.clientY), true);
+    }
+  });
+
+  function drop(ev) {
+    if (!drag || (ev && ev.pointerId !== drag.id)) return;
+    [kS, kE, hit].forEach(el => el.classList.remove('is-drag'));
+    drag = null;
+    say(summary());
+  }
+  addEventListener('pointerup', drop);
+  addEventListener('pointercancel', drop);
+
+  function bindKeys(knob, isStart) {
+    knob.addEventListener('keydown', ev => {
+      const step = ev.shiftKey ? 60 : 15;
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        const d = ev.key === 'ArrowLeft' ? -step : step;
+        if (isStart) setStart(start + d);
+        else setEnd(end + d);
+      } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        (isStart ? kE : kS).focus();
+      }
+    });
+  }
+  bindKeys(kS, true);
+  bindKeys(kE, false);
+
+  document.getElementById('reset').addEventListener('click', () => {
+    start = START; end = END;
+    paint();
+    say('已重置，' + summary());
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

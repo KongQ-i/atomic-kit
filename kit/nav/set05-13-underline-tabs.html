@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>下划线标签 · Underline Tabs</title>
+<meta name="description" content="下划线在标签间拉伸滑动，并贴合每个文字的宽度。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body { min-height: 100dvh; }
+  body {
+    margin: 0; display: grid; place-items: center; align-content: center; padding: 48px 18px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 3px; font-size: var(--fs-title); line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.5; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 12px;
+  }
+
+  .tabs {
+    position: relative; display: flex; gap: 2px;
+    padding: 0 4px; border-bottom: 1px solid var(--rail);
+    overflow: hidden;
+  }
+  .tab {
+    flex: 0 0 auto; min-height: 48px; padding: 0 12px;
+    border: 0; background: transparent; cursor: pointer;
+    color: var(--ink-2); font: 600 var(--fs-body)/1.2 var(--font);
+    white-space: nowrap;
+    transition: color .18s;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); border-radius: 8px; }
+  .tab[aria-selected="true"] { color: var(--ink); }
+
+  /* 下划线位置/宽度全部由动画驱动：先跟随移动并拉长到目标的 116%，
+     落到新标签后回缩（97.2% 过冲）再贴合字宽 */
+  .ink {
+    position: absolute; left: 0; bottom: 0; height: 2px; width: 0;
+    border-radius: 1px; background: var(--ink);
+    pointer-events: none;
+    will-change: left, width;
+  }
+  .ink.run { animation: ink-sweep 520ms cubic-bezier(.32, 1.4, .5, 1) normal; }
+
+  @keyframes ink-sweep {
+    0% {
+      left: var(--from-l); width: var(--from-w);
+      animation-timing-function: cubic-bezier(.3, .7, .42, 1);
+    }
+    20% {
+      left: var(--m1-l); width: var(--m1-w);
+      animation-timing-function: cubic-bezier(.3, .8, .42, 1);
+    }
+    48% {
+      left: var(--m2-l); width: var(--m2-w);
+      animation-timing-function: cubic-bezier(.32, 1.12, .46, 1);
+    }
+    70% {
+      left: var(--wide-l); width: var(--wide-w);
+      animation-timing-function: cubic-bezier(.42, 1.18, .56, 1);
+    }
+    84% {
+      left: var(--nar-l); width: var(--nar-w);
+      animation-timing-function: cubic-bezier(.36, 1.3, .52, 1);
+    }
+    93% {
+      left: var(--st-l); width: var(--st-w);
+    }
+    100% {
+      left: var(--to-l); width: var(--to-w);
+    }
+  }
+
+  .panel {
+    min-height: 168px; padding: 16px 4px 4px;
+  }
+  .panel h2 {
+    margin: 0 0 6px; font-size: var(--fs-body); font-weight: 600; line-height: 1.35;
+  }
+  .panel p {
+    margin: 0; font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .panel ul { margin: 10px 0 0; padding-left: 18px; }
+  .panel li { font-size: var(--fs-cap); line-height: 1.85; color: var(--ink-2); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 17px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab { transition: none; }
+    .ink.run { animation: none; }
+    .ink { will-change: auto; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>下划线标签</h1>
+  <p class="lede">下划线滑过去时会被拉长，再收回贴合字宽。</p>
+
+  <section class="card">
+    <div class="tabs" id="tabs" role="tablist" aria-label="订单状态">
+      <button class="tab" type="button" role="tab" id="t0" tabindex="0" aria-selected="true" aria-controls="panel">全部</button>
+      <button class="tab" type="button" role="tab" id="t1" tabindex="-1" aria-selected="false" aria-controls="panel">待付款</button>
+      <button class="tab" type="button" role="tab" id="t2" tabindex="-1" aria-selected="false" aria-controls="panel">待收货</button>
+      <button class="tab" type="button" role="tab" id="t3" tabindex="-1" aria-selected="false" aria-controls="panel">已完成</button>
+      <span class="ink" id="ink" aria-hidden="true"></span>
+    </div>
+
+    <div class="panel" id="panel" role="tabpanel" aria-labelledby="t0" tabindex="0"></div>
+
+    <p class="hint"><kbd>←</kbd><kbd>→</kbd> 切标签 <kbd>Home</kbd><kbd>End</kbd> 首末</p>
+    <p class="status" id="live" role="status" aria-live="polite">当前：全部</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const DATA = [
+    {
+      name: '全部',
+      title: '共 6 笔订单',
+      text: '最近一笔在今天 10:24 买家已付款，预计明天中午前发出。',
+      items: ['亚麻单人沙发 · ¥1,280', '黄铜台灯 · ¥420', '羊毛毯 · ¥560']
+    },
+    {
+      name: '待付款',
+      title: '1 笔等待支付',
+      text: '订单保留 30 分钟，超时会自动释放库存。',
+      items: ['陶土花器 · ¥188']
+    },
+    {
+      name: '待收货',
+      title: '2 笔在路上',
+      text: '承运方为顺丰，单号可在订单详情里复制。',
+      items: ['羊毛毯 · ¥560', '黄铜台灯 · ¥420']
+    },
+    {
+      name: '已完成',
+      title: '3 笔已签收',
+      text: '签收七天内可以申请退换，运费由我们承担。',
+      items: ['陶土花器 · ¥188', '棉麻窗帘 · ¥690', '木托托盘 · ¥126']
+    }
+  ];
+
+  const tablist = document.getElementById('tabs');
+  const tabs = Array.from(tablist.querySelectorAll('.tab'));
+  const ink = document.getElementById('ink');
+  const panel = document.getElementById('panel');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const ANIM_MS = 520;
+  let current = 0;
+  let inkLeft = 0;
+  let inkWidth = 0;
+  let timer = 0;
+
+  const say = t => { live.textContent = t; };
+  const px = n => n + 'px';
+
+  function inkBox(i) {
+    const box = tablist.getBoundingClientRect();
+    const r = tabs[i].getBoundingClientRect();
+    return { left: r.left - box.left, width: r.width };
+  }
+
+  /* 动画途中改选时，下划线可能正处于拉长状态；先按当前可视框继续 */
+  function liveInkBox() {
+    const box = tablist.getBoundingClientRect();
+    const r = ink.getBoundingClientRect();
+    return { left: r.left - box.left, width: r.width };
+  }
+
+  function settle(box) {
+    clearTimeout(timer);
+    ink.classList.remove('run');
+    ink.style.left = px(box.left);
+    ink.style.width = px(box.width);
+    inkLeft = box.left;
+    inkWidth = box.width;
+  }
+
+  function placeInk(prev, next, animate) {
+    const to = inkBox(next);
+    if (!animate || reduce.matches || prev === next) {
+      settle(to);
+      return;
+    }
+    const from = liveInkBox();
+    const c0 = from.left + from.width / 2;
+    const c1 = to.left + to.width / 2;
+    const at = (t, w) => {
+      const c = c0 + (c1 - c0) * t;
+      return { left: c - w / 2, width: w };
+    };
+
+    const m1 = at(0.34, to.width * 0.9);
+    const m2 = at(0.82, to.width * 1.15);
+
+    const wideW = to.width * 1.16;
+    const wideL = to.left - (wideW - to.width) / 2;
+    const narW = to.width * 0.972;
+    const narL = to.left + (to.width - narW) / 2;
+    const stW = to.width * 1.006;
+    const stL = to.left + (to.width - stW) / 2;
+
+    clearTimeout(timer);
+    ink.classList.remove('run');
+    ink.style.left = px(to.left);
+    ink.style.width = px(to.width);
+
+    const set = (name, value) => ink.style.setProperty(name, value);
+    set('--from-l', px(from.left));
+    set('--from-w', px(from.width));
+    set('--m1-l', px(m1.left));
+    set('--m1-w', px(m1.width));
+    set('--m2-l', px(m2.left));
+    set('--m2-w', px(m2.width));
+    set('--wide-l', px(wideL));
+    set('--wide-w', px(wideW));
+    set('--nar-l', px(narL));
+    set('--nar-w', px(narW));
+    set('--st-l', px(stL));
+    set('--st-w', px(stW));
+    set('--to-l', px(to.left));
+    set('--to-w', px(to.width));
+
+    void ink.offsetWidth;
+    ink.classList.add('run');
+    timer = setTimeout(() => ink.classList.remove('run'), ANIM_MS + 160);
+    inkLeft = to.left;
+    inkWidth = to.width;
+  }
+
+  function render() {
+    const d = DATA[current];
+    panel.textContent = '';
+    const h = document.createElement('h2');
+    h.textContent = d.title;
+    const p = document.createElement('p');
+    p.textContent = d.text;
+    panel.append(h, p);
+    if (d.items.length) {
+      const ul = document.createElement('ul');
+      d.items.forEach(t => {
+        const li = document.createElement('li');
+        li.textContent = t;
+        ul.append(li);
+      });
+      panel.append(ul);
+    }
+    panel.setAttribute('aria-labelledby', 't' + current);
+  }
+
+  function select(i, focus) {
+    const prev = current;
+    current = (i + DATA.length) % DATA.length;
+    tabs.forEach((t, k) => {
+      const on = k === current;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    render();
+    placeInk(prev, current, true);
+    if (focus) tabs[current].focus();
+    say('当前：' + DATA[current].name + '，' + DATA[current].title);
+  }
+
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(i, false));
+    t.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); select(current + 1, true); }
+      else if (ev.key === 'ArrowLeft') { ev.preventDefault(); select(current - 1, true); }
+      else if (ev.key === 'Home') { ev.preventDefault(); select(0, true); }
+      else if (ev.key === 'End') { ev.preventDefault(); select(DATA.length - 1, true); }
+    });
+  });
+
+  tabs[0].tabIndex = 0;
+  render();
+  settle(inkBox(0));
+  addEventListener('resize', () => settle(inkBox(current)));
+  reduce.addEventListener('change', () => settle(inkBox(current)));
+  say('当前：全部，共 6 笔订单');
+})();
+</script>
+</body>
+</html>

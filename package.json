@@ -1,0 +1,66 @@
+{
+  "name": "@local/atomic-kit",
+  "version": "1.1.3",
+  "private": true,
+  "type": "module",
+  "description": "Atomic 组件库：187 个自包含交互组件（133 个干净室重写 + 54 个 UI Moments MIT 原版）。Agent 可直接用 atomic_kit 工具检索/取源码，底栏面板可浏览预览。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "kit",
+    "LICENSE",
+    "NOTICE-ORIGINALS.md",
+    "README.md",
+    "RELEASE.md",
+    "scripts"
+  ],
+  "scripts": {
+    "build": "node scripts/build-release.mjs",
+    "build:release": "node scripts/build-release.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "license": "MIT",
+  "author": "KongQ-i",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KongQ-i/atomic-kit.git"
+  },
+  "homepage": "https://github.com/KongQ-i/atomic-kit#readme",
+  "bugs": {
+    "url": "https://github.com/KongQ-i/atomic-kit/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "atomic-kit",
+    "ui-components",
+    "interaction-design",
+    "design-system",
+    "motion",
+    "microinteractions",
+    "accessibility",
+    "mit"
+  ]
+}

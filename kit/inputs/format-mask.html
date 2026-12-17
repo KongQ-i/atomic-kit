@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>格式化输入 · Format Mask</title>
+<meta name="description" content="卡号、有效期与安全码：空格和斜杠只是排版，数字落进固定格子，粘贴的数字依次飞入。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; min-width: 0; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+  }
+
+  .field {
+    padding: 9px 12px 11px; border: 1px solid transparent; border-radius: 12px;
+    transition: background .18s, border-color .18s, box-shadow .18s;
+  }
+  .field + .field { margin-top: 3px; }
+  .field:focus-within {
+    background: var(--raised); border-color: var(--rail);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .field__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .field__top label { font-size: var(--fs-cap); color: var(--ink-2); }
+  .brand { font-size: var(--fs-cap); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  .mask { position: relative; height: 44px; margin-top: 2px; min-width: 0; }
+  .mask input {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+    border: 0; background: transparent; color: transparent; caret-color: transparent;
+    font: 600 var(--fs-title)/44px var(--font); outline: none;
+  }
+  .slots {
+    display: flex; align-items: flex-end; gap: 2px; height: 44px; pointer-events: none;
+  }
+  .group { display: flex; gap: 0; min-width: 0; }
+  .slot {
+    position: relative; flex: 0 1 16px; width: 16px; min-width: 0; height: 30px; margin-bottom: 7px;
+    border-bottom: 2px solid var(--rail); border-radius: 5px 5px 0 0;
+    text-align: center; font: 600 var(--fs-body)/28px var(--font);
+    font-variant-numeric: tabular-nums; color: var(--ink);
+    transition: border-color .18s;
+  }
+  .slot.is-filled { border-bottom-color: var(--ink-2); }
+  .slot.is-caret::after {
+    content: ""; position: absolute; left: 50%; bottom: 4px; width: 2px; height: 15px;
+    margin-left: -1px; border-radius: 1px; background: var(--ink-3); opacity: .5;
+  }
+  .field:focus-within .slot.is-caret::after {
+    background: var(--accent); opacity: 1; animation: blink 1.05s step-end infinite;
+  }
+  .sep {
+    width: 8px; text-align: center; line-height: 28px; margin-bottom: 7px;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .slot.is-new { animation: fly-in .36s var(--spring) both; }
+  @keyframes fly-in {
+    from { opacity: 0; transform: translateY(-10px) scale(.72); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .hint { margin: 16px 0 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .field, .slot { transition: none; }
+    .slot.is-new { animation: none; }
+    .field:focus-within .slot.is-caret::after { animation: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>格式化输入</h1>
+  <p class="lede">空格和斜杠只是排版：数字落进格子，分组随卡种变化，粘贴的数字依次飞入。</p>
+
+  <section class="card">
+    <div class="field">
+      <div class="field__top">
+        <label for="card">卡号</label>
+        <span class="brand" id="brand"></span>
+      </div>
+      <div class="mask">
+        <div class="slots" id="slots-card" aria-hidden="true"></div>
+        <input id="card" type="text" inputmode="numeric" autocomplete="cc-number"
+               autocapitalize="off" spellcheck="false" aria-describedby="hint">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field__top">
+        <label for="exp">有效期</label>
+      </div>
+      <div class="mask">
+        <div class="slots" id="slots-exp" aria-hidden="true"></div>
+        <input id="exp" type="text" inputmode="numeric" autocomplete="cc-exp"
+               autocapitalize="off" spellcheck="false" aria-describedby="hint">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field__top">
+        <label for="cvc">安全码</label>
+      </div>
+      <div class="mask">
+        <div class="slots" id="slots-cvc" aria-hidden="true"></div>
+        <input id="cvc" type="text" inputmode="numeric" autocomplete="cc-csc"
+               autocapitalize="off" spellcheck="false" aria-describedby="hint">
+      </div>
+    </div>
+
+    <p class="hint" id="hint">数字落进格子 · <kbd>退格</kbd>删除 · <kbd>Tab</kbd>切换 · <kbd>Esc</kbd>清空</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const cardInput = document.getElementById('card');
+  const expInput = document.getElementById('exp');
+  const cvcInput = document.getElementById('cvc');
+  const cardSlots = document.getElementById('slots-card');
+  const expSlots = document.getElementById('slots-exp');
+  const cvcSlots = document.getElementById('slots-cvc');
+  const brandEl = document.getElementById('brand');
+  const live = document.getElementById('live');
+
+  const BRANDS = [
+    { test: /^3[47]/, name: 'Amex', groups: [4, 6, 5], cvc: 4 },
+    { test: /^4/, name: 'Visa', groups: [4, 4, 4, 4], cvc: 3 },
+    { test: /^(5[1-5]|2[2-7])/, name: 'Mastercard', groups: [4, 4, 4, 4], cvc: 3 },
+    { test: /^62/, name: '银联', groups: [4, 4, 4, 4], cvc: 3 },
+    { test: /^6011/, name: 'Discover', groups: [4, 4, 4, 4], cvc: 3 }
+  ];
+  const BRAND_OTHER = { name: '其他卡', groups: [4, 4, 4, 4], cvc: 3 };
+  const BRAND_NONE = { name: '', groups: [4, 4, 4, 4], cvc: 3 };
+
+  const state = { card: '', exp: '', cvc: '', brand: BRAND_NONE };
+  const total = groups => groups.reduce((a, b) => a + b, 0);
+
+  function brandFor(digits) {
+    if (!digits) return BRAND_NONE;
+    return BRANDS.find(b => b.test.test(digits)) || BRAND_OTHER;
+  }
+
+  /* 格子只由状态渲染；from 之后的位数标记为“新飞入” */
+  function renderSlots(host, digits, groups, sep, from) {
+    host.textContent = '';
+    let index = 0;
+    groups.forEach((count, gi) => {
+      if (gi) {
+        const s = document.createElement('span');
+        s.className = 'sep';
+        s.textContent = sep;
+        host.append(s);
+      }
+      const group = document.createElement('span');
+      group.className = 'group';
+      for (let k = 0; k < count; k++, index++) {
+        const slot = document.createElement('span');
+        slot.className = 'slot';
+        if (index < digits.length) {
+          slot.textContent = digits.charAt(index);
+          slot.classList.add('is-filled');
+          if (from !== null && index >= from) {
+            slot.classList.add('is-new');
+            slot.style.animationDelay = ((index - from) * 32) + 'ms';
+          }
+        } else if (index === digits.length) {
+          slot.classList.add('is-caret');
+        }
+        group.append(slot);
+      }
+      host.append(group);
+    });
+  }
+
+  function syncCard(from) {
+    const brand = brandFor(state.card);
+    state.brand = brand;
+    const limit = total(brand.groups);
+    if (state.card.length > limit) state.card = state.card.slice(0, limit);
+    renderSlots(cardSlots, state.card, brand.groups, ' ', from);
+    cardInput.value = state.card;
+    brandEl.textContent = state.card ? brand.name + ' · ' + limit + ' 位' : '';
+    syncCvc(null);
+  }
+
+  function syncExp(from) {
+    if (state.exp.length > 4) state.exp = state.exp.slice(0, 4);
+    renderSlots(expSlots, state.exp, [2, 2], '/', from);
+    expInput.value = state.exp;
+  }
+
+  function syncCvc(from) {
+    const limit = state.brand.cvc;
+    if (state.cvc.length > limit) state.cvc = state.cvc.slice(0, limit);
+    renderSlots(cvcSlots, state.cvc, [limit], ' ', from);
+    cvcInput.value = state.cvc;
+  }
+
+  function caretEnd(input) {
+    try { input.setSelectionRange(input.value.length, input.value.length); } catch (err) {}
+  }
+  function say(text) { live.textContent = text; }
+
+  cardInput.addEventListener('input', () => {
+    const before = state.card.length;
+    state.card = cardInput.value.replace(/\D/g, '');
+    syncCard(before);
+    caretEnd(cardInput);
+    const limit = total(state.brand.groups);
+    const name = state.brand.name;
+    if (state.card.length >= limit) say('卡号已填满' + (name ? '，' + name : ''));
+    else say('卡号 ' + state.card.length + ' 位' + (name ? '，' + name : ''));
+  });
+
+  expInput.addEventListener('input', () => {
+    const before = state.exp.length;
+    state.exp = expInput.value.replace(/\D/g, '');
+    syncExp(before);
+    caretEnd(expInput);
+    say(state.exp.length === 4
+      ? '有效期 ' + state.exp.slice(0, 2) + ' / ' + state.exp.slice(2)
+      : '有效期 ' + state.exp.length + ' 位');
+  });
+
+  cvcInput.addEventListener('input', () => {
+    const before = state.cvc.length;
+    state.cvc = cvcInput.value.replace(/\D/g, '');
+    syncCvc(before);
+    caretEnd(cvcInput);
+    say('安全码 ' + state.cvc.length + ' 位');
+  });
+
+  function onPaste(input, apply) {
+    input.addEventListener('paste', ev => {
+      const data = ev.clipboardData || window.clipboardData;
+      if (!data) return;
+      const raw = data.getData('text');
+      if (!raw) return;
+      ev.preventDefault();
+      apply(raw);
+    });
+  }
+
+  onPaste(cardInput, raw => {
+    const digits = raw.replace(/\D/g, '');
+    if (!digits) return;
+    state.card = digits;
+    syncCard(0);
+    caretEnd(cardInput);
+    say('粘贴了 ' + state.card.length + ' 位' + (state.brand.name ? '，' + state.brand.name : ''));
+  });
+
+  onPaste(expInput, raw => {
+    const digits = raw.replace(/\D/g, '');
+    if (!digits) return;
+    state.exp = digits;
+    syncExp(0);
+    caretEnd(expInput);
+    say('粘贴了有效期 ' + state.exp.length + ' 位');
+  });
+
+  onPaste(cvcInput, raw => {
+    const digits = raw.replace(/\D/g, '');
+    if (!digits) return;
+    state.cvc = digits;
+    syncCvc(0);
+    caretEnd(cvcInput);
+    say('粘贴了安全码 ' + state.cvc.length + ' 位');
+  });
+
+  const clearers = new Map([
+    [cardInput, () => { state.card = ''; syncCard(null); say('已清空卡号'); }],
+    [expInput, () => { state.exp = ''; syncExp(null); say('已清空有效期'); }],
+    [cvcInput, () => { state.cvc = ''; syncCvc(null); say('已清空安全码'); }]
+  ]);
+
+  clearers.forEach((clear, input) => {
+    input.addEventListener('focus', () => caretEnd(input));
+    input.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        clear();
+        caretEnd(input);
+      }
+    });
+  });
+
+  syncCard(null);
+  syncExp(null);
+  syncCvc(null);
+})();
+</script>
+</body>
+</html>

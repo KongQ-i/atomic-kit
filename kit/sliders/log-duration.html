@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>对数时长 · Log Duration</title>
+<meta name="description" content="一根滑块覆盖一分钟到一个月：对数刻度让短时长和长时长都有空间，常用的时长会吸附到位。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+  }
+
+  .value {
+    margin: 0 0 2px; font-size: var(--fs-num); font-weight: 620; line-height: 28px;
+    letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  }
+
+  .track { position: relative; height: 48px; margin-top: 10px; touch-action: none; }
+  .track__inner { position: absolute; inset: 0 22px; }
+  .track__rail {
+    position: absolute; top: 50%; left: 0; right: 0; height: 6px;
+    transform: translateY(-50%); border-radius: 3px; background: var(--rail);
+  }
+  .track__fill {
+    position: absolute; top: 50%; left: 0; height: 6px; transform: translateY(-50%);
+    border-radius: 3px; background: var(--ink); opacity: .35;
+  }
+  .track__mark {
+    position: absolute; top: 50%; z-index: 1; pointer-events: none;
+    width: 2px; height: 14px; margin-top: -7px;
+    background: var(--ink-3); border-radius: 1px; transform: translateX(-1px);
+  }
+  .thumb {
+    position: absolute; top: 50%; z-index: 2; width: 44px; height: 44px; padding: 0; margin: 0;
+    display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid var(--rail); background: var(--surface); box-shadow: var(--shadow);
+    cursor: grab; touch-action: none; transform: translate(-50%, -50%);
+    transition: transform .2s var(--spring), box-shadow .18s, border-color .18s;
+  }
+  .thumb::after {
+    content: ""; display: block; width: 2px; height: 14px; border-radius: 1px; background: var(--ink-3);
+  }
+  .thumb:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .thumb.is-drag { cursor: grabbing; transform: translate(-50%, -50%) scale(1.08); }
+  .thumb.is-drag::after { background: var(--ink); }
+
+  .ends {
+    display: flex; justify-content: space-between; padding: 4px 8px 0;
+    color: var(--ink-2); font-size: var(--fs-cap);
+  }
+
+  .chips { display: flex; gap: 6px; margin-top: 14px; }
+  .chip {
+    flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 6px;
+    border: 1px solid var(--rail); border-radius: 10px; background: var(--surface);
+    color: var(--ink-2); font: 500 var(--fs-cap) var(--font); white-space: nowrap;
+    cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+  }
+  .chip:hover { color: var(--ink); border-color: var(--ink-3); }
+  .chip[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); background: var(--accent-soft); }
+  .chip:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+  .hint p { margin: 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); white-space: nowrap; }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .reset {
+    flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2); font: 500 var(--fs-cap) var(--font);
+    cursor: pointer; transition: color .15s, border-color .15s;
+  }
+  .reset:hover { color: var(--ink); border-color: var(--ink-3); }
+  .reset:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .thumb, .chip, .reset, .track__fill { transition: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>对数时长</h1>
+  <p class="lede">一根滑块覆盖一分钟到一个月：对数刻度让短时长和长时长都有空间，常用的时长会吸附到位。</p>
+
+  <section class="card">
+    <p class="value" id="value">6 小时</p>
+
+    <div class="track" id="track">
+      <div class="track__inner" id="inner">
+        <div class="track__rail"></div>
+        <div class="track__fill" id="fill"></div>
+        <button class="thumb" id="thumb" type="button" role="slider" aria-label="时长"
+                aria-valuemin="1" aria-valuemax="43200" aria-valuenow="360" aria-valuetext="6 小时"></button>
+      </div>
+    </div>
+    <div class="ends"><span>1 分钟</span><span>30 天</span></div>
+
+    <div class="chips" role="group" aria-label="常用时长">
+      <button class="chip" type="button" data-min="15">15 分</button>
+      <button class="chip" type="button" data-min="60">1 时</button>
+      <button class="chip" type="button" data-min="360">6 时</button>
+      <button class="chip" type="button" data-min="1440">1 天</button>
+      <button class="chip" type="button" data-min="10080">1 周</button>
+    </div>
+
+    <div class="hint">
+      <p><kbd>←</kbd><kbd>→</kbd>档位 <kbd>Alt</kbd>微调</p>
+      <button class="reset" id="reset" type="button">重置</button>
+    </div>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const MIN = 1, MAX = 43200;          // 分钟：1 分钟 → 30 天
+  const DETENTS = [1, 15, 60, 360, 1440, 10080, 43200];
+  const START = 360;
+  const SNAP = .035;                    // 对数位置上的吸附半径
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const L0 = Math.log(MIN), SPAN = Math.log(MAX / MIN);
+  const toT = m => (Math.log(m) - L0) / SPAN;
+  const fromT = t => Math.exp(L0 + clamp(t, 0, 1) * SPAN);
+
+  const inner = document.getElementById('inner');
+  const fill = document.getElementById('fill');
+  const thumb = document.getElementById('thumb');
+  const valueEl = document.getElementById('value');
+  const live = document.getElementById('live');
+  const chips = Array.from(document.querySelectorAll('.chip'));
+
+  let minutes = START;
+  let drag = null;
+
+  function trim(s) { return s.replace(/\.0$/, ''); }
+
+  function fmt(m) {
+    if (m < 60) return Math.round(m) + ' 分钟';
+    if (m < 1440) return trim((m / 60).toFixed(1)) + ' 小时';
+    if (m < 10080) return trim((m / 1440).toFixed(1)) + ' 天';
+    return trim((m / 10080).toFixed(1)) + ' 周';
+  }
+
+  function paint() {
+    const t = toT(minutes);
+    thumb.style.left = (t * 100) + '%';
+    fill.style.width = (t * 100) + '%';
+    const text = fmt(minutes);
+    valueEl.textContent = text;
+    thumb.setAttribute('aria-valuenow', String(Math.round(minutes)));
+    thumb.setAttribute('aria-valuetext', text);
+    chips.forEach(c => {
+      const on = Math.abs(Math.log(minutes) - Math.log(Number(c.dataset.min))) < .001;
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function say(text) { live.textContent = text; }
+
+  function set(raw, quiet, snap) {
+    let m = clamp(raw, MIN, MAX);
+    if (snap) {
+      const t = toT(m);
+      let best = null, bestD = SNAP;
+      DETENTS.forEach(d => {
+        const d2 = Math.abs(toT(d) - t);
+        if (d2 < bestD) { bestD = d2; best = d; }
+      });
+      if (best !== null) m = best;
+      else if (m < 60) m = Math.round(m);
+    }
+    if (m === minutes) return;
+    minutes = m;
+    paint();
+    if (!quiet) say('时长 ' + fmt(minutes));
+  }
+
+  function valueAt(clientX) {
+    const r = inner.getBoundingClientRect();
+    const t = clamp((clientX - r.left) / r.width, 0, 1);
+    return fromT(t);
+  }
+
+  /* 刻度：把吸附档位画在轨道上 */
+  DETENTS.forEach(d => {
+    const s = document.createElement('span');
+    s.className = 'track__mark';
+    s.style.left = (toT(d) * 100) + '%';
+    inner.append(s);
+  });
+
+  let raf = 0;
+
+  inner.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    thumb.focus();
+    thumb.classList.add('is-drag');
+    thumb.setPointerCapture(ev.pointerId);
+    drag = ev.pointerId;
+    set(valueAt(ev.clientX), true, true);
+  });
+
+  thumb.addEventListener('pointermove', ev => {
+    if (drag === null || ev.pointerId !== drag) return;
+    cancelAnimationFrame(raf);
+    const x = ev.clientX;
+    raf = requestAnimationFrame(() => { if (drag !== null) set(valueAt(x), true, true); });
+  });
+
+  const end = ev => {
+    if (drag === null) return;
+    if (ev && ev.pointerId !== drag) return;
+    drag = null;
+    thumb.classList.remove('is-drag');
+    say('时长 ' + fmt(minutes));
+  };
+  thumb.addEventListener('pointerup', end);
+  thumb.addEventListener('pointercancel', end);
+
+  thumb.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      const dir = ev.key === 'ArrowLeft' ? -1 : 1;
+      if (ev.altKey) {
+        set(minutes * (dir < 0 ? 1 / 1.08 : 1.08), false, false);
+        return;
+      }
+      let i = 0, bestD = Infinity;
+      DETENTS.forEach((d, k) => {
+        const dd = Math.abs(toT(d) - toT(minutes));
+        if (dd < bestD) { bestD = dd; i = k; }
+      });
+      if (bestD > .004) {
+        // 当前不在档位上：先落到最近档位
+        set(DETENTS[i], false, false);
+      } else {
+        set(DETENTS[clamp(i + dir, 0, DETENTS.length - 1)], false, false);
+      }
+    } else if (ev.key === 'Home') {
+      ev.preventDefault();
+      set(MIN, false, false);
+    } else if (ev.key === 'End') {
+      ev.preventDefault();
+      set(MAX, false, false);
+    }
+  });
+
+  chips.forEach(c => {
+    c.addEventListener('click', () => set(Number(c.dataset.min), false, false));
+  });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    set(START, true, false);
+    say('已重置为 ' + fmt(START));
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

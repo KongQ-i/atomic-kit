@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>保险开关 · Guarded Switch</title>
+<meta name="description" content="危险开关上有一层翻盖：先掀开翻盖再拨动，翻盖 4 秒后自动合上，盖住你选择的状态。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 28px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 16px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .unit__head { display: flex; align-items: baseline; gap: 10px; }
+  .unit__label { font-size: var(--fs-body); font-weight: 600; }
+  .unit__state {
+    margin-left: auto; font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .unit__state b { font-weight: 620; color: var(--ink); }
+
+  .panel {
+    position: relative; height: 96px; margin-top: 12px;
+    border: 1px solid var(--rail); border-radius: 14px;
+    background: var(--raised); perspective: 800px;
+    display: grid; place-items: center;
+  }
+  .panel__timer {
+    position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+    border-radius: 0 0 13px 13px; background: var(--ink-3);
+    transform-origin: left center; transform: scaleX(0); opacity: 0;
+  }
+  .panel.is-open .panel__timer {
+    opacity: 1;
+    animation: burn 4s linear forwards;
+  }
+  @keyframes burn { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  .sw {
+    position: relative; width: 66px; height: 44px; padding: 0;
+    border: 0; background: transparent; cursor: pointer;
+  }
+  .sw::before {
+    content: ''; position: absolute; left: 1px; right: 1px; top: 5px; height: 34px;
+    border-radius: 17px; background: var(--rail);
+    transition: background .2s;
+  }
+  .sw::after {
+    content: ''; position: absolute; top: 8px; left: 5px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
+    transition: transform .26s var(--spring);
+  }
+  .sw[aria-checked="true"]::before { background: var(--ink); }
+  .sw[aria-checked="true"]::after { transform: translateX(28px); }
+  .sw:focus-visible { outline: none; }
+  .sw:focus-visible::before { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--ink); }
+
+  .lid {
+    position: absolute; inset: 0; z-index: 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 1px solid var(--rail); border-radius: 14px;
+    background:
+      repeating-linear-gradient(45deg, var(--raised) 0 7px, var(--surface) 7px 14px);
+    color: var(--ink-2); cursor: pointer;
+    transform-origin: 50% 100%;
+    transition: transform .42s var(--spring), opacity .3s;
+    -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  }
+  .lid:hover { color: var(--ink); }
+  .lid:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .lid.is-open {
+    transform: rotateX(-104deg);
+    pointer-events: none; opacity: .5;
+  }
+  .lid__glyph { width: 18px; height: 12px; }
+  .lid__glyph path {
+    fill: none; stroke: currentColor; stroke-width: 1.6;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .lid__text { font-size: var(--fs-cap); font-weight: 560; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 18px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint--note { margin-top: 6px; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 10px 4px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status:empty { min-height: 0; margin-top: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lid, .sw, .sw::after { transition: none; }
+    .panel.is-open .panel__timer { animation: none; opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>保险开关</h1>
+  <p class="lede">先掀开翻盖才能拨动；翻盖 4 秒后自己合上，盖住你选的状态。</p>
+
+  <section class="card">
+    <div class="unit__head">
+      <span class="unit__label">停机维护</span>
+      <span class="unit__state" id="stateText">当前 <b>已关闭</b></span>
+    </div>
+
+    <div class="panel" id="panel">
+      <button class="sw" id="sw" type="button" role="switch" aria-checked="false"
+              aria-label="停机维护" tabindex="-1"></button>
+      <button class="lid" id="lid" type="button" aria-label="掀开保护盖" aria-expanded="false">
+        <svg class="lid__glyph" viewBox="0 0 20 14" aria-hidden="true">
+          <path d="M2 11 7 5l4 4 3-3 4 5"/>
+        </svg>
+        <span class="lid__text">掀开</span>
+      </button>
+      <span class="panel__timer" aria-hidden="true"></span>
+    </div>
+
+    <p class="hint">
+      <kbd>空格</kbd> 掀开 / 拨动 <kbd>Esc</kbd> 合上
+    </p>
+    <p class="hint hint--note">翻盖合上后状态保持不变</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const HOLD_MS = 4000;
+
+  const panel = document.getElementById('panel');
+  const lid = document.getElementById('lid');
+  const sw = document.getElementById('sw');
+  const stateText = document.getElementById('stateText');
+  const live = document.getElementById('live');
+
+  let on = false;
+  let open = false;
+  let timer = 0;
+
+  const say = t => { live.textContent = t; };
+
+  function paint() {
+    sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    sw.setAttribute('aria-busy', 'false');
+    sw.tabIndex = open ? 0 : -1;
+    lid.tabIndex = open ? -1 : 0;
+    stateText.textContent = '';
+    stateText.append('当前 ');
+    const b = document.createElement('b');
+    b.textContent = on ? '已开启' : '已关闭';
+    stateText.append(b);
+    lid.setAttribute('aria-expanded', open ? 'true' : 'false');
+    lid.classList.toggle('is-open', open);
+    panel.classList.toggle('is-open', open);
+  }
+
+  function openLid() {
+    if (open) return;
+    open = true;
+    paint();
+    sw.focus({ preventScroll: true });
+    say('保护盖已掀开，4 秒内拨动开关');
+    clearTimeout(timer);
+    timer = setTimeout(closeLid, HOLD_MS);
+  }
+
+  function closeLid() {
+    if (!open) return;
+    const hadFocus = document.activeElement === sw || document.activeElement === lid;
+    open = false;
+    clearTimeout(timer);
+    timer = 0;
+    paint();
+    if (hadFocus) {
+      sw.blur();
+      lid.focus({ preventScroll: true });
+    }
+    say('保护盖已合上，当前为' + (on ? '已开启' : '已关闭'));
+  }
+
+  function flip() {
+    if (!open) { openLid(); return; }
+    on = !on;
+    paint();
+    say(on ? '已开启停机维护' : '已关闭停机维护');
+  }
+
+  lid.addEventListener('click', openLid);
+  sw.addEventListener('click', flip);
+
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') {
+      if (open) { ev.preventDefault(); closeLid(); }
+      return;
+    }
+    if (ev.key !== ' ') return;
+    const onLid = document.activeElement === lid;
+    const onSw = document.activeElement === sw;
+    if (onLid) {
+      ev.preventDefault();
+      openLid();
+    } else if (onSw) {
+      ev.preventDefault();
+      flip();
+    }
+  });
+
+  paint();
+  say('保护盖已合上');
+})();
+</script>
+</body>
+</html>

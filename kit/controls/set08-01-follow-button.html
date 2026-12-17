@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>关注按钮 · Follow Button</title>
+<meta name="description" content="点一下关注：加号变成对勾，按钮宽度照着新文字弹性收放。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 22px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card { background: var(--surface); border: 1px solid var(--rail); border-radius: 18px; box-shadow: var(--shadow); padding: 16px; }
+
+  .profile { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--raised);
+    display: grid; place-items: center; font-size: var(--fs-num); font-weight: 600; color: var(--ink-2);
+  }
+  .who { flex: 1; min-width: 0; }
+  .who b { display: block; font-size: var(--fs-body); font-weight: 600; line-height: 1.45; }
+  .who span {
+    display: block; font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.5;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .row { display: flex; justify-content: center; padding: 20px 0 14px; }
+  .follow {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 44px; min-width: 112px; padding: 0 18px;
+    border: 1px solid var(--ink); border-radius: 22px; background: transparent;
+    color: var(--ink); font: 600 var(--fs-body)/1 var(--font); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: min-width .42s var(--spring), background .2s, border-color .2s, color .2s;
+  }
+  .follow.is-on { min-width: 134px; background: var(--accent-soft); border-color: var(--rail); color: var(--ink-2); }
+  .follow:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--ink); }
+  .follow:active { transform: translateY(1px); }
+
+  .glyph { flex: none; width: 14px; height: 14px; }
+  .glyph svg { display: block; width: 14px; height: 14px; }
+  .glyph path {
+    fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    transition: opacity .22s, stroke-dashoffset .34s var(--spring);
+  }
+  .glyph .plus { stroke-dasharray: 26; stroke-dashoffset: 0; opacity: 1; }
+  .glyph .tick { stroke-dasharray: 24; stroke-dashoffset: 24; opacity: 0; }
+  .follow.is-on .glyph .plus { opacity: 0; stroke-dashoffset: -14; }
+  .follow.is-on .glyph .tick { opacity: 1; stroke-dashoffset: 0; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 0; font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font); color: var(--ink-2); text-align: center;
+  }
+  .status { margin: 8px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .follow, .glyph path { transition: none; }
+    .follow:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>关注按钮</h1>
+  <p class="lede">点一下，加号变成对勾，按钮宽度照着新文字收放。</p>
+
+  <section class="card">
+    <div class="profile">
+      <div class="avatar" aria-hidden="true">林</div>
+      <div class="who">
+        <b>林小满</b>
+        <span>记录城市的黄昏 · 12 篇</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="follow" id="follow" type="button" aria-pressed="false">
+        <span class="glyph" aria-hidden="true">
+          <svg viewBox="0 0 14 14"><path class="plus" d="M7 1.6v10.8M1.6 7h10.8"/><path class="tick" d="M2 7.4 5.6 11 12 3.4"/></svg>
+        </span>
+        <span id="followLabel">关注</span>
+      </button>
+    </div>
+
+    <p class="hint">
+      <kbd>Tab</kbd> 到按钮 <kbd>空格</kbd><kbd>Enter</kbd> 切换
+    </p>
+    <p class="status" id="status" role="status" aria-live="polite">还没关注。</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const btn = document.getElementById('follow');
+  const label = document.getElementById('followLabel');
+  const status = document.getElementById('status');
+  let on = false;
+
+  btn.addEventListener('click', () => {
+    on = !on;
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-pressed', String(on));
+    label.textContent = on ? '已关注' : '关注';
+    status.textContent = on ? '已关注林小满。' : '已取消关注。';
+  });
+})();
+</script>
+</body>
+</html>

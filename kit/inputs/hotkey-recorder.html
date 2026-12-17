@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>快捷键录制 · Hotkey Recorder</title>
+<meta name="description" content="快捷键输入框：按住的键帽会下沉，全部松开才保存；冲突时点名占用它的命令。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --alert: #b8331c;
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --alert: #f3804a;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+  }
+
+  .label { display: block; margin-bottom: 8px; font-size: var(--fs-cap); color: var(--ink-2); }
+
+  .rec {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-height: 66px; padding: 9px 14px;
+    border: 1px solid var(--rail); border-radius: 12px; background: var(--surface);
+    color: var(--ink); text-align: left; cursor: pointer;
+    transition: border-color .18s, box-shadow .18s, background .18s;
+  }
+  .rec:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .rec.is-recording { border-color: var(--ink); background: var(--raised); }
+  .rec.is-clash { border-color: var(--alert); animation: shake .4s ease-in-out; }
+
+  .caps { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 40px; }
+  .cap {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 36px; height: 36px; padding: 0 9px;
+    border: 1px solid var(--rail); border-bottom-width: 3px; border-radius: 8px;
+    background: var(--raised); color: var(--ink);
+    font: 600 var(--fs-body) var(--font);
+    transition: transform .12s var(--spring), border-bottom-width .12s, background .12s;
+  }
+  .cap.is-down {
+    transform: translateY(2px); border-bottom-width: 1px; background: var(--accent-soft);
+  }
+  .rec__state { flex: none; font-size: var(--fs-cap); color: var(--ink-2); }
+
+  .msg { margin: 9px 0 0; min-height: 20px; font-size: var(--fs-cap); color: var(--ink-2); }
+  .msg.is-alert { color: var(--alert); }
+
+  .cmds { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--rail); }
+  .cmds li {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 34px; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .cmds .combo {
+    display: inline-flex; gap: 4px; color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hint { margin: 8px 0 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rec, .cap { transition: none; }
+    .rec.is-clash { animation: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>快捷键录制</h1>
+  <p class="lede">点一下开始录制，按住组合键，全部松开才保存；冲突会说出占用它的命令。</p>
+
+  <section class="card">
+    <span class="label" id="rec-label">快捷键</span>
+    <button class="rec" id="rec" type="button" aria-labelledby="rec-label caps rec-state" aria-describedby="hint">
+      <span class="caps" id="caps"></span>
+      <span class="rec__state" id="rec-state">点击开始录制</span>
+    </button>
+
+    <p class="msg" id="msg"></p>
+
+    <ul class="cmds" id="cmds" aria-label="已占用的快捷键"></ul>
+
+    <p class="hint" id="hint"><kbd>Enter</kbd>录制 · <kbd>Esc</kbd>取消 · <kbd>退格</kbd>清除</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const COMMANDS = [
+    { name: '命令面板', combo: '⌘ K' },
+    { name: '切换评论面板', combo: '⌘ ⇧ K' },
+    { name: '保存草稿', combo: '⌘ S' },
+    { name: '撤销', combo: '⌘ Z' }
+  ];
+  const MOD_ORDER = [
+    { key: 'Meta', label: '⌘' },
+    { key: 'Control', label: 'Ctrl' },
+    { key: 'Alt', label: 'Alt' },
+    { key: 'Shift', label: '⇧' }
+  ];
+
+  const rec = document.getElementById('rec');
+  const capsEl = document.getElementById('caps');
+  const stateEl = document.getElementById('rec-state');
+  const msgEl = document.getElementById('msg');
+  const cmdsEl = document.getElementById('cmds');
+  const live = document.getElementById('live');
+
+  const state = {
+    saved: '⌘ ⇧ J',
+    recording: false,
+    mods: new Set(),
+    key: null,
+    held: new Set()
+  };
+
+  function say(text) { live.textContent = text; }
+
+  function isMod(key) {
+    return key === 'Meta' || key === 'Control' || key === 'Alt' || key === 'Shift';
+  }
+
+  function modLabel(key) {
+    const hit = MOD_ORDER.find(m => m.key === key);
+    return hit ? hit.label : key;
+  }
+
+  function keyLabel(ev) {
+    const named = {
+      ' ': 'Space',
+      ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+      Escape: 'Esc', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', Delete: 'Del'
+    };
+    if (named[ev.key]) return named[ev.key];
+    if (ev.key.length === 1) return ev.key.toUpperCase();
+    return ev.key;
+  }
+
+  function paintCaps(labels, downSet) {
+    capsEl.textContent = '';
+    labels.forEach(label => {
+      const cap = document.createElement('span');
+      cap.className = 'cap' + (downSet && downSet.has(label) ? ' is-down' : '');
+      cap.textContent = label;
+      capsEl.append(cap);
+    });
+  }
+
+  function comboLabels() {
+    const mods = MOD_ORDER.filter(m => state.mods.has(m.key)).map(m => m.label);
+    return state.key ? mods.concat(state.key) : mods;
+  }
+
+  function paintRecording() {
+    paintCaps(comboLabels(), state.held);
+    stateEl.textContent = state.key ? '松开即保存' : '按住组合键';
+  }
+
+  function paintSaved() {
+    rec.classList.remove('is-recording');
+    stateEl.textContent = state.saved ? '点击重新录制' : '点击开始录制';
+    paintCaps(state.saved ? state.saved.split(' ') : [], null);
+  }
+
+  function show(text, isAlert) {
+    msgEl.textContent = text;
+    msgEl.classList.toggle('is-alert', !!isAlert);
+  }
+
+  function reset() {
+    state.recording = false;
+    state.mods = new Set();
+    state.key = null;
+    state.held = new Set();
+  }
+
+  function start() {
+    reset();
+    state.recording = true;
+    rec.classList.add('is-recording');
+    rec.classList.remove('is-clash');
+    paintCaps([], null);
+    stateEl.textContent = '按住组合键';
+    show('按住修饰键和一个普通键', false);
+    say('开始录制快捷键，按住组合键后松开');
+  }
+
+  function cancel() {
+    reset();
+    rec.classList.remove('is-recording');
+    paintSaved();
+    show('已取消', false);
+    say('已取消录制');
+  }
+
+  function commit() {
+    const key = state.key;
+    const mods = MOD_ORDER.filter(m => state.mods.has(m.key)).map(m => m.label);
+    reset();
+    rec.classList.remove('is-recording');
+
+    if (!key || !mods.length) {
+      paintSaved();
+      show('组合键至少要有修饰键和一个普通键', true);
+      say('组合键至少要有修饰键和一个普通键，未保存');
+      return;
+    }
+
+    const combo = mods.concat(key).join(' ');
+    const hit = COMMANDS.find(c => c.combo === combo);
+    if (hit) {
+      paintSaved();
+      rec.classList.add('is-clash');
+      setTimeout(() => rec.classList.remove('is-clash'), 460);
+      show('已被「' + hit.name + '」占用，换一个', true);
+      say('快捷键 ' + combo + ' 已被 ' + hit.name + ' 占用');
+      return;
+    }
+
+    state.saved = combo;
+    paintSaved();
+    show('已保存 ' + combo, false);
+    say('已保存快捷键 ' + combo);
+  }
+
+  rec.addEventListener('click', () => {
+    if (state.recording) return;
+    start();
+  });
+
+  rec.addEventListener('keydown', ev => {
+    if (!state.recording) {
+      if (ev.key === 'Backspace') {
+        ev.preventDefault();
+        state.saved = '';
+        paintSaved();
+        show('已清除快捷键', false);
+        say('已清除快捷键');
+      } else if (ev.key === 'Escape') {
+        ev.preventDefault();
+        show('', false);
+      }
+      return;
+    }
+
+    if (ev.key === 'Escape') { ev.preventDefault(); cancel(); return; }
+    ev.preventDefault();
+    if (ev.repeat) return;
+
+    const label = isMod(ev.key) ? modLabel(ev.key) : keyLabel(ev);
+    if (isMod(ev.key)) {
+      state.mods.add(ev.key);
+      state.held.add(label);
+      paintRecording();
+      return;
+    }
+    if (!state.key) state.key = label;
+    state.held.add(label);
+    paintRecording();
+  });
+
+  rec.addEventListener('keyup', ev => {
+    if (!state.recording) return;
+    const label = isMod(ev.key) ? modLabel(ev.key) : keyLabel(ev);
+    state.held.delete(label);
+    if (state.held.size === 0) {
+      if (state.key) commit();
+      else paintRecording();
+      return;
+    }
+    paintRecording();
+  });
+
+  rec.addEventListener('blur', () => {
+    if (state.recording) cancel();
+  });
+
+  /* 命令清单同时充当“冲突能被点名”的字典 */
+  COMMANDS.forEach(cmd => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = cmd.name;
+    const combo = document.createElement('span');
+    combo.className = 'combo';
+    combo.textContent = cmd.combo;
+    li.append(name, combo);
+    cmdsEl.append(li);
+  });
+
+  paintSaved();
+  show('', false);
+})();
+</script>
+</body>
+</html>

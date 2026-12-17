@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>字数环 · Count Ring</title>
+<meta name="description" content="发帖框的圆环随输入填满，临近上限时倒数，超出时直接在文字上标出放不下的部分；中日韩文字按 2 计。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --alert: #b8331c;
+    --alert-soft: rgba(184, 51, 28, .2);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --alert: #f3804a;
+      --alert-soft: rgba(243, 128, 74, .24);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+  }
+
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .head label { font-size: var(--fs-title); font-weight: 600; letter-spacing: -.01em; }
+
+  .ring { position: relative; flex: none; width: 64px; height: 64px; }
+  .ring svg { display: block; width: 64px; height: 64px; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 5; stroke-linecap: round; }
+  .ring__track { stroke: var(--rail); }
+  .ring__fill {
+    stroke: var(--ink);
+    transition: stroke-dashoffset .32s var(--spring), stroke .2s;
+  }
+  .ring.is-near .ring__fill, .ring.is-over .ring__fill { stroke: var(--alert); }
+  .ring.is-over .ring__num { color: var(--alert); }
+  .ring__num {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font: 600 var(--fs-title) var(--font); font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    transition: color .2s;
+  }
+
+  .editor {
+    position: relative; display: block; height: 170px; margin-top: 12px;
+    border: 1px solid var(--rail); border-radius: 12px; overflow: hidden;
+    transition: border-color .18s, box-shadow .18s;
+  }
+  .editor:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .editor textarea, .editor .mirror {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 12px;
+    border: 0; font: 400 var(--fs-body)/1.7 var(--font); letter-spacing: 0;
+    white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word;
+    -webkit-font-smoothing: antialiased;
+  }
+  .editor textarea {
+    background: transparent; color: var(--ink); resize: none; outline: none;
+    overflow-y: auto;
+  }
+  .editor .mirror { color: transparent; pointer-events: none; overflow: hidden; }
+  .editor .mirror .mark {
+    background: var(--alert-soft);
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    border-radius: 2px;
+  }
+
+  .hint { margin: 14px 0 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ring__fill, .ring__num, .editor { transition: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>字数环</h1>
+  <p class="lede">圆环随输入填满，临近上限转为倒数；放不下的字直接标在文字上。</p>
+
+  <section class="card">
+    <div class="head">
+      <label for="text">新动态</label>
+      <div class="ring" id="ring" aria-hidden="true">
+        <svg viewBox="0 0 64 64" focusable="false">
+          <circle class="ring__track" cx="32" cy="32" r="27"></circle>
+          <circle class="ring__fill" id="fill" cx="32" cy="32" r="27"></circle>
+        </svg>
+        <span class="ring__num" id="num">0</span>
+      </div>
+    </div>
+
+    <div class="editor">
+      <div class="mirror" id="mirror" aria-hidden="true"><span id="m-before"></span><span class="mark" id="m-over"></span></div>
+      <textarea id="text" aria-describedby="hint" spellcheck="false"></textarea>
+    </div>
+
+    <p class="hint" id="hint">最多 120 字，中文、日文、韩文按 2 计。超出上限的字会在文字上标出。</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const LIMIT = 120;
+  const R = 27;
+  const CIRC = 2 * Math.PI * R;
+
+  const text = document.getElementById('text');
+  const mirror = document.getElementById('mirror');
+  const mBefore = document.getElementById('m-before');
+  const mOver = document.getElementById('m-over');
+  const ring = document.getElementById('ring');
+  const fill = document.getElementById('fill');
+  const num = document.getElementById('num');
+  const live = document.getElementById('live');
+
+  const WIDE = /[\u1100-\u11ff\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60]/;
+  let lastBucket = '';
+
+  fill.style.strokeDasharray = CIRC.toFixed(2) + ' ' + CIRC.toFixed(2);
+  fill.style.strokeDashoffset = String(CIRC);
+
+  function weightOf(ch) {
+    const cp = ch.codePointAt(0);
+    if (cp > 0xffff) return 2;
+    return WIDE.test(ch) ? 2 : 1;
+  }
+
+  function measure(value) {
+    const chars = Array.from(value);
+    let units = 0;
+    let codeIndex = 0;
+    let split = -1;
+    for (let i = 0; i < chars.length; i++) {
+      units += weightOf(chars[i]);
+      if (split < 0 && units > LIMIT) split = codeIndex;
+      codeIndex += chars[i].length;
+    }
+    return { units: units, split: split };
+  }
+
+  function say(message) { live.textContent = message; }
+
+  function announce(units) {
+    const bucket = units > LIMIT
+      ? 'over'
+      : (LIMIT - units <= 20 ? 'low' : String(Math.floor((LIMIT - units) / 40)));
+    if (bucket === lastBucket) return;
+    lastBucket = bucket;
+    if (units > LIMIT) say('已超出 ' + (units - LIMIT) + ' 字');
+    else say('还剩 ' + (LIMIT - units) + ' 字');
+  }
+
+  function syncMirror(value, split) {
+    if (split < 0) {
+      mBefore.textContent = value;
+      mOver.textContent = '';
+    } else {
+      mBefore.textContent = value.slice(0, split);
+      mOver.textContent = value.slice(split);
+    }
+    /* textarea 末尾换行不会撑开高度，镜像补一个空格保持对齐 */
+    if (value.endsWith('\n')) {
+      if (split < 0) mBefore.textContent += ' ';
+      else mOver.textContent += ' ';
+    }
+    mirror.style.transform = 'translateY(' + (-text.scrollTop) + 'px)';
+  }
+
+  function render() {
+    const value = text.value;
+    const result = measure(value);
+    const units = result.units;
+
+    syncMirror(value, result.split);
+
+    const ratio = Math.min(units / LIMIT, 1);
+    fill.style.strokeDashoffset = (CIRC * (1 - ratio)).toFixed(2);
+    ring.classList.toggle('is-over', units > LIMIT);
+    ring.classList.toggle('is-near', units <= LIMIT && units > LIMIT * 0.8);
+
+    const remaining = LIMIT - units;
+    if (units > LIMIT) num.textContent = '−' + (units - LIMIT);
+    else if (remaining <= 20) num.textContent = String(remaining);
+    else num.textContent = String(units);
+
+    announce(units);
+  }
+
+  text.addEventListener('input', render);
+  text.addEventListener('scroll', () => {
+    mirror.style.transform = 'translateY(' + (-text.scrollTop) + 'px)';
+  });
+
+  /* 初始提示：先给出上限，不立刻播报“还剩” */
+  lastBucket = String(Math.floor(LIMIT / 40));
+  render();
+  lastBucket = '';
+})();
+</script>
+</body>
+</html>

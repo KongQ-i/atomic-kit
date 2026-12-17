@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>卡片滑动 · Swipe Deck</title>
+<meta name="description" content="顶部卡片被左右滑走，下方卡片依次上移。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body { min-height: 100dvh; }
+  body {
+    margin: 0; display: grid; place-items: center; align-content: center; padding: 48px 18px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 3px; font-size: var(--fs-title); line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.5; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 12px;
+  }
+
+  .demo {
+    position: relative; height: 264px;
+    border-radius: 12px; background: var(--raised); overflow: hidden;
+    touch-action: none;
+  }
+
+  .ghost {
+    position: absolute; left: 50%; width: 244px; height: 156px;
+    margin-left: -122px; border-radius: 16px;
+    background: var(--surface); border: 1px solid var(--rail);
+    transition: transform .38s var(--spring), opacity .3s;
+  }
+  .ghost:nth-child(1) { top: 44px; transform: scale(.9); opacity: .45; }
+  .ghost:nth-child(2) { top: 32px; transform: scale(.95); opacity: .7; }
+
+  .tile {
+    position: absolute; left: 50%; top: 20px;
+    width: 244px; height: 156px; margin-left: -122px;
+    padding: 16px; border-radius: 16px;
+    background: var(--surface); border: 1px solid var(--rail);
+    box-shadow: var(--shadow);
+    transform-origin: 50% 130%;
+    transition: transform .38s var(--spring), opacity .3s;
+    cursor: grab;
+    z-index: 3;
+  }
+  .tile:active { cursor: grabbing; }
+  .tile.is-drag { transition: none; }
+  .tile h2 {
+    margin: 0 0 6px; font-size: var(--fs-body); font-weight: 650; line-height: 1.35;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tile p {
+    margin: 0; font-size: var(--fs-cap); line-height: 1.65; color: var(--ink-2);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .tile .tag {
+    position: absolute; left: 16px; bottom: 14px;
+    font-size: var(--fs-cap); color: var(--ink-2); letter-spacing: .04em;
+  }
+  .tile .left-hint, .tile .right-hint {
+    position: absolute; top: 14px; font-size: var(--fs-cap);
+    color: var(--ink-2); opacity: 0; transition: opacity .15s;
+  }
+  .tile .left-hint { left: 16px; }
+  .tile .right-hint { right: 16px; }
+  .tile.is-pull-left .left-hint { opacity: 1; }
+  .tile.is-pull-right .right-hint { opacity: 1; }
+
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .btn:hover { color: var(--ink); border-color: var(--ink-3); }
+  .btn:active { background: var(--raised); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 17px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile, .ghost, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>卡片滑动</h1>
+  <p class="lede">把最上面一张甩出去，下面的就顶上来。</p>
+
+  <section class="card">
+    <div class="demo" id="demo">
+      <div class="ghost" aria-hidden="true"></div>
+      <div class="ghost" aria-hidden="true"></div>
+      <article class="tile" id="tile">
+        <h2 id="title">城西仓的夜间巡检</h2>
+        <p id="body">把原来两小时一次改成四小时一次，先跑两周看报警量。</p>
+        <span class="left-hint" id="hintL">不合适</span>
+        <span class="right-hint" id="hintR">感兴趣</span>
+        <span class="tag" id="tag">运营</span>
+      </article>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="left" type="button">不合适</button>
+      <button class="btn" id="right" type="button">感兴趣</button>
+      <button class="btn" id="undo" type="button">撤回</button>
+    </div>
+
+    <p class="hint"><kbd>←</kbd><kbd>→</kbd> 滑走 <kbd>Z</kbd> 撤回，也可直接拖</p>
+    <p class="status" id="live" role="status" aria-live="polite">还剩 4 张</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const DATA = [
+    { title: '城西仓的夜间巡检', body: '把原来两小时一次改成四小时一次，先跑两周看报警量。', tag: '运营' },
+    { title: '结算页去掉一步确认', body: '测试里三成用户在这一步退出，改成默认勾选。', tag: '体验' },
+    { title: '客服话术模板更新', body: '把退款时效从「尽快」改成具体天数，减少二次咨询。', tag: '客服' },
+    { title: '周报收进看板', body: '不再单独发邮件，数据直接挂到周会看板上。', tag: '协作' }
+  ];
+
+  const demo = document.getElementById('demo');
+  const tile = document.getElementById('tile');
+  const title = document.getElementById('title');
+  const body = document.getElementById('body');
+  const tag = document.getElementById('tag');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const SWIPE = 88;
+
+  let order = DATA.map((d, i) => i);
+  let history = [];
+  let dragging = false;
+  let startX = 0;
+  let dx = 0;
+  let firing = false;
+  let commitTimer = 0;
+
+  const say = t => { live.textContent = t; };
+
+  function render() {
+    if (!order.length) {
+      title.textContent = '没有待处理的卡片了';
+      body.textContent = '按「撤回」可以把刚滑走的卡片拿回来。';
+      tag.textContent = '';
+      say('没有待处理的卡片了');
+      return;
+    }
+    const d = DATA[order[0]];
+    title.textContent = d.title;
+    body.textContent = d.body;
+    tag.textContent = d.tag;
+    say('还剩 ' + order.length + ' 张：' + d.title);
+  }
+
+  function reset() {
+    tile.style.transition = '';
+    tile.style.transform = '';
+    tile.style.opacity = '1';
+    tile.classList.remove('is-pull-left', 'is-pull-right');
+    dx = 0;
+  }
+
+  function commit(dir) {
+    if (firing || !order.length) return;
+    firing = true;
+    const idx = order[0];
+    if (reduce.matches) {
+      order.shift();
+      history.push(idx);
+      reset();
+      render();
+      firing = false;
+      return;
+    }
+    tile.style.transition = 'transform .34s ease-in, opacity .3s';
+    tile.style.transform = 'translateX(' + (dir * 340) + 'px) rotate(' + (dir * 16) + 'deg)';
+    tile.style.opacity = '0';
+    commitTimer = setTimeout(() => {
+      order.shift();
+      history.push(idx);
+      reset();
+      render();
+      firing = false;
+    }, 300);
+  }
+
+  tile.addEventListener('pointerdown', ev => {
+    if (ev.button > 0 || firing || !order.length) return;
+    ev.preventDefault();
+    tile.setPointerCapture(ev.pointerId);
+    dragging = true;
+    startX = ev.clientX;
+    dx = 0;
+    tile.classList.add('is-drag');
+  });
+
+  tile.addEventListener('pointermove', ev => {
+    if (!dragging) return;
+    dx = ev.clientX - startX;
+    tile.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 20) + 'deg)';
+    tile.classList.toggle('is-pull-left', dx < -30);
+    tile.classList.toggle('is-pull-right', dx > 30);
+  });
+
+  function end() {
+    if (!dragging) return;
+    dragging = false;
+    tile.classList.remove('is-drag');
+    tile.classList.remove('is-pull-left', 'is-pull-right');
+    if (Math.abs(dx) > SWIPE) { commit(dx > 0 ? 1 : -1); return; }
+    reset();
+  }
+  tile.addEventListener('pointerup', end);
+  tile.addEventListener('pointercancel', () => {
+    if (!dragging) return;
+    dragging = false;
+    tile.classList.remove('is-drag', 'is-pull-left', 'is-pull-right');
+    reset();
+    say('手势被取消，卡片回到原位');
+  });
+
+  function undo() {
+    if (firing) {
+      clearTimeout(commitTimer);
+      commitTimer = 0;
+      firing = false;
+      reset();
+      render();
+      return;
+    }
+    if (!history.length) { say('没有可撤回的卡片'); return; }
+    order.unshift(history.pop());
+    reset();
+    render();
+  }
+
+  document.getElementById('left').addEventListener('click', () => commit(-1));
+  document.getElementById('right').addEventListener('click', () => commit(1));
+  document.getElementById('undo').addEventListener('click', undo);
+
+  document.addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); commit(-1); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); commit(1); }
+    else if (ev.key.toLowerCase() === 'z') { ev.preventDefault(); undo(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

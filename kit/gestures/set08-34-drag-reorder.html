@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>拖动排序 · Drag Reorder</title>
+<meta name="description" content="一行被拿起并在列表中移动，经过的行在过半时让开。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .list {
+    position: relative; height: 284px; margin: 0; padding: 0;
+    list-style: none; overflow: hidden; touch-action: none;
+  }
+  .row {
+    position: absolute; left: 0; right: 0; top: 0; height: 52px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 10px 0 4px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--surface);
+    transition: transform .34s cubic-bezier(.3, .8, .3, 1), box-shadow .2s, border-color .2s;
+    will-change: transform;
+    cursor: grab;
+  }
+  .row.is-drag {
+    cursor: grabbing; z-index: 9;
+    box-shadow: 0 14px 28px -14px rgba(0, 0, 0, .48);
+    border-color: var(--ink-3);
+  }
+  .grip {
+    flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+    padding: 0; border: 0; border-radius: 9px;
+    background: transparent; color: var(--ink-2); cursor: grab;
+  }
+  .grip:hover { color: var(--ink); background: var(--raised); }
+  .grip:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; color: var(--ink); box-shadow: none; }
+  .grip svg { width: 16px; height: 16px; }
+  .row .txt { flex: 1; min-width: 0; font-size: var(--fs-body); font-weight: 550; }
+  .row .meta { flex: none; font-size: var(--fs-cap); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin: 14px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 2px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>拖动排序</h1>
+  <p class="lede">按住任意一行拿起；越过别行一半时，它就让位。</p>
+
+  <section class="card">
+    <ul class="list" id="list" aria-label="可以拖动排序的清单">
+      <li class="row" data-id="a">
+        <button class="grip" type="button" aria-label="设计稿评审，拖动或用上下方向键移动">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <circle cx="5.5" cy="4" r="1.4"/><circle cx="10.5" cy="4" r="1.4"/>
+            <circle cx="5.5" cy="8" r="1.4"/><circle cx="10.5" cy="8" r="1.4"/>
+            <circle cx="5.5" cy="12" r="1.4"/><circle cx="10.5" cy="12" r="1.4"/>
+          </svg>
+        </button>
+        <span class="txt">设计稿评审</span>
+        <span class="meta">14:00</span>
+      </li>
+      <li class="row" data-id="b">
+        <button class="grip" type="button" aria-label="整理会议纪要，拖动或用上下方向键移动">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <circle cx="5.5" cy="4" r="1.4"/><circle cx="10.5" cy="4" r="1.4"/>
+            <circle cx="5.5" cy="8" r="1.4"/><circle cx="10.5" cy="8" r="1.4"/>
+            <circle cx="5.5" cy="12" r="1.4"/><circle cx="10.5" cy="12" r="1.4"/>
+          </svg>
+        </button>
+        <span class="txt">整理会议纪要</span>
+        <span class="meta">15:30</span>
+      </li>
+      <li class="row" data-id="c">
+        <button class="grip" type="button" aria-label="回复客户邮件，拖动或用上下方向键移动">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <circle cx="5.5" cy="4" r="1.4"/><circle cx="10.5" cy="4" r="1.4"/>
+            <circle cx="5.5" cy="8" r="1.4"/><circle cx="10.5" cy="8" r="1.4"/>
+            <circle cx="5.5" cy="12" r="1.4"/><circle cx="10.5" cy="12" r="1.4"/>
+          </svg>
+        </button>
+        <span class="txt">回复客户邮件</span>
+        <span class="meta">17:00</span>
+      </li>
+      <li class="row" data-id="d">
+        <button class="grip" type="button" aria-label="备份数据库，拖动或用上下方向键移动">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <circle cx="5.5" cy="4" r="1.4"/><circle cx="10.5" cy="4" r="1.4"/>
+            <circle cx="5.5" cy="8" r="1.4"/><circle cx="10.5" cy="8" r="1.4"/>
+            <circle cx="5.5" cy="12" r="1.4"/><circle cx="10.5" cy="12" r="1.4"/>
+          </svg>
+        </button>
+        <span class="txt">备份数据库</span>
+        <span class="meta">19:00</span>
+      </li>
+      <li class="row" data-id="e">
+        <button class="grip" type="button" aria-label="写周报，拖动或用上下方向键移动">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <circle cx="5.5" cy="4" r="1.4"/><circle cx="10.5" cy="4" r="1.4"/>
+            <circle cx="5.5" cy="8" r="1.4"/><circle cx="10.5" cy="8" r="1.4"/>
+            <circle cx="5.5" cy="12" r="1.4"/><circle cx="10.5" cy="12" r="1.4"/>
+          </svg>
+        </button>
+        <span class="txt">写周报</span>
+        <span class="meta">20:30</span>
+      </li>
+    </ul>
+
+    <p class="hint">
+      <kbd>拖动</kbd>排序
+      <kbd>↑</kbd><kbd>↓</kbd>移动选中行
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">拖动任意一行试试</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const ROW = 52;
+  const GAP = 6;
+  const STEP = ROW + GAP;
+
+  const list = document.getElementById('list');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const rows = Array.from(list.querySelectorAll('.row'));
+  const byId = new Map(rows.map(r => [r.dataset.id, r]));
+  let order = rows.map(r => r.dataset.id);
+  let drag = null;
+  let relayoutTimer = 0;
+
+  function layout(animate, skipId) {
+    order.forEach((id, i) => {
+      const el = byId.get(id);
+      if (id === skipId) { el.style.zIndex = '9'; return; }
+      if (!animate || reduce.matches) el.style.transition = 'none';
+      else el.style.transition = '';
+      el.style.transform = 'translateY(' + i * STEP + 'px)';
+      el.style.zIndex = String(i + 1);
+    });
+    if (!animate) {
+      requestAnimationFrame(() => rows.forEach(r => { r.style.transition = ''; }));
+    }
+  }
+
+  function syncDom() {
+    const active = document.activeElement;
+    order.forEach(id => list.appendChild(byId.get(id)));
+    if (active && list.contains(active)) active.focus({ preventScroll: true });
+  }
+
+  function announce(name, i) {
+    live.textContent = name + ' 移到第 ' + (i + 1) + ' 位';
+  }
+
+  list.addEventListener('pointerdown', ev => {
+    const row = ev.target.closest('.row');
+    if (!row || ev.button > 0) return;
+    ev.preventDefault();
+    try { list.setPointerCapture(ev.pointerId); } catch (_) {}
+    const grip = row.querySelector('.grip');
+    if (ev.target.closest('.grip')) grip.focus({ preventScroll: true });
+    const idx = order.indexOf(row.dataset.id);
+    clearTimeout(relayoutTimer);
+    relayoutTimer = 0;
+    drag = { row, name: row.querySelector('.txt').textContent, startY: ev.clientY, top: idx * STEP, idx, moved: false, startOrder: order.slice() };
+    row.classList.add('is-drag');
+    row.style.transition = 'none';
+  });
+
+  list.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const dy = ev.clientY - drag.startY;
+    if (!drag.moved && Math.abs(dy) < 4) return;
+    drag.moved = true;
+    const top = drag.top + dy;
+    drag.row.style.transform = 'translateY(' + top + 'px)';
+    const target = Math.max(0, Math.min(order.length - 1, Math.round(top / STEP)));
+    if (target !== drag.idx) {
+      order.splice(drag.idx, 1);
+      order.splice(target, 0, drag.row.dataset.id);
+      drag.idx = target;
+      syncDom();
+      layout(true, drag.row.dataset.id);
+    }
+  });
+
+  function endDrag(cancelled) {
+    if (!drag) return;
+    const row = drag.row;
+    const idx = drag.idx;
+    const moved = drag.moved;
+    const name = drag.name;
+    const startOrder = drag.startOrder;
+    drag = null;
+    clearTimeout(relayoutTimer);
+    relayoutTimer = 0;
+    row.classList.remove('is-drag');
+    row.style.transition = '';
+    if (cancelled) {
+      order = startOrder;
+      syncDom();
+      layout(false);
+      live.textContent = name + ' 已放回原位，顺序没变';
+      return;
+    }
+    row.style.transform = 'translateY(' + idx * STEP + 'px)';
+    if (moved) announce(name, idx);
+    relayoutTimer = setTimeout(() => { relayoutTimer = 0; layout(false); }, 360);
+  }
+
+  list.addEventListener('pointerup', () => endDrag(false));
+  list.addEventListener('pointercancel', () => endDrag(true));
+
+  list.addEventListener('keydown', ev => {
+    const grip = ev.target.closest('.grip');
+    if (!grip) return;
+    if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+    ev.preventDefault();
+    const row = grip.closest('.row');
+    const from = order.indexOf(row.dataset.id);
+    const to = from + (ev.key === 'ArrowUp' ? -1 : 1);
+    if (to < 0 || to >= order.length) {
+      live.textContent = from === 0 ? '已经在最上面' : '已经在最下面';
+      return;
+    }
+    order.splice(from, 1);
+    order.splice(to, 0, row.dataset.id);
+    syncDom();
+    layout(true);
+    grip.focus({ preventScroll: true });
+    announce(row.querySelector('.txt').textContent, to);
+  });
+
+  layout(false);
+})();
+</script>
+</body>
+</html>

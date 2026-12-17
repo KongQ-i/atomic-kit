@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>聚光提示 · Spotlight Hint</title>
+<meta name="description" content="新手引导时除一个控件外全部变暗，光圈移动时收拢，到达后按下一个控件的形状重新张开。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 26px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px;
+  }
+
+  .demo {
+    position: relative; height: 470px; border-radius: 14px; overflow: hidden;
+    background: var(--raised);
+  }
+
+  .mock { position: absolute; inset: 0; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .mock__search {
+    height: 52px; padding: 0 16px; text-align: left;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--surface); color: var(--ink-2);
+    font: 400 var(--fs-body) var(--font); cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mock__row { display: flex; align-items: center; gap: 10px; }
+  .mock__chip {
+    height: 44px; padding: 0 20px;
+    border: 1px solid var(--rail); border-radius: 22px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-body) var(--font); cursor: pointer;
+  }
+  .mock__bell {
+    margin-left: auto; width: 44px; height: 44px;
+    display: grid; place-items: center;
+    border: 1px solid var(--rail); border-radius: 50%;
+    background: var(--surface); color: var(--ink-2); cursor: pointer;
+  }
+  .mock__bell svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .mock__item {
+    height: 46px; border-radius: 10px; background: var(--surface);
+    border: 1px solid var(--rail); opacity: .7;
+  }
+  .mock__item + .mock__item { margin-top: 8px; }
+
+  .spot {
+    position: absolute; z-index: 2; pointer-events: none;
+    box-shadow: 0 0 0 2000px rgba(0, 0, 0, .62);
+    border-radius: 10px; opacity: 1;
+    transition:
+      left .26s var(--spring), top .26s var(--spring),
+      width .26s var(--spring), height .26s var(--spring),
+      border-radius .26s var(--spring), transform .16s ease, opacity .3s;
+  }
+  .spot::after {
+    content: ''; position: absolute; inset: -7px; border-radius: inherit;
+    border: 2px solid var(--ink); opacity: 0;
+  }
+  .spot.is-guide::after { animation: ping .9s ease-out; }
+  @keyframes ping {
+    0% { opacity: .9; transform: scale(.97); }
+    100% { opacity: 0; transform: scale(1.06); }
+  }
+
+  .tour {
+    position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3;
+    padding: 14px 14px 12px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--rail);
+    box-shadow: var(--shadow);
+    transition: opacity .2s, transform .24s var(--spring);
+  }
+  .tour__text { margin: 0 0 12px; font-size: var(--fs-body); }
+  .tour__row { display: flex; align-items: center; gap: 8px; }
+  .tour__step {
+    font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums; margin-right: auto; white-space: nowrap;
+  }
+  .tour__btn {
+    min-height: 44px; padding: 0 14px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2);
+    font: 600 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .tour__btn:hover { color: var(--ink); border-color: var(--ink-3); }
+  .tour__btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .tour__btn--main { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .tour__btn--main:hover { color: var(--surface); opacity: .88; }
+
+  .donebar {
+    position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3;
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--rail);
+    box-shadow: var(--shadow);
+    opacity: 0; transform: translateY(8px); pointer-events: none;
+    visibility: hidden;
+    transition: opacity .2s, transform .24s var(--spring), visibility 0s linear .24s;
+  }
+  .donebar__text { font-size: var(--fs-cap); color: var(--ink-2); }
+
+  .demo.is-done .spot { opacity: 0; }
+  .demo.is-done .tour {
+    opacity: 0; transform: translateY(8px); pointer-events: none;
+    visibility: hidden;
+    transition: opacity .2s, transform .24s var(--spring), visibility 0s linear .2s;
+  }
+  .demo.is-done .donebar {
+    opacity: 1; transform: none; pointer-events: auto;
+    visibility: visible;
+    transition: opacity .2s, transform .24s var(--spring), visibility 0s;
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 12px 4px 2px; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint--note { margin-top: 6px; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 10px 4px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status:empty { min-height: 0; margin-top: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spot, .spot::after, .tour, .donebar, .tour__btn { transition: none; }
+    .spot.is-guide::after { animation: none; opacity: .9; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>聚光提示</h1>
+  <p class="lede">除被照亮的控件外都变暗；光圈移动时收拢，到达后按控件的形状张开。</p>
+
+  <section class="card">
+    <div class="demo" id="demo">
+      <div class="mock">
+        <button class="mock__search" id="t1" type="button">搜索文件、成员或消息</button>
+        <div class="mock__row">
+          <button class="mock__chip" id="t2" type="button">筛选</button>
+          <button class="mock__bell" id="t3" type="button" aria-label="通知中心">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5h-15S6 13 6 9Z"/><path d="M10 18a2 2 0 0 0 4 0"/></svg>
+          </button>
+        </div>
+        <div class="mock__item" aria-hidden="true"></div>
+        <div class="mock__item" aria-hidden="true"></div>
+        <div class="mock__item" aria-hidden="true"></div>
+      </div>
+
+      <div class="spot" id="spot" aria-hidden="true"></div>
+
+      <div class="tour" id="tour">
+        <p class="tour__text" id="tourText"></p>
+        <div class="tour__row">
+          <span class="tour__step" id="tourStep">1 / 3</span>
+          <button class="tour__btn" id="prev" type="button">上一步</button>
+          <button class="tour__btn tour__btn--main" id="next" type="button">下一步</button>
+        </div>
+      </div>
+
+      <div class="donebar" id="donebar">
+        <span class="donebar__text">引导已结束</span>
+        <button class="tour__btn" id="replay" type="button">重看</button>
+      </div>
+    </div>
+
+    <p class="hint">
+      <kbd>→</kbd><kbd>←</kbd> 上一步 / 下一步 <kbd>Esc</kbd> 结束 <kbd>R</kbd> 重看
+    </p>
+    <p class="hint hint--note">点暗处，光圈会闪一下做指引</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const STEPS = [
+    { el: 't1', text: '先从这里搜索文件、成员或消息。', radius: '12px' },
+    { el: 't2', text: '按类型和日期筛选当前列表。', radius: '22px' },
+    { el: 't3', text: '任务完成和有人回复时，会在这里提醒你。', radius: '50%' }
+  ];
+  const PAD = { t1: 8, t2: 8, t3: 10 };
+
+  const demo = document.getElementById('demo');
+  const spot = document.getElementById('spot');
+  const tour = document.getElementById('tour');
+  const tourText = document.getElementById('tourText');
+  const tourStep = document.getElementById('tourStep');
+  const prevBtn = document.getElementById('prev');
+  const nextBtn = document.getElementById('next');
+  const replayBtn = document.getElementById('replay');
+  const live = document.getElementById('live');
+
+  let step = 0;
+  let ended = false;
+  let moving = 0;
+  let guideTimer = 0;
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const say = t => { live.textContent = t; };
+  const targets = STEPS.map(s => document.getElementById(s.el));
+
+  function geometry(i) {
+    const el = targets[i];
+    const d = demo.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const pad = PAD[STEPS[i].el] || 8;
+    return {
+      left: r.left - d.left - pad,
+      top: r.top - d.top - pad,
+      width: r.width + pad * 2,
+      height: r.height + pad * 2
+    };
+  }
+
+  function applyGeometry(i) {
+    const g = geometry(i);
+    spot.style.left = g.left + 'px';
+    spot.style.top = g.top + 'px';
+    spot.style.width = g.width + 'px';
+    spot.style.height = g.height + 'px';
+    spot.style.borderRadius = STEPS[i].radius;
+  }
+
+  function paintText() {
+    tourText.textContent = STEPS[step].text;
+    tourStep.textContent = (step + 1) + ' / ' + STEPS.length;
+    prevBtn.disabled = step === 0;
+    prevBtn.style.opacity = step === 0 ? '.45' : '1';
+    nextBtn.textContent = step === STEPS.length - 1 ? '完成' : '下一步';
+  }
+
+  function go(next, announce) {
+    if (ended) return;
+    const clamped = Math.max(0, Math.min(STEPS.length - 1, next));
+    if (clamped === step && announce !== 'force') {
+      if (announce) say(STEPS[step].text);
+      else return;
+    }
+
+    const changed = clamped !== step;
+    step = clamped;
+    paintText();
+
+    clearTimeout(moving);
+    if (!changed || reduce.matches) {
+      spot.style.transform = 'none';
+      applyGeometry(step);
+      if (announce) say(STEPS[step].text);
+      return;
+    }
+
+    /* 光圈先收拢，再按新控件的形状张开 */
+    spot.style.transform = 'scale(.55)';
+    spot.style.borderRadius = '50%';
+    moving = setTimeout(() => {
+      applyGeometry(step);
+      spot.style.transform = 'none';
+    }, 170);
+
+    if (announce) say(STEPS[step].text);
+  }
+
+  function finish() {
+    if (ended) return;
+    ended = true;
+    demo.classList.add('is-done');
+    say('引导已结束，按 R 可以重看');
+    replayBtn.focus({ preventScroll: true });
+  }
+
+  function replay() {
+    ended = false;
+    demo.classList.remove('is-done');
+    step = 0;
+    paintText();
+    spot.style.transform = 'none';
+    applyGeometry(0);
+    say('引导重新开始：' + STEPS[0].text);
+    nextBtn.focus({ preventScroll: true });
+  }
+
+  function guide() {
+    if (ended) return;
+    spot.classList.remove('is-guide');
+    void spot.getBoundingClientRect();
+    spot.classList.add('is-guide');
+    clearTimeout(guideTimer);
+    guideTimer = setTimeout(() => spot.classList.remove('is-guide'), 950);
+    say('被照亮的地方是当前要用的控件');
+  }
+
+  prevBtn.addEventListener('click', () => go(step - 1, true));
+  nextBtn.addEventListener('click', () => {
+    if (step === STEPS.length - 1) finish();
+    else go(step + 1, true);
+  });
+  replayBtn.addEventListener('click', replay);
+
+  targets.forEach((el, i) => {
+    el.addEventListener('click', () => {
+      if (ended) return;
+      if (i !== step) { go(i, true); return; }
+      if (i === STEPS.length - 1) finish();
+      else go(i + 1, true);
+    });
+  });
+
+  demo.addEventListener('click', ev => {
+    if (ended) return;
+    if (ev.target.closest('.tour') || ev.target.closest('.donebar')) return;
+    if (targets.some(t => t.contains(ev.target))) return;
+    guide();
+  });
+
+  document.addEventListener('keydown', ev => {
+    const k = ev.key.toLowerCase();
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); go(step + 1, true); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); go(step - 1, true); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); finish(); }
+    else if (k === 'r' && !ev.ctrlKey && !ev.metaKey) { ev.preventDefault(); replay(); }
+  });
+
+  addEventListener('resize', () => { if (!ended) applyGeometry(step); });
+
+  paintText();
+  spot.style.transform = 'none';
+  applyGeometry(0);
+  say('引导开始：' + STEPS[0].text);
+})();
+</script>
+</body>
+</html>

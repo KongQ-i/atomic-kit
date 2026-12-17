@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>全屏切换 · Fullscreen</title>
+<meta name="description" content="四个角依次向外推到边缘，再依次收回。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .frame {
+    position: relative; height: 196px; border-radius: 12px;
+    background: var(--raised); overflow: hidden;
+  }
+  .frame .core {
+    position: absolute; left: 50%; top: 50%; width: 220px; height: 128px;
+    margin: -64px 0 0 -110px; border-radius: 10px;
+    background: var(--accent-soft);
+    opacity: 0; transform: scale(.86);
+    transition: opacity .4s ease, transform .5s var(--spring);
+  }
+  .frame.is-full .core { opacity: 1; transform: scale(1); }
+
+  .corner {
+    position: absolute; width: 26px; height: 26px;
+    border: 0 solid var(--ink); border-radius: 3px;
+    transition: transform .5s var(--spring), border-color .3s;
+  }
+  .corner.tl { left: 10px; top: 10px; border-left-width: 2px; border-top-width: 2px; border-top-left-radius: 6px; }
+  .corner.tr { right: 10px; top: 10px; border-right-width: 2px; border-top-width: 2px; border-top-right-radius: 6px; }
+  .corner.bl { left: 10px; bottom: 10px; border-left-width: 2px; border-bottom-width: 2px; border-bottom-left-radius: 6px; }
+  .corner.br { right: 10px; bottom: 10px; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 6px; }
+
+  .frame:not(.is-full) .corner.tl { transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px)); }
+  .frame:not(.is-full) .corner.tr { transform: translate(calc(var(--dx) * -1px), calc(var(--dy) * 1px)); }
+  .frame:not(.is-full) .corner.bl { transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * -1px)); }
+  .frame:not(.is-full) .corner.br { transform: translate(calc(var(--dx) * -1px), calc(var(--dy) * -1px)); }
+
+  .frame .tag {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-size: var(--fs-cap); color: var(--ink-2); letter-spacing: .06em;
+    opacity: 1; transition: opacity .3s;
+  }
+  .frame.is-full .tag { opacity: 0; }
+
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  button.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 14px; border-radius: 11px; cursor: pointer;
+    border: 1px solid transparent; background: var(--accent); color: var(--surface);
+    font: 600 var(--fs-body) var(--font);
+    transition: opacity .16s, transform .16s var(--spring);
+  }
+  button.btn:active { transform: scale(.98); }
+  button.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btn svg { width: 18px; height: 18px; }
+  .btn .out { display: none; }
+  .btn[aria-checked="true"] .in { display: none; }
+  .btn[aria-checked="true"] .out { display: block; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin: 12px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 2px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .corner, .frame .core, .frame .tag, button.btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>全屏切换</h1>
+  <p class="lede">进入全屏时四个角依次向外推到边缘，退出时从最后一角开始收回。</p>
+
+  <section class="card">
+    <div class="frame" id="frame">
+      <span class="tag" id="tag">窗口</span>
+      <span class="corner tl" aria-hidden="true"></span>
+      <span class="corner tr" aria-hidden="true"></span>
+      <span class="corner bl" aria-hidden="true"></span>
+      <span class="corner br" aria-hidden="true"></span>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="toggle" type="button" role="switch" aria-checked="false">
+        <svg class="in" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <svg class="out" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="label">进入全屏</span>
+      </button>
+    </div>
+
+    <p class="hint">
+      <kbd>空格</kbd><kbd>Enter</kbd>切换
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">窗口模式</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const frame = document.getElementById('frame');
+  const toggle = document.getElementById('toggle');
+  const label = document.getElementById('label');
+  const live = document.getElementById('live');
+  const corners = Array.from(frame.querySelectorAll('.corner'));
+  const order = ['tl', 'tr', 'bl', 'br'];
+  let full = false;
+
+  function measure() {
+    const w = frame.clientWidth;
+    const h = frame.clientHeight;
+    /* 收拢后四个角合成中间一个小方框 */
+    frame.style.setProperty('--dx', Math.max(0, w / 2 - 44).toFixed(1));
+    frame.style.setProperty('--dy', Math.max(0, h / 2 - 42).toFixed(1));
+  }
+
+  function paint() {
+    frame.classList.toggle('is-full', full);
+    toggle.setAttribute('aria-checked', full ? 'true' : 'false');
+    label.textContent = full ? '退出全屏' : '进入全屏';
+    document.getElementById('tag').textContent = full ? '全屏' : '窗口';
+    /* 进入按顺序推开，退出按相反顺序收回 */
+    corners.forEach(c => {
+      const i = order.indexOf(c.classList[1]);
+      const delay = full ? i * 70 : (order.length - 1 - i) * 70;
+      c.style.transitionDelay = delay + 'ms';
+    });
+  }
+
+  toggle.addEventListener('click', () => {
+    full = !full;
+    paint();
+    live.textContent = full ? '已进入全屏，四角外推' : '已退出全屏，四角收回';
+  });
+
+  addEventListener('resize', measure);
+  measure();
+  paint();
+})();
+</script>
+</body>
+</html>

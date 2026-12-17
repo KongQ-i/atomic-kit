@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>鱼眼列表 · Fisheye List</title>
+<meta name="description" content="二十个选项放在五行高的列表里：指针附近的行放大，远处的行缩成刻线。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .head .cap { color: var(--ink-2); font-size: var(--fs-cap); }
+  .head .value {
+    font-size: var(--fs-num); font-weight: 620; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .list {
+    position: relative; height: 248px; margin-top: 10px; overflow: hidden;
+    border-radius: 12px; background: var(--raised); outline: none;
+    touch-action: none; cursor: pointer;
+    transition: box-shadow .18s;
+  }
+  .list:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 1px var(--ink-3); }
+
+  .row {
+    position: absolute; left: 0; right: 0; display: flex; align-items: center;
+    padding: 0 14px; overflow: hidden; border-radius: 8px;
+    transition: top .2s var(--spring), height .2s var(--spring), background .16s;
+  }
+  .list.is-live .row { transition: background .16s; }
+  .row.is-active { background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+  .row__name {
+    font-size: var(--fs-body); line-height: 1; white-space: nowrap;
+    opacity: 1; transition: opacity .16s;
+  }
+  .row.is-thin .row__name { opacity: 0; }
+  .row.is-thin::after {
+    content: ""; position: absolute; left: 14px; width: 20px; height: 1px;
+    background: var(--ink-3); opacity: .5;
+  }
+  .row[aria-selected="true"] .row__name { font-weight: 650; }
+
+  .hint { margin: 12px 0 0; color: var(--ink-2); font-size: var(--fs-cap); }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-color-scheme: dark) {
+    .row.is-active { background: var(--rail); box-shadow: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row, .list, .row__name { transition: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>鱼眼列表</h1>
+  <p class="lede">二十个选项装进五行高的列表：指针附近的行放大，远处的行缩成刻线。</p>
+
+  <section class="card">
+    <div class="head">
+      <span class="cap">目的地</span>
+      <span class="value" id="value">上海</span>
+    </div>
+
+    <div class="list" id="list" role="listbox" tabindex="0"
+         aria-label="城市，共 20 个选项" aria-activedescendant="opt-1"></div>
+
+    <p class="hint"><kbd>↑</kbd><kbd>↓</kbd> 移动 · <kbd>Enter</kbd> 选择 · 输入字母跳转</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* [城市, 拼音首字母] —— 输入字母按首字母跳转，界面上不另挂字母标签 */
+  const CITIES = [
+    ['北京', 'B'], ['上海', 'S'], ['广州', 'G'], ['深圳', 'S'], ['成都', 'C'],
+    ['杭州', 'H'], ['重庆', 'C'], ['武汉', 'W'], ['西安', 'X'], ['南京', 'N'],
+    ['天津', 'T'], ['长沙', 'C'], ['青岛', 'Q'], ['大连', 'D'], ['厦门', 'X'],
+    ['苏州', 'S'], ['昆明', 'K'], ['合肥', 'H'], ['济南', 'J'], ['福州', 'F']
+  ];
+  const SIGMA = 44;      // 鱼眼半径（像素）
+  const BASE = 0.05;     // 远处行的最低权重，缩成刻线
+  const N = CITIES.length;
+
+  const list = document.getElementById('list');
+  const valueEl = document.getElementById('value');
+  const live = document.getElementById('live');
+
+  const rows = [];
+  const tops = [];
+  const heights = [];
+  const centers = [];
+  let active = 1;
+  let selected = 1;
+  let pointerY = null;
+
+  const say = t => { live.textContent = t; };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  CITIES.forEach((city, i) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.id = 'opt-' + i;
+    row.setAttribute('role', 'option');
+    row.setAttribute('aria-selected', String(i === selected));
+
+    const name = document.createElement('span');
+    name.className = 'row__name';
+    name.textContent = city[0];
+    row.append(name);
+
+    list.append(row);
+    rows.push(row);
+  });
+
+  /* 五行高的总高固定，行高按到锚点的像素距离归一化，总和恰好等于列表高度 */
+  function layout() {
+    const total = list.clientHeight;
+    if (!total) return;
+
+    let ys = centers.slice();
+    if (!ys[N - 1]) {
+      const h = total / N;
+      for (let i = 0; i < N; i++) { tops[i] = h * i; heights[i] = h; ys[i] = h * (i + .5); }
+    }
+
+    for (let pass = 0; pass < 3; pass++) {
+      const anchor = pointerY == null ? ys[active] : pointerY;
+      const w = new Array(N);
+      let sum = 0;
+      for (let i = 0; i < N; i++) {
+        const d = ys[i] - anchor;
+        w[i] = BASE + Math.exp(-(d * d) / (2 * SIGMA * SIGMA));
+        sum += w[i];
+      }
+      let top = 0;
+      for (let i = 0; i < N; i++) {
+        const h = total * w[i] / sum;
+        const el = rows[i];
+        el.style.top = top.toFixed(2) + 'px';
+        el.style.height = h.toFixed(2) + 'px';
+        el.classList.toggle('is-thin', h < 21);
+        tops[i] = top;
+        heights[i] = h;
+        ys[i] = top + h / 2;
+        top += h;
+      }
+    }
+    for (let i = 0; i < N; i++) centers[i] = ys[i];
+  }
+
+  function rowAtY(y) {
+    for (let i = 0; i < N; i++) if (y >= tops[i] && y < tops[i] + heights[i]) return i;
+    return -1;
+  }
+
+  function setActive(i) {
+    if (i < 0 || i >= N) return;
+    active = i;
+    rows.forEach((r, k) => r.classList.toggle('is-active', k === i));
+    list.setAttribute('aria-activedescendant', 'opt-' + i);
+  }
+
+  function choose(i) {
+    if (i < 0) return;
+    selected = i;
+    rows.forEach((r, k) => r.setAttribute('aria-selected', String(k === i)));
+    valueEl.textContent = CITIES[i][0];
+    setActive(i);
+    say('已选择 ' + CITIES[i][0]);
+  }
+
+  function jump(letter) {
+    for (let step = 1; step <= N; step++) {
+      const i = (active + step) % N;
+      if (CITIES[i][1] === letter) {
+        setActive(i);
+        pointerY = centers[i];
+        layout();
+        say(CITIES[i][0]);
+        return;
+      }
+    }
+    say('没有以 ' + letter + ' 开头的城市');
+  }
+
+  const localY = ev => ev.clientY - list.getBoundingClientRect().top;
+
+  list.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    list.focus();
+    list.setPointerCapture(ev.pointerId);
+    list.classList.add('is-live');
+    pointerY = localY(ev);
+    layout();
+    const i = rowAtY(pointerY);
+    if (i >= 0) setActive(i);
+  });
+
+  list.addEventListener('pointermove', ev => {
+    list.classList.add('is-live');
+    pointerY = localY(ev);
+    layout();
+    const i = rowAtY(pointerY);
+    if (i >= 0) setActive(i);
+  });
+
+  list.addEventListener('pointerup', ev => {
+    if (ev.button > 0) return;
+    choose(rowAtY(localY(ev)));
+    list.classList.remove('is-live');
+  });
+
+  list.addEventListener('pointercancel', () => list.classList.remove('is-live'));
+  list.addEventListener('pointerleave', () => list.classList.remove('is-live'));
+
+  list.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      setActive(clamp(active + (ev.key === 'ArrowDown' ? 1 : -1), 0, N - 1));
+      pointerY = centers[active];
+      layout();
+      say(CITIES[active][0]);
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      choose(active);
+    } else if (ev.key.length === 1 && /[a-z]/i.test(ev.key)) {
+      ev.preventDefault();
+      jump(ev.key.toUpperCase());
+    } else if (ev.key === 'Home' || ev.key === 'End') {
+      ev.preventDefault();
+      setActive(ev.key === 'Home' ? 0 : N - 1);
+      pointerY = centers[active];
+      layout();
+      say(CITIES[active][0]);
+    }
+  });
+
+  list.addEventListener('blur', () => {
+    pointerY = centers[selected];
+    list.classList.remove('is-live');
+    layout();
+    setActive(selected);
+  });
+
+  addEventListener('resize', layout);
+
+  const h = list.clientHeight / N;
+  for (let i = 0; i < N; i++) { tops[i] = h * i; heights[i] = h; centers[i] = h * (i + .5); }
+  setActive(selected);
+  layout();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>推挤区间 · Push Range</title>
+<meta name="description" content="价格区间的两个滑块互相推挤：把一端推向另一端，两者一起移动，不卡住也不交换。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 32px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 18px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+  }
+
+  .readout { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .readout__cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .readout__cell--end { align-items: flex-end; }
+  .readout__cap { font-size: var(--fs-cap); line-height: 16px; color: var(--ink-2); }
+  .readout__val {
+    font-size: var(--fs-num); font-weight: 620; line-height: 26px; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .range { position: relative; height: 48px; margin: 14px 0 0; touch-action: none; }
+  .range__inner { position: absolute; inset: 0 22px; }
+  .range__rail {
+    position: absolute; top: 50%; left: 0; right: 0; height: 6px;
+    transform: translateY(-50%); border-radius: 3px; background: var(--rail);
+  }
+  .range__fill {
+    position: absolute; top: 50%; height: 6px; transform: translateY(-50%);
+    border-radius: 3px; background: var(--ink); transition: left .12s, width .12s;
+  }
+  .handle {
+    position: absolute; top: 50%; width: 44px; height: 44px; padding: 0; margin: 0;
+    display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid var(--rail); background: var(--surface); box-shadow: var(--shadow);
+    cursor: grab; touch-action: none;
+    transform: translate(-50%, -50%);
+    transition: transform .2s var(--spring), box-shadow .18s, border-color .18s;
+  }
+  .handle::after {
+    content: ""; display: block; width: 2px; height: 14px;
+    border-radius: 1px; background: var(--ink-3);
+  }
+  .handle:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .handle.is-drag { cursor: grabbing; transform: translate(-50%, -50%) scale(1.08); }
+  .handle.is-drag::after { background: var(--ink); }
+
+  .scale {
+    display: flex; justify-content: space-between; padding: 6px 8px 0;
+    color: var(--ink-2); font-size: var(--fs-cap); font-variant-numeric: tabular-nums;
+  }
+
+  .hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+  .hint p { margin: 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2); white-space: nowrap; }
+  .hint kbd {
+    display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 0;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.6 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .reset {
+    flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2); font: 500 var(--fs-cap) var(--font);
+    cursor: pointer; transition: color .15s, border-color .15s;
+  }
+  .reset:hover { color: var(--ink); border-color: var(--ink-3); }
+  .reset:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .handle, .range__fill, .reset { transition: none; }
+  }
+  .status {
+    display: block; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>推挤区间</h1>
+  <p class="lede">价格区间的两个滑块会互相推挤，不卡住，也不交换身份。</p>
+
+  <section class="card">
+    <div class="readout">
+      <div class="readout__cell">
+        <span class="readout__cap">下限</span>
+        <span class="readout__val" id="v-lo">¥400</span>
+      </div>
+      <div class="readout__cell readout__cell--end">
+        <span class="readout__cap">上限</span>
+        <span class="readout__val" id="v-hi">¥1,200</span>
+      </div>
+    </div>
+
+    <div class="range" id="range">
+      <div class="range__inner" id="inner">
+        <div class="range__rail"></div>
+        <div class="range__fill" id="fill"></div>
+        <button class="handle" id="h-lo" type="button" role="slider" aria-label="区间下限"
+                aria-valuemin="0" aria-valuemax="2000" aria-valuenow="400" aria-valuetext="¥400"></button>
+        <button class="handle" id="h-hi" type="button" role="slider" aria-label="区间上限"
+                aria-valuemin="0" aria-valuemax="2000" aria-valuenow="1200" aria-valuetext="¥1,200"></button>
+      </div>
+    </div>
+    <div class="scale"><span>¥0</span><span>¥1,000</span><span>¥2,000</span></div>
+
+    <div class="hint">
+      <p><kbd>←</kbd><kbd>→</kbd>移动 <kbd>Shift</kbd>×10 <kbd>↑</kbd><kbd>↓</kbd>切换</p>
+      <button class="reset" id="reset" type="button">重置</button>
+    </div>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const MIN = 0, MAX = 2000, STEP = 10;
+  const START_LO = 400, START_HI = 1200;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const fmt = v => '¥' + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+  const inner = document.getElementById('inner');
+  const fill = document.getElementById('fill');
+  const vLo = document.getElementById('v-lo');
+  const vHi = document.getElementById('v-hi');
+  const live = document.getElementById('live');
+
+  const lo = { key: 'lo', name: '下限', v: START_LO, el: document.getElementById('h-lo') };
+  const hi = { key: 'hi', name: '上限', v: START_HI, el: document.getElementById('h-hi') };
+  const ends = [lo, hi];
+  let drag = null;
+
+  const pct = v => (v - MIN) / (MAX - MIN) * 100;
+
+  function paint() {
+    ends.forEach(h => {
+      h.el.style.left = pct(h.v) + '%';
+      h.el.setAttribute('aria-valuenow', String(h.v));
+      h.el.setAttribute('aria-valuetext', fmt(h.v));
+    });
+    fill.style.left = pct(lo.v) + '%';
+    fill.style.width = (pct(hi.v) - pct(lo.v)) + '%';
+    vLo.textContent = fmt(lo.v);
+    vHi.textContent = fmt(hi.v);
+  }
+
+  function say(text) { live.textContent = text; }
+
+  /* 推挤：一端越过另一端时，另一端被推着走，身份不变 */
+  function set(key, raw, quiet) {
+    const v = clamp(Math.round(raw / STEP) * STEP, MIN, MAX);
+    const self = key === 'lo' ? lo : hi;
+    const other = key === 'lo' ? hi : lo;
+    const wasSelf = self.v, wasOther = other.v;
+    self.v = v;
+    let pushed = false;
+    if (key === 'lo' && self.v > other.v) { other.v = self.v; pushed = true; }
+    if (key === 'hi' && self.v < other.v) { other.v = self.v; pushed = true; }
+    if (self.v === wasSelf && other.v === wasOther) return;
+    paint();
+    if (!quiet) {
+      say(self.name + ' ' + fmt(self.v) +
+        (pushed ? '，' + other.name + '被推到 ' + fmt(other.v) : ''));
+    }
+  }
+
+  function valueAt(clientX) {
+    const r = inner.getBoundingClientRect();
+    const t = clamp((clientX - r.left) / r.width, 0, 1);
+    return MIN + t * (MAX - MIN);
+  }
+
+  function nearestHandle(clientX) {
+    const r = inner.getBoundingClientRect();
+    const x = clientX - r.left;
+    const xl = Math.abs(x - pct(lo.v) / 100 * r.width);
+    const xh = Math.abs(x - pct(hi.v) / 100 * r.width);
+    return xl <= xh ? lo : hi;
+  }
+
+  inner.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    const h = nearestHandle(ev.clientX);
+    h.el.focus();
+    h.el.classList.add('is-drag');
+    h.el.setPointerCapture(ev.pointerId);
+    drag = { key: h.key, id: ev.pointerId };
+    set(h.key, valueAt(ev.clientX), true);
+  });
+
+  ends.forEach(h => {
+    h.el.addEventListener('pointermove', ev => {
+      if (!drag || drag.key !== h.key || ev.pointerId !== drag.id) return;
+      set(h.key, valueAt(ev.clientX), true);
+    });
+
+    const end = ev => {
+      if (!drag || drag.key !== h.key) return;
+      if (ev && ev.pointerId !== drag.id) return;
+      h.el.classList.remove('is-drag');
+      drag = null;
+      say('区间 ' + fmt(lo.v) + ' 到 ' + fmt(hi.v));
+    };
+    h.el.addEventListener('pointerup', end);
+    h.el.addEventListener('pointercancel', end);
+
+    h.el.addEventListener('keydown', ev => {
+      const step = ev.shiftKey ? STEP * 10 : STEP;
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        set(h.key, h.v + (ev.key === 'ArrowLeft' ? -step : step));
+      } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        (h.key === 'lo' ? hi : lo).el.focus();
+      } else if (ev.key === 'Home') {
+        ev.preventDefault();
+        set(h.key, h.key === 'lo' ? MIN : lo.v);
+      } else if (ev.key === 'End') {
+        ev.preventDefault();
+        set(h.key, h.key === 'hi' ? MAX : hi.v);
+      }
+    });
+  });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    lo.v = START_LO; hi.v = START_HI;
+    paint();
+    say('已重置为 ' + fmt(START_LO) + ' 到 ' + fmt(START_HI));
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

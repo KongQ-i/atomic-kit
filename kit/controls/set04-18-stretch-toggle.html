@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>拉伸开关 · Stretch Toggle</title>
+<meta name="description" content="开关滑块在移动中拉长，到位后回弹收圆。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .setting {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 68px; padding: 8px 0;
+  }
+  .setting + .setting { border-top: 1px solid var(--rail); }
+  .setting__text { flex: 1; min-width: 0; }
+  .setting__text b { display: block; font-size: var(--fs-body); font-weight: 600; line-height: 1.4; }
+  .setting__text span {
+    display: block; margin-top: 2px; color: var(--ink-2);
+    font-size: var(--fs-cap); line-height: 1.4;
+  }
+
+  .switch {
+    flex: none; position: relative;
+    width: 78px; height: 44px; padding: 0;
+    border: 1px solid var(--rail); border-radius: 22px;
+    background: var(--rail); cursor: pointer; overflow: hidden;
+    touch-action: manipulation;
+    transition: background .22s;
+  }
+  .switch[aria-checked="true"] { background: var(--ink); }
+  .switch:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink-3) inset; }
+  .knob {
+    position: absolute; left: 5px; top: 5px;
+    width: 32px; height: 32px; border-radius: 16px;
+    background: var(--surface); box-shadow: var(--shadow);
+    transform: translateX(var(--x, 0));
+    transition: transform .32s var(--spring), width .28s var(--spring), border-radius .28s;
+  }
+  .switch[aria-checked="true"] .knob { --x: 34px; }
+  .switch[aria-checked="true"].is-moving .knob { --x: 22px; }
+  .switch.is-moving .knob { width: 44px; border-radius: 22px; }
+  .switch.is-dragging .knob { transition: none; }
+
+  .hint { margin: 12px 0 0; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.9; }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .status {
+    margin: 6px 0 0; min-height: 18px; color: var(--ink-2);
+    font-size: var(--fs-cap); line-height: 1.5; overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .knob, .switch { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>拉伸开关</h1>
+  <p class="lede">滑块在移动中拉长，到位后回弹收圆；空格或点击切换。</p>
+
+  <section class="card">
+    <div class="setting">
+      <div class="setting__text">
+        <b>自动同步</b>
+        <span>保存后上传最新版本</span>
+      </div>
+      <button class="switch" type="button" role="switch" aria-checked="false" aria-label="自动同步"><span class="knob"></span></button>
+    </div>
+
+    <div class="setting">
+      <div class="setting__text">
+        <b>触感反馈</b>
+        <span>切换时轻震一下</span>
+      </div>
+      <button class="switch" type="button" role="switch" aria-checked="true" aria-label="触感反馈"><span class="knob"></span></button>
+    </div>
+
+    <div class="setting">
+      <div class="setting__text">
+        <b>仅 Wi-Fi</b>
+        <span>移动网络下暂停同步</span>
+      </div>
+      <button class="switch" type="button" role="switch" aria-checked="false" aria-label="仅在 Wi-Fi 下同步"><span class="knob"></span></button>
+    </div>
+
+    <p class="hint"><kbd>Tab</kbd> 换开关 · <kbd>空格</kbd> / <kbd>Enter</kbd> 切换 · 也可直接拖动</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const live = document.getElementById('live');
+  const say = t => { live.textContent = t; };
+  const settleTimers = new WeakMap();
+
+  function settle(sw) {
+    clearTimeout(settleTimers.get(sw));
+    const t = setTimeout(() => {
+      sw.classList.remove('is-moving');
+      settleTimers.delete(sw);
+    }, 320);
+    settleTimers.set(sw, t);
+  }
+
+  function setOn(sw, on) {
+    sw.setAttribute('aria-checked', String(on));
+    sw.classList.add('is-moving');
+    settle(sw);
+    const label = sw.parentElement.querySelector('b').textContent;
+    say(label + (on ? '已开启' : '已关闭'));
+  }
+
+  document.querySelectorAll('.switch').forEach(sw => {
+    const knob = sw.querySelector('.knob');
+    let startX = 0;
+    let moved = false;
+    let pointerId = null;
+    let startOn = false;
+
+    function endDrag(ev, cancelled) {
+      if (pointerId === null || ev.pointerId !== pointerId) return;
+      pointerId = null;
+      const wasMoved = moved;
+      const dx = ev.clientX - startX;
+      sw.classList.remove('is-dragging');
+      knob.style.transform = '';
+      try { if (sw.hasPointerCapture(ev.pointerId)) sw.releasePointerCapture(ev.pointerId); } catch (err) {}
+      if (cancelled) {
+        moved = false;
+        if (wasMoved) settle(sw);
+        return;
+      }
+      if (Math.abs(dx) > 18) {
+        moved = true;
+        setOn(sw, !startOn);
+        setTimeout(() => { moved = false; }, 0);
+      } else if (wasMoved) {
+        settle(sw);
+        setTimeout(() => { moved = false; }, 0);
+      }
+    }
+
+    sw.addEventListener('click', () => {
+      if (moved) { moved = false; return; }
+      setOn(sw, sw.getAttribute('aria-checked') !== 'true');
+    });
+
+    sw.addEventListener('pointerdown', ev => {
+      if (ev.button > 0 || pointerId !== null) return;
+      pointerId = ev.pointerId;
+      startX = ev.clientX;
+      startOn = sw.getAttribute('aria-checked') === 'true';
+      moved = false;
+      try { sw.setPointerCapture(ev.pointerId); } catch (err) {}
+    });
+
+    sw.addEventListener('pointermove', ev => {
+      if (pointerId === null || ev.pointerId !== pointerId) return;
+      const dx = ev.clientX - startX;
+      if (!moved) {
+        if (Math.abs(dx) < 3) return;
+        moved = true;
+        clearTimeout(settleTimers.get(sw));
+        sw.classList.add('is-dragging', 'is-moving');
+      }
+      const max = Math.max(0, sw.clientWidth - 5 - 44);
+      const raw = (startOn ? max : 0) + dx;
+      const x = Math.max(0, Math.min(max, raw));
+      knob.style.transform = 'translateX(' + x.toFixed(1) + 'px)';
+    });
+
+    sw.addEventListener('pointerup', ev => {
+      if (ev.button > 0) return;
+      endDrag(ev, false);
+    });
+    sw.addEventListener('pointercancel', ev => endDrag(ev, true));
+    sw.addEventListener('lostpointercapture', ev => {
+      if (pointerId !== null && ev.pointerId === pointerId) endDrag(ev, true);
+    });
+  });
+
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', ev => {
+    if (ev.matches) document.querySelectorAll('.switch').forEach(sw => {
+      sw.classList.remove('is-moving');
+    });
+  });
+})();
+</script>
+</body>
+</html>

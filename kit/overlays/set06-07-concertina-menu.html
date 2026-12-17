@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>折页菜单 · Concertina Menu</title>
+<meta name="description" content="像折页纸一样展开的菜单，相间的折面明暗交替；折到一半反向也能连贯衔接。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 16px 14px;
+  }
+
+  .sheet {
+    position: relative; border-radius: 14px; background: var(--raised);
+    padding: 12px; overflow: hidden;
+  }
+  .sheet__head {
+    display: flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 0 8px;
+  }
+  .sheet__title { margin: 0; font-size: var(--fs-body); font-weight: 620; }
+  .sheet__state { margin-left: auto; font-size: var(--fs-cap); color: var(--ink-2); }
+
+  .fold {
+    display: flex; flex-direction: column;
+    max-height: 240px;
+    margin-top: 8px;
+    overflow: hidden;
+    transition: max-height .52s var(--spring), opacity .3s ease;
+  }
+  .sheet.is-shut .fold { max-height: 0; opacity: 0; }
+
+  .pane {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    width: 100%; min-height: 52px; padding: 0 14px;
+    border: 0; border-top: 1px solid var(--rail);
+    background: var(--surface); color: var(--ink);
+    font: 400 var(--fs-body) var(--font); text-align: left; cursor: pointer;
+    overflow: hidden;
+  }
+  .pane:nth-child(1) { border-top: 0; border-radius: 10px 10px 0 0; }
+  .pane:nth-child(4) { border-radius: 0 0 10px 10px; }
+  .pane::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(105deg, var(--accent-soft), transparent 62%);
+    opacity: 0; transition: opacity .3s;
+  }
+  .sheet:not(.is-shut) .pane::after { opacity: 1; }
+  .pane:nth-child(even)::after {
+    background: linear-gradient(105deg, transparent 38%, var(--accent-soft));
+  }
+  .pane:hover { background: var(--raised); }
+  .pane:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  #toggle { flex: none; width: 44px; height: 44px; border-radius: 10px; background: var(--surface); cursor: pointer; }
+  #toggle:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 2px var(--ink); }
+  .pane__key {
+    flex: none; display: grid; place-items: center; width: 22px; height: 22px;
+    border: 1px solid var(--rail); border-radius: 6px; background: var(--raised);
+    font-size: var(--fs-cap); color: var(--ink-2); font-variant-numeric: tabular-nums;
+    position: relative; z-index: 1;
+  }
+  .pane__name { position: relative; z-index: 1; }
+  .pane__keys {
+    position: relative; z-index: 1; margin-left: auto; flex: none;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .pane__keys kbd {
+    display: inline-block; min-width: 18px; padding: 1px 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--surface); font: 500 var(--fs-cap)/1.35 var(--font);
+    color: var(--ink-2); text-align: center; letter-spacing: .01em;
+  }
+
+  .crease {
+    height: 1px; background: var(--rail);
+    box-shadow: 0 1px 3px -1px rgba(0, 0, 0, .25);
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 12px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fold { transition: none; }
+    .pane::after { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>折页菜单</h1>
+  <p class="lede">像折页纸一样折起和展开，相间的折面明暗交替。</p>
+
+  <section class="card">
+    <div class="sheet" id="sheet">
+      <div class="sheet__head">
+        <p class="sheet__title">项目操作</p>
+        <span class="sheet__state" id="state">已展开</span>
+        <button class="pane__key" type="button" id="toggle" aria-expanded="true" aria-controls="fold" aria-label="折叠或展开菜单" style="margin-left:8px">▾</button>
+      </div>
+
+      <div class="fold" id="fold">
+        <button class="pane" type="button"><span class="pane__key">1</span><span class="pane__name">新建文档</span><span class="pane__keys"><kbd>Ctrl</kbd><kbd>N</kbd></span></button>
+        <button class="pane" type="button"><span class="pane__key">2</span><span class="pane__name">邀请成员</span><span class="pane__keys"><kbd>Ctrl</kbd><kbd>I</kbd></span></button>
+        <button class="pane" type="button"><span class="pane__key">3</span><span class="pane__name">导出为 PDF</span><span class="pane__keys"><kbd>Ctrl</kbd><kbd>E</kbd></span></button>
+        <button class="pane" type="button"><span class="pane__key">4</span><span class="pane__name">归档项目</span><span class="pane__keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>A</kbd></span></button>
+      </div>
+    </div>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd>换项 <kbd>Enter</kbd>执行 <kbd>空格</kbd>折起 / 展开折页
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const sheet = document.getElementById('sheet');
+  const fold = document.getElementById('fold');
+  const toggle = document.getElementById('toggle');
+  const state = document.getElementById('state');
+  const live = document.getElementById('live');
+  const panes = [...fold.querySelectorAll('.pane')];
+  let shut = false;
+
+  function say(text) { live.textContent = text; }
+
+  function setShut(next, announce) {
+    shut = next;
+    sheet.classList.toggle('is-shut', shut);
+    toggle.setAttribute('aria-expanded', shut ? 'false' : 'true');
+    toggle.textContent = shut ? '▸' : '▾';
+    state.textContent = shut ? '已折起' : '已展开';
+    panes.forEach(p => { p.tabIndex = shut ? -1 : 0; });
+    if (shut && fold.contains(document.activeElement)) toggle.focus();
+    fold.toggleAttribute('inert', shut);
+    fold.setAttribute('aria-hidden', String(shut));
+    if (announce) say(shut ? '折页收起，四项都折进去了' : '折页展开，四项依次展开');
+  }
+
+  toggle.addEventListener('click', () => setShut(!shut, true));
+
+  toggle.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowDown' && !shut) { ev.preventDefault(); panes[0].focus(); }
+    if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); setShut(!shut, true); }
+  });
+
+  fold.addEventListener('keydown', ev => {
+    const i = panes.indexOf(document.activeElement);
+    if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      panes[Math.min(panes.length - 1, i + 1)].focus();
+    } else if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      if (i <= 0) toggle.focus(); else panes[i - 1].focus();
+    } else if (ev.key === 'Home') {
+      ev.preventDefault(); panes[0].focus();
+    } else if (ev.key === 'End') {
+      ev.preventDefault(); panes[panes.length - 1].focus();
+    } else if (ev.key === ' ') {
+      ev.preventDefault();
+      setShut(true, true);
+      toggle.focus();
+    }
+  });
+
+  panes.forEach(p => {
+    p.addEventListener('click', () => {
+      const name = p.querySelector('.pane__name').textContent;
+      setShut(true, false);
+      say('已执行「' + name + '」，折页收回');
+    });
+  });
+
+  say('四项已展开，空格可以把折页折起来');
+})();
+</script>
+</body>
+</html>

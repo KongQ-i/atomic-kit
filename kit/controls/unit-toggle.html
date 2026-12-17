@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>单位换算 · Unit Toggle</title>
+<meta name="description" content="烤箱温度可以按 °C、°F、K 显示：切换时数字像里程表滚动，温度条纹丝不动。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 28px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 16px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 18px 16px 16px;
+  }
+
+  .readout {
+    display: flex; align-items: baseline; justify-content: center; gap: 6px;
+    height: 34px; margin-bottom: 4px;
+  }
+  .num {
+    position: relative; display: inline-flex; height: 24px; overflow: hidden;
+    font-size: var(--fs-num); font-weight: 650; line-height: 24px;
+    font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+  }
+  .col { position: relative; display: block; width: .63em; height: 24px; overflow: hidden; }
+  .col i {
+    position: absolute; inset: 0; display: block;
+    font-style: normal; text-align: center; line-height: 24px;
+    will-change: transform;
+  }
+  .col.is-rolling i { transition: transform .42s var(--spring); }
+  .unit {
+    min-width: 24px; font-size: var(--fs-cap); font-weight: 560; color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--raised); }
+  .seg button {
+    flex: 1 1 0; min-height: 44px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--ink-2);
+    font: 600 var(--fs-body) var(--font); cursor: pointer;
+    transition: background .16s, color .16s, box-shadow .16s;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] {
+    background: var(--surface); color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  }
+  .seg button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink); }
+  @media (prefers-color-scheme: dark) {
+    /* 深色下 container 比 surface 更亮，选中项改用更亮的底才看得出 */
+    .seg button[aria-pressed="true"] {
+      background: rgba(250, 250, 250, .14);
+      box-shadow: none;
+    }
+  }
+
+  .track {
+    position: relative; height: 44px; margin-top: 22px; cursor: pointer;
+    touch-action: none; display: grid; align-items: center;
+    border: 0; background: transparent; padding: 0; width: 100%;
+  }
+  .track__rail {
+    position: relative; height: 10px; border-radius: 5px;
+    background: var(--raised); overflow: hidden;
+  }
+  .track__fill {
+    display: block; height: 100%; width: 53%; border-radius: 5px;
+    background: linear-gradient(90deg, var(--ink-3), var(--ink));
+    transition: width .18s linear;
+  }
+  .track__mark {
+    position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--rail);
+  }
+  .track__knob {
+    position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--surface); border: 2px solid var(--ink);
+    transform: translate(-50%, -50%);
+    transition: left .18s linear, transform .2s var(--spring);
+    pointer-events: none;
+  }
+  .track:focus-visible { outline: none; }
+  .track:focus-visible .track__knob {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  .scale {
+    display: flex; justify-content: space-between;
+    margin-top: 2px; font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 20px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint--note { margin-top: 6px; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 10px 4px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status:empty { min-height: 0; margin-top: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .col__strip, .track__fill, .track__knob, .seg button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>单位换算</h1>
+  <p class="lede">同一温度用三种单位读。数字滚动换位，温度条一动不动。</p>
+
+  <section class="card">
+    <div class="readout" aria-hidden="true">
+      <span class="num" id="num"></span>
+      <span class="unit" id="unitTag">°C</span>
+    </div>
+
+    <div class="seg" id="seg" role="group" aria-label="温度单位">
+      <button type="button" data-unit="0" aria-pressed="true">°C</button>
+      <button type="button" data-unit="1" aria-pressed="false">°F</button>
+      <button type="button" data-unit="2" aria-pressed="false">K</button>
+    </div>
+
+    <div class="track" id="track" role="slider" tabindex="0"
+         aria-label="烤箱温度" aria-valuemin="60" aria-valuemax="300" aria-valuenow="180"
+         aria-valuetext="180 摄氏度">
+      <span class="track__rail">
+        <span class="track__fill" id="fill"></span>
+        <span class="track__mark" style="left: 33.3%"></span>
+        <span class="track__mark" style="left: 66.6%"></span>
+      </span>
+      <span class="track__knob" id="knob" style="left: 50%"></span>
+    </div>
+    <div class="scale"><span>60</span><span>180</span><span>300</span></div>
+
+    <p class="hint">
+      <kbd>←</kbd><kbd>→</kbd> 调温 <kbd>Shift</kbd> ×10
+    </p>
+    <p class="hint hint--note">
+      单位按钮用 <kbd>空格</kbd> 切换；温度条只管调温
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const UNITS = ['C', 'F', 'K'];
+  const TAGS = ['°C', '°F', 'K'];
+  const MIN = 60;
+  const MAX = 300;
+  const DIGIT_H = 24;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  const numEl = document.getElementById('num');
+  const unitTag = document.getElementById('unitTag');
+  const seg = document.getElementById('seg');
+  const segBtns = [...seg.querySelectorAll('button')];
+  const track = document.getElementById('track');
+  const fill = document.getElementById('fill');
+  const knob = document.getElementById('knob');
+  const live = document.getElementById('live');
+
+  let unitIdx = 0;
+  let tempC = 180;       // 只有摄氏值是真相，其余单位都从它算
+  let cols = [];
+  let firstPaint = true;
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const say = t => { live.textContent = t; };
+
+  function toUnit(c, unit) {
+    if (unit === 'F') return Math.round(c * 9 / 5 + 32);
+    if (unit === 'K') return Math.round(c + 273.15);
+    return Math.round(c);
+  }
+
+  function figure(c, unit) {
+    return c + ' 摄氏度，等于 ' + toUnit(c, 'F') + ' 华氏度，' + toUnit(c, 'K') + ' 开尔文';
+  }
+
+  function makeCol() {
+    const col = document.createElement('span');
+    col.className = 'col';
+    const face = document.createElement('i');
+    face.textContent = '0';
+    col.append(face);
+    numEl.append(col);
+    return { col, value: 0, timer: 0 };
+  }
+
+  /* 每列静止时只有一片 position:absolute inset:0 的数字，列即数字。
+     换位时临时多一片：旧的滑出、新的滑入，440ms 后删掉旧片。
+     列的 overflow:hidden 只在列的 24px 窗口内裁切，所以看不见的数字不占任何外部矩形。 */
+  function setDigit(c, next, animate) {
+    if (c.value === next) return;
+    clearTimeout(c.timer);
+    const faces = [...c.col.querySelectorAll('i')];
+    const cur = faces[0];
+    const dir = next > c.value ? 1 : -1;
+    c.value = next;
+
+    if (!animate || reduce.matches || !cur) {
+      faces.forEach(f => f.remove());
+      const only = document.createElement('i');
+      only.textContent = String(next);
+      c.col.append(only);
+      return;
+    }
+
+    faces.slice(1).forEach(f => f.remove());
+    const fresh = document.createElement('i');
+    fresh.textContent = String(next);
+    fresh.style.transition = 'none';
+    fresh.style.transform = 'translateY(' + (dir > 0 ? '100%' : '-100%') + ')';
+    c.col.append(fresh);
+    void fresh.offsetHeight;
+    c.col.classList.add('is-rolling');
+    fresh.style.transition = '';
+    cur.style.transform = 'translateY(' + (dir > 0 ? '-100%' : '100%') + ')';
+    fresh.style.transform = 'translateY(0)';
+    c.timer = setTimeout(() => {
+      cur.remove();
+      fresh.style.transform = '';
+      c.col.classList.remove('is-rolling');
+    }, 440);
+  }
+
+  function setNumber(value, animate) {
+    const chars = String(value).split('');
+    while (cols.length < chars.length) cols.push(makeCol());
+    while (cols.length > chars.length) {
+      const last = cols.pop();
+      last.col.remove();
+    }
+    chars.forEach((ch, i) => setDigit(cols[i], Number(ch), animate));
+  }
+
+  function paint(announce) {
+    const unit = UNITS[unitIdx];
+    const value = toUnit(tempC, unit);
+    setNumber(value, !firstPaint);
+    firstPaint = false;
+    unitTag.textContent = TAGS[unitIdx];
+
+    const pct = (tempC - MIN) / (MAX - MIN) * 100;
+    fill.style.width = pct.toFixed(2) + '%';
+    knob.style.left = pct.toFixed(2) + '%';
+
+    track.setAttribute('aria-valuenow', String(tempC));
+    track.setAttribute('aria-valuetext', tempC + ' 摄氏度，' + toUnit(tempC, 'F') + ' 华氏度');
+    segBtns.forEach((b, i) => b.setAttribute('aria-pressed', i === unitIdx ? 'true' : 'false'));
+
+    if (announce) say(figure(tempC, unit));
+  }
+
+  function setUnit(i, announce) {
+    if (i === unitIdx) return;
+    unitIdx = (i + 3) % 3;
+    paint(false);
+    if (announce) say('单位改为 ' + TAGS[unitIdx] + '，' + figure(tempC, UNITS[unitIdx]));
+  }
+
+  function setTemp(c, announce) {
+    const next = clamp(Math.round(c), MIN, MAX);
+    if (next === tempC && !announce) return;
+    tempC = next;
+    paint(false);
+    if (announce) say(tempC + ' 摄氏度（' + TAGS[unitIdx] + ' 显示 ' + toUnit(tempC, UNITS[unitIdx]) + '）');
+  }
+
+  seg.addEventListener('click', ev => {
+    const btn = ev.target.closest('button');
+    if (!btn) return;
+    setUnit(Number(btn.dataset.unit), true);
+  });
+
+  function tempAt(clientX) {
+    const rect = track.getBoundingClientRect();
+    const pad = 9;
+    const usable = rect.width - pad * 2;
+    const x = clamp(clientX - rect.left - pad, 0, usable);
+    return MIN + (x / usable) * (MAX - MIN);
+  }
+
+  let dragging = false;
+
+  track.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    dragging = true;
+    track.focus({ preventScroll: true });
+    try { track.setPointerCapture(ev.pointerId); } catch (_) {}
+    setTemp(tempAt(ev.clientX), false);
+  });
+
+  track.addEventListener('pointermove', ev => {
+    if (!dragging) return;
+    setTemp(tempAt(ev.clientX), false);
+  });
+
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    say(tempC + ' 摄氏度（' + TAGS[unitIdx] + ' 显示 ' + toUnit(tempC, UNITS[unitIdx]) + '）');
+  }
+  track.addEventListener('pointerup', endDrag);
+  track.addEventListener('pointercancel', endDrag);
+
+  track.addEventListener('keydown', ev => {
+    const step = ev.shiftKey ? 10 : 1;
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); setTemp(tempC + step, true); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); setTemp(tempC - step, true); }
+    else if (ev.key === 'Home') { ev.preventDefault(); setTemp(MIN, true); }
+    else if (ev.key === 'End') { ev.preventDefault(); setTemp(MAX, true); }
+  });
+
+  paint(false);
+  say('当前 180 摄氏度');
+})();
+</script>
+</body>
+</html>

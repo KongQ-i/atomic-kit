@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>满意度 · Satisfaction</title>
+<meta name="description" content="面孔沿五级量表由难过变为开心：眉眼、嘴角和脸颊一起渐变。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .facewrap {
+    display: grid; place-items: center; height: 158px;
+    border-radius: 14px; background: var(--raised); overflow: hidden;
+  }
+  .face { width: 132px; height: 132px; display: block; }
+  .face .outline { fill: none; stroke: var(--ink); stroke-width: 2.4; }
+  .face .ink { fill: var(--ink); stroke: var(--ink); }
+  .face .eye { fill: var(--ink); stroke: none; }
+  .face .brow { stroke: var(--ink); fill: none; stroke-width: 3; stroke-linecap: round; }
+  .face .cheek { fill: var(--ink); stroke: none; opacity: 0; }
+  .face .line { stroke: var(--ink); fill: none; stroke-linecap: round; }
+
+  .scale { margin-top: 14px; }
+  .ends {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .ends b { font-size: var(--fs-body); font-weight: 600; color: var(--ink); }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 44px; margin: 2px 0 0; background: transparent;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, var(--ink) var(--fill, 50%), var(--rail) var(--fill, 50%));
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 26px; height: 26px; margin-top: -10px; border-radius: 50%;
+    background: var(--surface); border: 2.5px solid var(--ink);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .22);
+    transition: transform .18s var(--spring);
+  }
+  input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+  input[type="range"]::-moz-range-track {
+    height: 6px; border-radius: 3px; background: var(--rail);
+  }
+  input[type="range"]::-moz-range-progress {
+    height: 6px; border-radius: 3px; background: var(--ink);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--surface); border: 2.5px solid var(--ink);
+  }
+  input[type="range"]:focus-visible { outline: none; }
+  input[type="range"]:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px var(--accent-soft), 0 1px 4px rgba(0, 0, 0, .22);
+  }
+
+  .ticks {
+    display: flex; justify-content: space-between; padding: 0 2px;
+    font-size: var(--fs-cap); color: var(--ink-2); font-variant-numeric: tabular-nums;
+  }
+  .ticks span { width: 26px; text-align: center; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+    margin: 12px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 2px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .face * { transition: none !important; }
+    input[type="range"]::-webkit-slider-thumb { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>满意度</h1>
+  <p class="lede">五级量表：眉眼、嘴角和脸颊一起动，越往右越开心。</p>
+
+  <section class="card">
+    <div class="facewrap">
+      <svg class="face" viewBox="0 0 132 132" role="img" aria-label="表情：一般" id="face">
+        <circle class="outline" cx="66" cy="66" r="56"></circle>
+        <path class="brow" id="browL" d="M35 42.5L58 42.5"></path>
+        <path class="brow" id="browR" d="M97 42.5L74 42.5"></path>
+        <path class="eye" id="eyeL" d=""></path>
+        <path class="eye" id="eyeR" d=""></path>
+        <ellipse class="cheek" id="cheekL" cx="36" cy="78" rx="9" ry="5"></ellipse>
+        <ellipse class="cheek" id="cheekR" cx="96" cy="78" rx="9" ry="5"></ellipse>
+        <path class="line" id="mouth" d="" stroke-width="3.6"></path>
+      </svg>
+    </div>
+
+    <div class="scale">
+      <div class="ends"><span>很不满意</span><span>很满意</span></div>
+      <input type="range" id="range" min="1" max="5" step="1" value="3"
+             aria-label="满意度，1 到 5 级" aria-valuetext="一般">
+      <div class="ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+    </div>
+
+    <p class="hint">
+      <kbd>←</kbd><kbd>→</kbd>调一级
+      <kbd>Home</kbd><kbd>End</kbd>两端
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite">当前 3 级 · 一般</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const WORDS = ['很不满意', '不满意', '一般', '满意', '很满意'];
+  const range = document.getElementById('range');
+  const face = document.getElementById('face');
+  const live = document.getElementById('live');
+  const brows = [document.getElementById('browL'), document.getElementById('browR')];
+  const eyes = [document.getElementById('eyeL'), document.getElementById('eyeR')];
+  const cheeks = [document.getElementById('cheekL'), document.getElementById('cheekR')];
+  const mouth = document.getElementById('mouth');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const DURATION = 260;
+
+  const EYE_L = 47;
+  const EYE_R = 85;
+  const EYE_Y = 56;
+  const MOUTH_Y = 87;
+
+  /* 五档逐级手调的造型：眉毛两端高度、眼睛宽高与倾角、嘴角弧度、脸颊浓度 */
+  const STOPS = {
+    browOuterY: [44.5, 43.5, 42.5, 41, 39.5],
+    browInnerY: [48, 45, 42.5, 39.5, 37],
+    eyeHw: [6.4, 4.9, 6, 6.4, 7],
+    eyeTop: [2.2, 3.3, 5.2, 2.8, 0.8],
+    eyeBot: [2.2, 3.3, 5.2, 5.2, 7],
+    eyeRot: [13, 0, 0, 0, 0],
+    mouthBelly: [-14, -7, 0, 9, 15],
+    mouthHw: [21, 22, 23, 25, 27],
+    cheekA: [0, 0, 0, 0.12, 0.22],
+  };
+  const KEYS = Object.keys(STOPS);
+  const r2 = n => Math.round(n * 100) / 100;
+
+  function mix(key, p) {
+    const arr = STOPS[key];
+    const x = p * (arr.length - 1);
+    const i = Math.min(arr.length - 2, Math.floor(x));
+    return arr[i] + (arr[i + 1] - arr[i]) * (x - i);
+  }
+
+  function target(v) {
+    const p = (v - 1) / 4;
+    const o = {};
+    for (let i = 0; i < KEYS.length; i++) o[KEYS[i]] = mix(KEYS[i], p);
+    return o;
+  }
+
+  function eyePath(cx, cy, hw, top, bot) {
+    return 'M' + r2(cx - hw) + ' ' + cy +
+      'C' + r2(cx - hw * .52) + ' ' + r2(cy - top) + ' ' + r2(cx + hw * .52) + ' ' + r2(cy - top) + ' ' + r2(cx + hw) + ' ' + cy +
+      'C' + r2(cx + hw * .52) + ' ' + r2(cy + bot) + ' ' + r2(cx - hw * .52) + ' ' + r2(cy + bot) + ' ' + r2(cx - hw) + ' ' + cy + 'Z';
+  }
+
+  function render(p) {
+    eyes.forEach((eye, i) => {
+      const cx = i ? EYE_R : EYE_L;
+      eye.setAttribute('d', eyePath(cx, EYE_Y, p.eyeHw, p.eyeTop, p.eyeBot));
+      eye.setAttribute('transform', p.eyeRot ? 'rotate(' + r2(p.eyeRot * (i ? -1 : 1)) + ' ' + cx + ' ' + EYE_Y + ')' : '');
+    });
+    brows.forEach((brow, i) => {
+      const outer = i ? 97 : 35;
+      const inner = i ? 74 : 58;
+      brow.setAttribute('d', 'M' + outer + ' ' + r2(p.browOuterY) + 'L' + inner + ' ' + r2(p.browInnerY));
+    });
+    cheeks.forEach(cheek => cheek.setAttribute('opacity', r2(p.cheekA)));
+    const cx = 66;
+    mouth.setAttribute('d',
+      'M' + r2(cx - p.mouthHw) + ' ' + MOUTH_Y + 'Q' + cx + ' ' + r2(MOUTH_Y + p.mouthBelly) + ' ' + r2(cx + p.mouthHw) + ' ' + MOUTH_Y);
+  }
+
+  let cur = null;
+  let raf = 0;
+  let from = null;
+  let to = null;
+  let t0 = 0;
+
+  function step(now) {
+    const t = Math.min(1, (now - t0) / DURATION);
+    const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    for (let i = 0; i < KEYS.length; i++) {
+      const k = KEYS[i];
+      cur[k] = from[k] + (to[k] - from[k]) * e;
+    }
+    render(cur);
+    raf = t < 1 ? requestAnimationFrame(step) : 0;
+  }
+
+  function paint(v, animate) {
+    const name = WORDS[v - 1];
+    face.setAttribute('aria-label', '表情：' + name);
+    range.style.setProperty('--fill', ((v - 1) / 4 * 100) + '%');
+    range.setAttribute('aria-valuetext', name);
+    live.textContent = '当前 ' + v + ' 级 · ' + name;
+
+    const next = target(v);
+    if (!cur) { cur = Object.assign({}, next); render(cur); return; }
+    if (!animate || reduce.matches) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      cur = Object.assign({}, next);
+      render(cur);
+      return;
+    }
+    from = Object.assign({}, cur);
+    to = next;
+    t0 = performance.now();
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(step);
+  }
+
+  range.addEventListener('input', () => paint(Number(range.value), true));
+  reduce.addEventListener('change', () => {
+    if (!reduce.matches) return;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    cur = target(Number(range.value));
+    render(cur);
+  });
+
+  paint(Number(range.value), false);
+})();
+</script>
+</body>
+</html>

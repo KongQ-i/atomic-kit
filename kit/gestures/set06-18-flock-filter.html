@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>鸟群筛选 · Flock Filter</title>
+<meta name="description" content="用“鸟群规则”来筛选：符合条件的项目聚到中央，其余被推到边缘并变暗。中途切换，只是让它们改变航向。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 14px 14px;
+  }
+
+  .rules {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    margin-bottom: 10px;
+  }
+  .rule {
+    min-height: 44px; padding: 0 4px; border: 1px solid var(--rail);
+    border-radius: 10px; background: var(--surface); color: var(--ink);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: background .16s, border-color .16s, color .16s;
+  }
+  .rule:hover { border-color: var(--ink-3); }
+  .rule:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .rule.is-on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+
+  .field {
+    position: relative; height: 176px; border-radius: 12px;
+    background: var(--raised); overflow: hidden;
+  }
+  .bird {
+    position: absolute; left: 0; top: 0; width: 10px; height: 10px;
+    border-radius: 50%; background: var(--ink); opacity: .9;
+    will-change: transform, opacity;
+  }
+  .bird::after {
+    content: ""; position: absolute; left: -3px; top: 3px;
+    width: 6px; height: 3px; border-radius: 2px; background: var(--ink); opacity: .55;
+  }
+
+  .summary { margin: 10px 2px 0; font-size: var(--fs-cap); color: var(--ink-2); }
+  .summary b { color: var(--ink); font-weight: 620; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 8px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rule { transition: none; }
+    .bird { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>鸟群筛选</h1>
+  <p class="lede">改一条鸟群规则：符合条件的聚到中央，其余被推到边缘并变暗。</p>
+
+  <section class="card">
+    <div class="rules" id="rules" role="group" aria-label="筛选规则"></div>
+
+    <div class="field" id="field" aria-hidden="true"></div>
+
+    <p class="summary" id="summary">8 项，图片 3 项</p>
+
+    <p class="hint">
+      <kbd>←</kbd><kbd>→</kbd>换规则 <kbd>空格</kbd>应用 <kbd>1</kbd>–<kbd>4</kbd>直达
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const RULES = ['全部', '图片', '视频', '文档'];
+  const ITEMS = [
+    { type: '图片' }, { type: '文档' }, { type: '图片' }, { type: '视频' },
+    { type: '文档' }, { type: '图片' }, { type: '视频' }, { type: '文档' }
+  ];
+
+  const rulesEl = document.getElementById('rules');
+  const field = document.getElementById('field');
+  const summary = document.getElementById('summary');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let active = 0;
+  let raf = 0;
+  let last = 0;
+  const birds = [];
+  const buttons = [];
+
+  function say(text) { live.textContent = text; }
+
+  function matches(item) {
+    return active === 0 || item.type === RULES[active];
+  }
+
+  RULES.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rule';
+    b.textContent = name;
+    b.setAttribute('aria-pressed', i === active ? 'true' : 'false');
+    b.addEventListener('click', () => apply(i));
+    b.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); buttons[(i + 1) % 4].focus(); }
+      else if (ev.key === 'ArrowLeft') { ev.preventDefault(); buttons[(i + 3) % 4].focus(); }
+    });
+    buttons.push(b);
+    rulesEl.append(b);
+  });
+
+  // 装饰性的“鸟群”：每个点代表一个项目，位置由规则决定
+  ITEMS.forEach((item, i) => {
+    const d = document.createElement('span');
+    d.className = 'bird';
+    field.append(d);
+    birds.push({
+      el: d,
+      item,
+      x: Math.random(),
+      y: Math.random(),
+      vx: 0,
+      vy: 0,
+      out: false
+    });
+  });
+
+  function apply(i) {
+    if (i === active) {
+      say('已经是「' + RULES[i] + '」');
+      return;
+    }
+    active = i;
+    buttons.forEach((b, k) => {
+      b.classList.toggle('is-on', k === i);
+      b.setAttribute('aria-pressed', k === i ? 'true' : 'false');
+    });
+    const count = ITEMS.filter(matches).length;
+    summary.textContent = active === 0
+      ? '8 项，全部聚在中央'
+      : '共 8 项，' + RULES[active] + ' ' + count + ' 项聚到中央';
+    say('规则切到「' + RULES[active] + '」，' + count + ' 项聚拢，其余被挤到边缘并变暗');
+    if (reduce.matches) {
+      settle();
+    } else {
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+  }
+
+  function settle() {
+    birds.forEach((b, i) => {
+      const hit = matches(b.item);
+      const angle = (i / birds.length) * Math.PI * 2;
+      b.x = hit ? 0.5 + Math.cos(angle) * 0.1 : 0.5 + Math.cos(angle) * 0.4;
+      b.y = hit ? 0.5 + Math.sin(angle) * 0.12 : 0.5 + Math.sin(angle) * 0.38;
+      b.el.style.transform = 'translate(' + (b.x * (field.clientWidth - 10)) + 'px,' + (b.y * (field.clientHeight - 10)) + 'px)';
+      b.el.style.opacity = hit ? '0.9' : '0.3';
+    });
+  }
+
+  function frame(ts) {
+    raf = 0;
+    const dt = last ? Math.min(46, ts - last) : 16;
+    last = ts;
+    const W = field.clientWidth - 10;
+    const H = field.clientHeight - 10;
+    let moving = false;
+
+    birds.forEach((b, i) => {
+      const hit = matches(b.item);
+      const ringAngle = (i / birds.length) * Math.PI * 2;
+      const tx = hit ? 0.5 + Math.cos(ringAngle) * 0.1 : 0.5 + Math.cos(ringAngle) * 0.4;
+      const ty = hit ? 0.5 + Math.sin(ringAngle) * 0.12 : 0.5 + Math.sin(ringAngle) * 0.38;
+
+      // 简单转向：朝目标施加力，速度带阻尼，落到目标附近会停住
+      const dx = tx - b.x;
+      const dy = ty - b.y;
+      const k = hit ? 2.4 : 1.5;
+      b.vx = (b.vx + dx * k * dt / 1000 * 3.2) * 0.9;
+      b.vy = (b.vy + dy * k * dt / 1000 * 3.2) * 0.9;
+      b.x += b.vx * dt / 1000;
+      b.y += b.vy * dt / 1000;
+      b.x = Math.max(0.03, Math.min(0.97, b.x));
+      b.y = Math.max(0.04, Math.min(0.96, b.y));
+
+      if (Math.abs(dx) > 0.004 || Math.abs(dy) > 0.004) moving = true;
+
+      b.el.style.transform = 'translate(' + (b.x * W).toFixed(1) + 'px,' + (b.y * H).toFixed(1) + 'px)';
+      b.el.style.opacity = hit ? '0.9' : '0.3';
+    });
+
+    if (moving) raf = requestAnimationFrame(frame);
+    else last = 0;
+  }
+
+  addEventListener('keydown', ev => {
+    if (ev.target && ev.target.tagName === 'BUTTON' && ev.key === ' ') return;
+    if (ev.key >= '1' && ev.key <= '4') {
+      ev.preventDefault();
+      apply(Number(ev.key) - 1);
+      buttons[Number(ev.key) - 1].focus();
+    } else if (ev.key === ' ') {
+      ev.preventDefault();
+      apply(0);
+    }
+  });
+
+  buttons[0].classList.add('is-on');
+  settle();
+  if (!reduce.matches) { raf = requestAnimationFrame(frame); }
+  say('八只鸟散着飞，选一条规则看它们聚拢');
+})();
+</script>
+</body>
+</html>

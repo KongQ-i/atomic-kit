@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>三态勾选 · Tri-state Check</title>
+<meta name="description" content="父项按子项比例填充，并记住你的组合：部分、全部、全不，再回到你的组合。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 28px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 16px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 10px 16px 14px;
+  }
+
+  .row {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    min-height: 50px; padding: 0 8px; border: 0; border-radius: 10px;
+    background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    transition: background .15s;
+  }
+  .row:hover { background: var(--accent-soft); }
+  .row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+
+  .row--parent { min-height: 64px; }
+  .row__name { font-size: var(--fs-body); }
+  .row--parent .row__name { font-weight: 620; }
+  .pcount {
+    margin-left: auto; font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .box {
+    position: relative; flex: none; width: 22px; height: 22px;
+    border: 1.5px solid var(--ink-3); border-radius: 6px;
+    background: var(--surface); overflow: hidden;
+  }
+  .row--parent .box { width: 26px; height: 26px; border-radius: 8px; }
+  .box__fill {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 0;
+    background: var(--accent);
+    transition: height .34s var(--spring);
+  }
+  .box__tick {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    opacity: 0; transition: opacity .18s .06s;
+  }
+  .box__tick svg {
+    width: 14px; height: 14px; fill: none; stroke: var(--surface);
+    stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .row--parent .box__tick svg { width: 16px; height: 16px; }
+  .row.is-on .box { border-color: var(--accent); }
+
+  .rule { height: 1px; background: var(--rail); margin: 4px 8px 6px; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 16px 8px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint--note { margin-top: 6px; color: var(--ink-2); }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 10px 4px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status:empty { min-height: 0; margin-top: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .box__fill, .box__tick, .row { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>三态勾选</h1>
+  <p class="lede">父项按子项比例填充，并记住你选过的那一组。</p>
+
+  <section class="card">
+    <button class="row row--parent" id="parent" type="button" role="checkbox" aria-checked="mixed" tabindex="0">
+      <span class="box" aria-hidden="true">
+        <span class="box__fill" id="pfill"></span>
+        <span class="box__tick" id="ptick"><svg viewBox="0 0 16 16"><path d="M3.2 8.4 6.3 11.5 12.8 4.8"/></svg></span>
+      </span>
+      <span class="row__name">全部通知渠道</span>
+      <span class="pcount" id="pcount">2/5</span>
+    </button>
+
+    <div class="rule"></div>
+    <div id="list"></div>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd> 移动 <kbd>空格</kbd> 勾选
+    </p>
+    <p class="hint hint--note">父项依次：部分 → 全部 → 全不 → 你的组合</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const ITEMS = [
+    { id: 'mail',   name: '邮件' },
+    { id: 'push',   name: '应用推送' },
+    { id: 'sms',    name: '短信' },
+    { id: 'digest', name: '每周摘要' },
+    { id: 'alerts', name: '告警' }
+  ];
+  const TOTAL = ITEMS.length;
+
+  let sel = new Set(['mail', 'push']);
+  let mix = new Set(sel);
+
+  const parent = document.getElementById('parent');
+  const pfill = document.getElementById('pfill');
+  const ptick = document.getElementById('ptick');
+  const pcount = document.getElementById('pcount');
+  const list = document.getElementById('list');
+  const live = document.getElementById('live');
+
+  const parts = new Map();
+  const say = text => { live.textContent = text; };
+
+  function makeRow(item) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'row';
+    row.dataset.id = item.id;
+    row.tabIndex = 0;
+    row.setAttribute('role', 'checkbox');
+    row.setAttribute('aria-checked', 'false');
+
+    const box = document.createElement('span');
+    box.className = 'box';
+    box.setAttribute('aria-hidden', 'true');
+    const fill = document.createElement('span');
+    fill.className = 'box__fill';
+    const tick = document.createElement('span');
+    tick.className = 'box__tick';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M3.2 8.4 6.3 11.5 12.8 4.8');
+    svg.append(path);
+    tick.append(svg);
+    box.append(fill, tick);
+
+    const name = document.createElement('span');
+    name.className = 'row__name';
+    name.textContent = item.name;
+
+    row.append(box, name);
+    row.addEventListener('click', () => toggle(item.id));
+    row.addEventListener('keydown', ev => onKey(ev, row));
+
+    list.append(row);
+    parts.set(item.id, { row, fill, tick });
+  }
+
+  function toggle(id) {
+    if (sel.has(id)) sel.delete(id); else sel.add(id);
+    if (sel.size > 0 && sel.size < TOTAL) mix = new Set(sel);
+    paint();
+    const name = ITEMS.find(i => i.id === id).name;
+    say(name + (sel.has(id) ? ' 已勾选' : ' 已取消') + '，共 ' + sel.size + ' / ' + TOTAL);
+  }
+
+  function paint() {
+    const n = sel.size;
+    parts.forEach((p, id) => {
+      const on = sel.has(id);
+      p.row.setAttribute('aria-checked', on ? 'true' : 'false');
+      p.row.classList.toggle('is-on', on);
+      p.fill.style.height = on ? '100%' : '0%';
+      p.tick.style.opacity = on ? '1' : '0';
+    });
+
+    const state = n === 0 ? 'false' : n === TOTAL ? 'true' : 'mixed';
+    parent.setAttribute('aria-checked', state);
+    parent.classList.toggle('is-on', n > 0);
+    parent.setAttribute('aria-label', '全部通知渠道，已选 ' + n + ' / ' + TOTAL);
+    pfill.style.height = (n / TOTAL * 100) + '%';
+    ptick.style.opacity = n === TOTAL ? '1' : '0';
+    pcount.textContent = n + '/' + TOTAL;
+  }
+
+  function cycleParent() {
+    const n = sel.size;
+    if (n === TOTAL) {
+      sel = new Set();
+      say('已取消全部，0 / ' + TOTAL);
+    } else if (n === 0) {
+      sel = new Set(mix.size ? mix : ITEMS.map(i => i.id));
+      say('已恢复你的组合，' + sel.size + ' / ' + TOTAL);
+    } else {
+      sel = new Set(ITEMS.map(i => i.id));
+      say('已全选，' + TOTAL + ' / ' + TOTAL);
+    }
+    paint();
+  }
+
+  function onKey(ev, row) {
+    const all = [parent, ...ITEMS.map(i => parts.get(i.id).row)];
+    const i = all.indexOf(row);
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      const d = ev.key === 'ArrowDown' ? 1 : -1;
+      all[(i + d + all.length) % all.length].focus();
+    } else if (ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      if (row === parent) cycleParent(); else toggle(row.dataset.id);
+    }
+  }
+
+  ITEMS.forEach(makeRow);
+  parent.addEventListener('click', cycleParent);
+  parent.addEventListener('keydown', ev => onKey(ev, parent));
+  paint();
+  say('已选 2 / ' + TOTAL + '，父项为部分选中');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>冷却重发 · Cooldown Resend</title>
+<meta name="description" content="带冷却的重发验证码：环形倒计时转动，太早按会被轻轻拒绝并显示剩余秒数，多次重发要等更久。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+
+  .ringwrap { display: grid; place-items: center; height: 122px; }
+  .ringwrap svg { display: block; width: 122px; height: 122px; }
+  #arc { transition: stroke-dashoffset .18s linear; }
+
+  .send {
+    position: relative; display: block; width: 100%; min-height: 46px; margin-top: 6px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-body) var(--font); cursor: pointer;
+    overflow: hidden; isolation: isolate;
+    transition: border-color .16s, background .16s;
+  }
+  .send:hover { border-color: var(--ink-3); }
+  .send:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--ink); }
+  .send::after {
+    content: ""; position: absolute; top: -20%; bottom: -20%; width: 34%; left: -40%;
+    background: linear-gradient(90deg, transparent, rgba(24, 24, 27, .16), transparent);
+    transform: skewX(-18deg); opacity: 0; pointer-events: none;
+  }
+  .send.is-ready::after { animation: glint 1.9s ease-in-out infinite; }
+  @keyframes glint {
+    0% { left: -40%; opacity: 0; }
+    18% { opacity: 1; }
+    60% { left: 120%; opacity: 0; }
+    100% { left: 120%; opacity: 0; }
+  }
+  .send.is-shake { animation: shake .38s ease-in-out; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    55% { transform: translateX(4px); }
+    80% { transform: translateX(-2px); }
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 8px; margin: 12px 2px 0;
+    font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>冷却重发</h1>
+  <p class="lede">环形倒计时走完才能再发；太早按会被轻推一下，并告诉你还差几秒。</p>
+
+  <section class="card">
+    <div class="ringwrap" aria-hidden="true">
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--rail)" stroke-width="7"></circle>
+        <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--ink)" stroke-width="7"
+                stroke-linecap="round" transform="rotate(-90 60 60)"
+                stroke-dasharray="314.16" stroke-dashoffset="0"></circle>
+        <text id="cd" x="60" y="64" text-anchor="middle"
+              font-size="20" font-weight="650" fill="var(--ink)"
+              font-variant-numeric="tabular-nums">可发</text>
+        <text id="cdUnit" x="60" y="82" text-anchor="middle"
+              font-size="12" fill="var(--ink-2)">重发验证码</text>
+      </svg>
+    </div>
+
+    <button class="send is-ready" id="send" type="button">发送验证码</button>
+
+    <p class="hint"><kbd>Enter</kbd> / <kbd>空格</kbd> 发送</p>
+    <p class="status" id="live" role="status" aria-live="polite">现在可以发第一次验证码</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const arc = document.getElementById('arc');
+  const cd = document.getElementById('cd');
+  const cdUnit = document.getElementById('cdUnit');
+  const sendBtn = document.getElementById('send');
+  const live = document.getElementById('live');
+
+  const CIRC = 2 * Math.PI * 50;
+  const WAITS = [10, 16, 24];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let total = 0;
+  let remain = 0;
+  let sends = 0;
+  let raf = 0;
+  let deadline = 0;
+  let tick = 0;
+
+  const say = t => { live.textContent = t; };
+  const ready = () => remain <= 0;
+
+  function paint() {
+    if (ready()) {
+      arc.style.opacity = '0';
+      arc.setAttribute('stroke-dashoffset', String(CIRC));
+      cd.textContent = '可发';
+      cd.setAttribute('font-size', '16');
+      cdUnit.textContent = '重发验证码';
+      sendBtn.classList.add('is-ready');
+      sendBtn.textContent = sends ? '重新发送' : '发送验证码';
+      return;
+    }
+    arc.style.opacity = '1';
+    const frac = remain / total;
+    arc.setAttribute('stroke-dashoffset', String(CIRC * (1 - frac)).slice(0, 8));
+    cd.textContent = String(Math.ceil(remain));
+    cd.setAttribute('font-size', '20');
+    cdUnit.textContent = '秒后可重发';
+    sendBtn.classList.remove('is-ready');
+    sendBtn.textContent = '等 ' + Math.ceil(remain) + ' 秒';
+  }
+
+  function stopTimers() {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    clearInterval(tick);
+    tick = 0;
+  }
+
+  function refresh() {
+    if (remain <= 0) return;
+    remain = deadline ? Math.max(0, (deadline - performance.now()) / 1000) : 0;
+    paint();
+    if (ready()) {
+      deadline = 0;
+      stopTimers();
+      say('可以再发了');
+    }
+  }
+
+  function startCountdown() {
+    stopTimers();
+    if (reduce.matches) {
+      tick = setInterval(refresh, 1000);
+    } else {
+      const loop = () => {
+        raf = 0;
+        refresh();
+        if (!ready()) raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    }
+  }
+
+  function send() {
+    if (deadline) remain = Math.max(0, (deadline - performance.now()) / 1000);
+    if (!ready()) {
+      sendBtn.classList.remove('is-shake');
+      void sendBtn.getBoundingClientRect();
+      sendBtn.classList.add('is-shake');
+      say('还差 ' + Math.ceil(remain) + ' 秒，先等等');
+      return;
+    }
+    const wait = WAITS[Math.min(WAITS.length - 1, sends)];
+    sends += 1;
+    total = wait;
+    remain = wait;
+    deadline = performance.now() + wait * 1000;
+    sendBtn.classList.remove('is-ready');
+    paint();
+    say('验证码已发出，' + wait + ' 秒后才能重发');
+    startCountdown();
+  }
+
+  sendBtn.addEventListener('click', send);
+  reduce.addEventListener('change', () => {
+    if (deadline && remain > 0) startCountdown();
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

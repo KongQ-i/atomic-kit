@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>比例锁 · Aspect Lock</title>
+<meta name="description" content="宽和高由一节链环连接，解锁时链环断开；解锁后拖动角点会吸附常用比例。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 28px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 16px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 14px 16px 16px;
+  }
+
+  .dims { display: flex; align-items: center; gap: 8px; height: 48px; }
+  .dim { display: flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; }
+  .dim b { font-size: var(--fs-num); font-weight: 620; letter-spacing: -.01em; }
+  .dim small { font-size: var(--fs-cap); color: var(--ink-2); }
+
+  .chain {
+    flex: none; width: 48px; height: 44px; margin: 0 2px;
+    display: grid; place-items: center;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--raised); color: var(--ink-2); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .chain:hover { color: var(--ink-2); border-color: var(--ink-3); }
+  .chain:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .chain svg { width: 26px; height: 16px; overflow: visible; }
+  .chain rect { fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .chain.is-linked { color: var(--ink); background: var(--accent-soft); border-color: var(--ink-3); }
+  .chain .link-b {
+    transition: transform .3s var(--spring), opacity .2s;
+    transform-box: fill-box; transform-origin: center;
+  }
+  .chain:not(.is-linked) .link-b { transform: translate(3px, 6px) rotate(20deg); }
+
+  .ratio {
+    margin-left: auto; font-size: var(--fs-cap); color: var(--ink-2);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+    transition: color .15s;
+  }
+  .ratio.is-snap { color: var(--ink); font-weight: 600; }
+
+  .canvas {
+    position: relative; height: 236px; margin-top: 6px;
+    border-radius: 12px; background: var(--raised); overflow: hidden;
+    background-image:
+      linear-gradient(var(--rail) 1px, transparent 1px),
+      linear-gradient(90deg, var(--rail) 1px, transparent 1px);
+    background-size: 20px 20px;
+    background-position: center;
+  }
+
+  .frame {
+    position: absolute; left: 20px; top: 26px;
+    width: 200px; height: 130px;
+    border: 1.5px solid var(--ink); border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    transition: background .15s;
+  }
+  .frame::after {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 1px; height: 14px;
+    background: var(--ink-3); transform: translate(-50%, -50%) rotate(45deg);
+    opacity: .5;
+  }
+
+  .corner {
+    position: absolute; right: -22px; bottom: -22px; width: 44px; height: 44px;
+    display: grid; place-items: center;
+    border: 0; background: transparent; cursor: nwse-resize; touch-action: none;
+    padding: 0;
+  }
+  .corner i {
+    display: block; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--ink); border: 2px solid var(--surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .32);
+    transition: transform .2s var(--spring);
+  }
+  .corner:focus-visible { outline: none; }
+  .corner:focus-visible i { box-shadow: 0 0 0 4px var(--accent-soft), 0 1px 3px rgba(0, 0, 0, .32); }
+  .corner:hover i, .corner.is-drag i { transform: scale(1.15); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 16px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 10px 4px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status:empty { min-height: 0; margin-top: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chain, .chain .link-b, .corner i, .frame, .ratio { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>比例锁</h1>
+  <p class="lede">拖动右下角改尺寸；链环锁住时等比缩放，解锁后可吸附常用比例。</p>
+
+  <section class="card">
+    <div class="dims">
+      <span class="dim"><b id="wv">200</b><small>宽</small></span>
+      <button class="chain is-linked" id="chain" type="button" role="switch" aria-checked="true" aria-label="锁定宽高比">
+        <svg viewBox="0 0 34 20" aria-hidden="true">
+          <g class="link-a"><rect x="1" y="5" width="18" height="10" rx="5"/></g>
+          <g class="link-b"><rect x="14" y="5" width="18" height="10" rx="5" transform="rotate(-24 23 10)"/></g>
+        </svg>
+      </button>
+      <span class="dim"><b id="hv">130</b><small>高</small></span>
+      <span class="ratio" id="ratio">1.54 : 1</span>
+    </div>
+
+    <div class="canvas" id="canvas">
+      <div class="frame" id="frame">
+        <button class="corner" id="corner" type="button" aria-label="调整宽高"><i></i></button>
+      </div>
+    </div>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd> 宽 <kbd>←</kbd><kbd>→</kbd> 高
+      <kbd>Shift</kbd> ×10 <kbd>L</kbd> 锁定
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const RATIOS = [
+    { r: 1, name: '1:1' },
+    { r: 4 / 3, name: '4:3' },
+    { r: 3 / 2, name: '3:2' },
+    { r: 16 / 9, name: '16:9' }
+  ];
+  const MIN_W = 64;
+  const MIN_H = 48;
+  const SNAP_TOL = 0.035;
+
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  const canvas = document.getElementById('canvas');
+  const frame = document.getElementById('frame');
+  const corner = document.getElementById('corner');
+  const chain = document.getElementById('chain');
+  const wv = document.getElementById('wv');
+  const hv = document.getElementById('hv');
+  const ratioEl = document.getElementById('ratio');
+  const live = document.getElementById('live');
+
+  let w = 200;
+  let h = 130;
+  let linked = true;
+  let ratioBase = w / h;
+  let snapName = '';
+  let drag = null;
+
+  const say = t => { live.textContent = t; };
+  const maxW = () => canvas.clientWidth - 44;
+  const maxH = () => canvas.clientHeight - 46;
+
+  function apply(announce) {
+    if (linked) {
+      const limitW = maxW(), limitH = maxH();
+      const ratio = ratioBase > 0 ? ratioBase : 1;
+      let cw = clamp(w, MIN_W, limitW);
+      let ch = cw / ratio;
+      if (ch < MIN_H) { ch = MIN_H; cw = ch * ratio; }
+      if (ch > limitH) { ch = limitH; cw = ch * ratio; }
+      if (cw > limitW) { cw = limitW; ch = cw / ratio; }
+      if (cw < MIN_W) { cw = MIN_W; ch = cw / ratio; }
+      w = clamp(Math.round(cw), MIN_W, limitW);
+      h = clamp(Math.round(ch), MIN_H, limitH);
+    } else {
+      w = clamp(Math.round(w), MIN_W, maxW());
+      h = clamp(Math.round(h), MIN_H, maxH());
+    }
+    frame.style.width = w + 'px';
+    frame.style.height = h + 'px';
+    wv.textContent = w;
+    hv.textContent = h;
+
+    const r = w / h;
+    ratioEl.textContent = (snapName ? snapName + ' · ' : '') + r.toFixed(2) + ' : 1';
+    ratioEl.classList.toggle('is-snap', !!snapName);
+    chain.classList.toggle('is-linked', linked);
+    chain.setAttribute('aria-checked', linked ? 'true' : 'false');
+    if (announce) say(w + ' × ' + h + '，比例 ' + r.toFixed(2));
+  }
+
+  function toggleLink() {
+    linked = !linked;
+    if (linked) ratioBase = w / h;
+    snapName = '';
+    apply();
+    say(linked ? '已锁定宽高比 ' + (w / h).toFixed(2) : '已解锁，可自由调整，靠近常用比例会吸附');
+  }
+
+  chain.addEventListener('click', toggleLink);
+
+  corner.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    corner.focus({ preventScroll: true });
+    try { corner.setPointerCapture(ev.pointerId); } catch (_) {}
+    drag = { x: ev.clientX, y: ev.clientY, w, h };
+    corner.classList.add('is-drag');
+  });
+
+  corner.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    let nw = drag.w + (ev.clientX - drag.x);
+    let nh = drag.h + (ev.clientY - drag.y);
+    const ratio = drag.w / drag.h;
+    snapName = '';
+
+    if (linked) {
+      if (Math.abs(nw - drag.w) >= Math.abs(nh - drag.h)) nh = nw / ratio;
+      else nw = nh * ratio;
+    } else {
+      let best = null;
+      RATIOS.forEach(c => {
+        const d = Math.abs(nw / nh - c.r) / c.r;
+        if (d < SNAP_TOL && (!best || d < best.d)) best = { c, d };
+      });
+      if (best) {
+        nh = nw / best.c.r;
+        snapName = best.c.name;
+      }
+    }
+    w = nw;
+    h = nh;
+    apply();
+  });
+
+  function endDrag() {
+    if (!drag) return;
+    drag = null;
+    corner.classList.remove('is-drag');
+    say(w + ' × ' + h + (snapName ? '，已吸附 ' + snapName : ''));
+  }
+  corner.addEventListener('pointerup', endDrag);
+  corner.addEventListener('pointercancel', endDrag);
+
+  function keyAdjust(ev) {
+    const step = ev.shiftKey ? 10 : 1;
+    const ratio = w / h;
+    let hit = true;
+
+    if (ev.key === 'ArrowUp') w += step;
+    else if (ev.key === 'ArrowDown') w -= step;
+    else if (ev.key === 'ArrowRight') h += step;
+    else if (ev.key === 'ArrowLeft') h -= step;
+    else if (ev.key === 'l' || ev.key === 'L') { toggleLink(); return; }
+    else hit = false;
+
+    if (!hit) return;
+    ev.preventDefault();
+    snapName = '';
+    if (linked) {
+      if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') h = w / ratio;
+      else w = h * ratio;
+    }
+    apply();
+    say(w + ' × ' + h);
+  }
+
+  corner.addEventListener('keydown', keyAdjust);
+  addEventListener('resize', () => apply());
+
+  apply();
+})();
+</script>
+</body>
+</html>

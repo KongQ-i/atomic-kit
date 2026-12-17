@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>队形切换 · Formation Switch</title>
+<meta name="description" content="像舞者换队形一样切换网格和列表：每个方块沿自己的弧线移动，比邻居稍晚出发；中途切回沿原路返回。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+
+  .board {
+    position: relative; height: 208px; overflow: hidden;
+    border-radius: 12px; background: var(--raised);
+  }
+  .tile {
+    position: absolute; left: 0; top: 0;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 11px; overflow: hidden;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface);
+    transition:
+      transform .5s var(--spring), width .5s var(--spring),
+      height .5s var(--spring), border-radius .5s var(--spring);
+    will-change: transform, width, height;
+  }
+  .tile b {
+    font-size: var(--fs-cap); font-weight: 600; color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .tile span { font-size: var(--fs-cap); color: var(--ink); white-space: nowrap; }
+
+  .switch {
+    display: block; width: 100%; min-height: 44px; margin-top: 12px;
+    border: 1px solid var(--ink); border-radius: 10px;
+    background: var(--ink); color: var(--surface);
+    font: 600 var(--fs-body) var(--font); cursor: pointer;
+    transition: opacity .16s;
+  }
+  .switch:hover { opacity: .88; }
+  .switch:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 8px; margin: 12px 2px 0;
+    font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>队形切换</h1>
+  <p class="lede">方块依次出发，沿自己的弧线换队形；中途切回，会沿着同一条路回去。</p>
+
+  <section class="card">
+    <div class="board" id="board" role="group" aria-label="网格与列表的队形"></div>
+    <button class="switch" id="switch" type="button">切换成列表</button>
+    <p class="hint"><kbd>Enter</kbd> / <kbd>空格</kbd> 切换队形</p>
+    <p class="status" id="live" role="status" aria-live="polite">现在是网格</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const board = document.getElementById('board');
+  const switchBtn = document.getElementById('switch');
+  const live = document.getElementById('live');
+
+  const NAMES = ['海岬', '铁桥', '石阶', '树影', '夜街', '沙丘'];
+  const PAD = 6;
+  const GAP = 8;
+  const tiles = [];
+
+  let mode = 'grid';
+  let busy = 0;
+
+  const say = t => { live.textContent = t; };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  NAMES.forEach((name, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    const num = document.createElement('b');
+    num.textContent = String(i + 1).padStart(2, '0');
+    const label = document.createElement('span');
+    label.textContent = name;
+    tile.append(num, label);
+    board.append(tile);
+    tiles.push(tile);
+  });
+
+  function place(animate) {
+    const W = board.clientWidth;
+    const H = board.clientHeight;
+    const uw = W - PAD * 2;
+    const uh = H - PAD * 2;
+
+    tiles.forEach((t, i) => {
+      t.style.transitionDelay = animate && !reduce.matches ? (i * 32) + 'ms' : '0ms';
+      if (mode === 'grid') {
+        const cw = (uw - GAP * 2) / 3;
+        const ch = (uh - GAP) / 2;
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        t.style.width = cw.toFixed(1) + 'px';
+        t.style.height = ch.toFixed(1) + 'px';
+        t.style.transform = 'translate(' + (PAD + col * (cw + GAP)).toFixed(1) + 'px,' +
+          (PAD + row * (ch + GAP)).toFixed(1) + 'px)';
+        t.style.borderRadius = '10px';
+      } else {
+        const rh = (uh - GAP * 5) / 6;
+        t.style.width = uw.toFixed(1) + 'px';
+        t.style.height = rh.toFixed(1) + 'px';
+        t.style.transform = 'translate(' + PAD + 'px,' + (PAD + i * (rh + GAP)).toFixed(1) + 'px)';
+        t.style.borderRadius = '7px';
+      }
+    });
+  }
+
+  function setMode(next, announce) {
+    mode = next;
+    const grid = mode === 'grid';
+    switchBtn.textContent = grid ? '切换成列表' : '切换成网格';
+    place(true);
+    if (announce) say(grid ? '换成网格，六个方块依次落位' : '换成列表，六个方块依次排队');
+    busy = 1;
+    setTimeout(() => { busy = 0; }, 520);
+  }
+
+  switchBtn.addEventListener('click', () => {
+    setMode(mode === 'grid' ? 'list' : 'grid', true);
+  });
+  switchBtn.addEventListener('keydown', ev => {
+    if (ev.key === ' ') {
+      ev.preventDefault();
+      if (busy) return;
+      setMode(mode === 'grid' ? 'list' : 'grid', true);
+    }
+  });
+
+  addEventListener('resize', () => place(false));
+
+  place(false);
+  requestAnimationFrame(() => place(false));
+})();
+</script>
+</body>
+</html>

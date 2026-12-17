@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>日夜切换 · Day Night</title>
+<meta name="description" content="暮色从一角漫上来，太阳被慢慢遮成月牙，星点亮起。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --day-sky: linear-gradient(180deg, #fdfeff 0%, #edf1f7 100%);
+    --night-sky: #12161f;
+    --sun: #18181b;
+    --moon: #e9edf7;
+    --night-ink: #e9edf7;
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --swing: cubic-bezier(.42, .06, .32, 1);
+    --dur: 620ms;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --day-sky: linear-gradient(180deg, #2c323d 0%, #232830 100%);
+      --night-sky: #090c13;
+      --sun: #fafafa;
+      --moon: #e9edf7;
+      --night-ink: #e9edf7;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body { min-height: 100dvh; }
+  body {
+    margin: 0; display: grid; place-items: center; align-content: center; padding: 48px 18px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 3px; font-size: var(--fs-title); line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.5; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 12px;
+  }
+
+  .demo {
+    position: relative; height: 214px; padding: 14px;
+    border-radius: 12px; background: var(--raised); overflow: hidden;
+  }
+
+  .sky {
+    position: relative; height: 100%; border-radius: 10px;
+    border: 1px solid var(--rail); overflow: hidden;
+    background: var(--day-sky);
+  }
+
+  /* 夜色是一枚从右下角推进来的圆形遮罩 */
+  .veil {
+    position: absolute; inset: 0; z-index: 1;
+    background: var(--night-sky);
+    clip-path: circle(0% at 8% 92%);
+    transition: clip-path var(--dur) var(--swing);
+    pointer-events: none;
+  }
+  .demo.is-night .veil { clip-path: circle(150% at 8% 92%); }
+
+  /* 星点跟夜色同一枚遮罩，夜到哪儿星才亮到哪儿 */
+  .stars {
+    position: absolute; inset: 0; z-index: 2; opacity: 0;
+    clip-path: circle(0% at 8% 92%);
+    transition: clip-path var(--dur) var(--swing), opacity 260ms ease;
+  }
+  .demo.is-night .stars { clip-path: circle(150% at 8% 92%); opacity: 1; }
+  .stars i {
+    position: absolute; width: 3px; height: 3px; border-radius: 50%;
+    background: var(--night-ink); opacity: .7;
+  }
+  .stars i:nth-child(1) { left: 18%; top: 22%; }
+  .stars i:nth-child(2) { left: 34%; top: 12%; }
+  .stars i:nth-child(3) { left: 52%; top: 28%; }
+  .stars i:nth-child(4) { left: 72%; top: 16%; }
+  .stars i:nth-child(5) { left: 84%; top: 34%; }
+  .stars i:nth-child(6) { left: 44%; top: 44%; }
+  .stars i:nth-child(7) { left: 26%; top: 48%; }
+
+  .orbit {
+    position: absolute; left: 6%; right: 6%; top: 50%; z-index: 3;
+    height: 1px; margin-top: 8px;
+    background: var(--rail);
+    transition: background-color var(--dur) var(--swing);
+  }
+
+  .orb {
+    position: absolute; top: 50%; left: 16%; z-index: 4;
+    width: 56px; height: 56px; margin: -28px 0 0 -28px;
+    border-radius: 50%; overflow: hidden;
+    background-color: var(--sun);
+    box-shadow: 0 0 0 6px var(--accent-soft);
+    transition: left var(--dur) var(--swing),
+                background-color 460ms ease 90ms,
+                box-shadow var(--dur) var(--swing);
+  }
+  /* 遮罩圆咬进日面，剩下的就是月牙 */
+  .bite {
+    position: absolute; inset: -6%; border-radius: 50%;
+    background: var(--night-sky);
+    transform: translateX(128%);
+    transition: transform var(--dur) var(--swing);
+  }
+  .demo.is-night .orb {
+    left: 84%;
+    background-color: var(--moon);
+    box-shadow: 0 0 0 10px rgba(233, 237, 247, .10);
+  }
+  .demo.is-night .bite { transform: translateX(30%); }
+  .demo.is-night .stars { opacity: 1; }
+  .demo.is-night .orbit { background-color: rgba(233, 237, 247, .16); }
+
+  .readout {
+    position: absolute; left: 16px; bottom: 16px; z-index: 5;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    transition: color var(--dur) var(--swing);
+  }
+  .demo.is-night .readout { color: #b9c3d6; }
+
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1 1 0; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .btn:hover { color: var(--ink); border-color: var(--ink-3); }
+  .btn:active { background: var(--raised); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 2px 0; font-size: var(--fs-cap); line-height: 1.9; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 17px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orb, .bite, .veil, .stars, .orbit, .readout, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>日夜切换</h1>
+  <p class="lede">暮色从角落漫上来，日面被一点点咬成月牙，星点亮起。</p>
+
+  <section class="card">
+    <div class="demo" id="demo">
+      <div class="sky">
+        <span class="veil" aria-hidden="true"></span>
+        <div class="stars" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <span class="orbit" aria-hidden="true"></span>
+        <span class="orb" aria-hidden="true"><i class="bite"></i></span>
+        <p class="readout" id="readout">白昼 · 14:20</p>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="flip" type="button" aria-pressed="false">切到夜晚</button>
+    </div>
+
+    <p class="hint"><kbd>Enter</kbd> / <kbd>空格</kbd> 切换晨昏</p>
+    <p class="status" id="live" role="status" aria-live="polite">现在是白昼，太阳在西侧</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const demo = document.getElementById('demo');
+  const btn = document.getElementById('flip');
+  const readout = document.getElementById('readout');
+  const live = document.getElementById('live');
+  let night = false;
+
+  const say = t => { live.textContent = t; };
+
+  function paint() {
+    demo.classList.toggle('is-night', night);
+    btn.setAttribute('aria-pressed', night ? 'true' : 'false');
+    btn.textContent = night ? '切到白天' : '切到夜晚';
+    readout.textContent = night ? '夜晚 · 21:40' : '白昼 · 14:20';
+  }
+
+  function toggle() {
+    night = !night;
+    paint();
+    say(night ? '现在是夜晚，月牙在东侧，星点出现' : '现在是白昼，太阳在西侧');
+  }
+
+  btn.addEventListener('click', toggle);
+  addEventListener('keydown', ev => {
+    if (ev.target instanceof HTMLButtonElement) return;
+    if (ev.key === 'n' || ev.key === 'N') { ev.preventDefault(); toggle(); }
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

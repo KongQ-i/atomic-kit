@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>按压弹出 · Push Latch</title>
+<meta name="description" content="像柜门的按压弹出锁：按一下托盘从墙里推出来，再按一下收回锁住。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 12px 16px 14px;
+  }
+
+  .cabinet {
+    position: relative; height: 244px; border-radius: 14px;
+    background: var(--raised); overflow: hidden;
+  }
+  .slot {
+    position: absolute; left: 14px; right: 14px; top: 14px; height: 160px;
+    border-radius: 10px; border: 1px solid var(--rail); background: var(--surface);
+    overflow: hidden;
+    box-shadow: inset 0 2px 8px -6px rgba(0, 0, 0, .5), inset 0 0 0 0 transparent;
+    transition: box-shadow .28s ease;
+  }
+  .cabinet.is-open .slot { box-shadow: inset 0 4px 14px -8px rgba(0, 0, 0, .55), inset 0 0 0 1px var(--rail); }
+  .slot__label {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: var(--fs-cap); color: var(--ink-2); letter-spacing: .04em;
+    pointer-events: none;
+  }
+  .cabinet.is-open .slot__label { display: none; }
+
+  /* 托盘从槽里推出来：位移 + 轻微缩放进深，像从墙里出来 */
+  .tray {
+    position: absolute; left: 0; right: 0; top: 0; height: 100%;
+    display: none; flex-direction: column;
+    transform: translateY(-100%) scale(.94);
+    transform-origin: 50% 0;
+    transition: transform .42s cubic-bezier(.22, .9, .2, 1),
+                box-shadow .42s ease;
+  }
+  .cabinet.is-open .tray {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .55);
+    transition: transform .36s var(--spring), box-shadow .36s ease;
+  }
+  .tray__item {
+    flex: 1; display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 0 14px; border: 0; border-bottom: 1px solid var(--rail);
+    background: var(--surface); color: var(--ink);
+    font: 400 var(--fs-body) var(--font); text-align: left; cursor: pointer;
+    min-height: 44px;
+  }
+  .tray__item:last-child { border-bottom: 0; }
+  .tray__item:hover { background: var(--accent-soft); }
+  .tray__item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .tray__item span { color: var(--ink-2); margin-left: auto; font-size: var(--fs-cap); }
+  .cabinet:not(.is-open) .tray__item { pointer-events: none; }
+
+  .push {
+    position: absolute; left: 50%; bottom: 14px; width: 168px; height: 56px;
+    margin-left: -84px; border: 1px solid var(--ink); border-radius: 13px;
+    background: var(--ink); color: var(--surface);
+    font: 500 var(--fs-body) var(--font); cursor: pointer;
+    transition: transform .14s var(--spring), background .16s;
+  }
+  .push:active { transform: scale(.97) translateY(1px); }
+  .push.is-thunk { animation: thunk .26s var(--spring); }
+  .push:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--ink); }
+
+  @keyframes thunk {
+    0% { transform: scale(.965) translateY(1px); }
+    55% { transform: scale(1.012) translateY(0); }
+    100% { transform: scale(1) translateY(0); }
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 12px 2px 0; font-size: var(--fs-cap); line-height: 1.6; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    display: block; width: 100%; min-height: 18px; margin: 8px 2px 0;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tray, .slot, .push { transition: none; }
+    .push.is-thunk { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>按压弹出</h1>
+  <p class="lede">按一下托盘从墙里推出来，再按一下收回去锁住。</p>
+
+  <section class="card">
+    <div class="cabinet" id="cabinet">
+      <div class="slot">
+        <span class="slot__label" aria-hidden="true">托盘收在槽里</span>
+        <div class="tray" id="tray" aria-hidden="true">
+          <button class="tray__item" type="button" tabindex="-1">重命名<span>R</span></button>
+          <button class="tray__item" type="button" tabindex="-1">移动到<span>M</span></button>
+          <button class="tray__item" type="button" tabindex="-1">归档项目<span>A</span></button>
+        </div>
+      </div>
+
+      <button class="push" id="push" type="button" aria-expanded="false" aria-controls="tray">按压托盘</button>
+    </div>
+
+    <p class="hint">
+      <kbd>空格</kbd><kbd>Enter</kbd>按压 <kbd>Esc</kbd>收回 <kbd>↑</kbd><kbd>↓</kbd>托盘内换行
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const cabinet = document.getElementById('cabinet');
+  const tray = document.getElementById('tray');
+  const push = document.getElementById('push');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const items = [...tray.querySelectorAll('.tray__item')];
+  let open = false;
+  let hideTimer = 0;
+  let thunkTimer = 0;
+
+  function say(text) { live.textContent = text; }
+
+  function thunk() {
+    push.classList.remove('is-thunk');
+    clearTimeout(thunkTimer);
+    void push.offsetWidth;
+    push.classList.add('is-thunk');
+    thunkTimer = setTimeout(() => push.classList.remove('is-thunk'), 320);
+  }
+
+  function setOpen(next, announce) {
+    open = next;
+    clearTimeout(hideTimer);
+    if (open) {
+      tray.style.display = 'flex';
+      void tray.offsetHeight;
+      cabinet.classList.add('is-open');
+    } else {
+      cabinet.classList.remove('is-open');
+      if (reduce.matches) {
+        tray.style.display = 'none';
+      } else {
+        hideTimer = setTimeout(() => { if (!open) tray.style.display = 'none'; }, 440);
+      }
+    }
+    push.setAttribute('aria-expanded', open ? 'true' : 'false');
+    tray.setAttribute('aria-hidden', open ? 'false' : 'true');
+    items.forEach(b => { b.tabIndex = open ? 0 : -1; });
+    if (!open && tray.contains(document.activeElement)) push.focus();
+    if (announce) {
+      say(open
+        ? '托盘从槽里推出来了，三个操作可 Tab 进入'
+        : '托盘收回，重新锁住');
+    }
+  }
+
+  function toggle() {
+    setOpen(!open, true);
+    thunk();
+    if (!open) push.focus();
+  }
+
+  push.addEventListener('click', toggle);
+
+  push.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') { ev.preventDefault(); if (open) { setOpen(false, true); thunk(); } }
+    if (ev.key === 'ArrowDown' && open) { ev.preventDefault(); items[0].focus(); }
+  });
+
+  tray.addEventListener('keydown', ev => {
+    const i = items.indexOf(document.activeElement);
+    if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      items[Math.min(items.length - 1, i + 1)].focus();
+    } else if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      if (i <= 0) push.focus(); else items[i - 1].focus();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      setOpen(false, true);
+      thunk();
+      push.focus();
+    }
+  });
+
+  items.forEach(btn => {
+    btn.addEventListener('click', () => {
+      say('已选择「' + btn.firstChild.textContent.trim() + '」，托盘收回');
+      setOpen(false, false);
+      thunk();
+      push.focus();
+    });
+  });
+
+  say('托盘锁着。按空格或点按钮弹出来');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>卡片扇形 · Card Fan</title>
+<meta name="description" content="一叠卡片围绕同一支点扇形展开，再收拢回一摞。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .fan-wrap {
+    position: relative; height: 252px; border-radius: 16px;
+    background: var(--raised); overflow: hidden;
+  }
+  .fan-wrap:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .fan { position: absolute; inset: 0; }
+
+  .fcard {
+    position: absolute; left: 50%; bottom: 16px;
+    width: 132px; height: 172px; margin: 0; padding: 11px 12px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    border: 1px solid var(--rail); border-radius: 13px;
+    background: var(--surface); box-shadow: var(--shadow);
+    transform-origin: 50% 100%;
+    transform: translateX(-50%) rotate(var(--rot, 0deg));
+    transition: transform .52s var(--spring), box-shadow .2s, border-color .2s;
+    cursor: pointer;
+  }
+  .fcard:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .fcard[data-picked="true"] { border-color: var(--ink); }
+  .fcard[data-show="false"] b,
+  .fcard[data-show="false"] span { visibility: hidden; }
+  .fcard b {
+    font-size: var(--fs-body); font-weight: 620; line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .fcard span {
+    color: var(--ink-2); font-size: var(--fs-cap);
+    font-variant-numeric: tabular-nums; letter-spacing: .04em;
+  }
+
+  .controls { display: flex; gap: 8px; margin-top: 12px; }
+  .btn {
+    flex: 1; min-height: 44px; padding: 0 8px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--surface); color: var(--ink);
+    font: 500 var(--fs-body)/1 var(--font); cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:hover { border-color: var(--ink-3); }
+  .btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--ink-3); }
+
+  .hint { margin: 12px 0 0; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.9; }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .status {
+    margin: 6px 0 0; min-height: 18px; color: var(--ink-2);
+    font-size: var(--fs-cap); line-height: 1.5; overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fcard, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>卡片扇形</h1>
+  <p class="lede">一叠卡片绕同一支点扇形展开，再收拢回一摞。</p>
+
+  <section class="card">
+    <div class="fan-wrap" id="wrap" role="group" tabindex="0" aria-label="卡片扇形，空格展开或收拢，左右键选卡片">
+      <div class="fan" id="fan">
+        <button class="fcard" type="button" data-i="0" data-picked="false">
+          <span>01</span><b>灵感</b>
+        </button>
+        <button class="fcard" type="button" data-i="1" data-picked="false">
+          <span>02</span><b>配色</b>
+        </button>
+        <button class="fcard" type="button" data-i="2" data-picked="true">
+          <span>03</span><b>排版</b>
+        </button>
+        <button class="fcard" type="button" data-i="3" data-picked="false">
+          <span>04</span><b>动效</b>
+        </button>
+        <button class="fcard" type="button" data-i="4" data-picked="false">
+          <span>05</span><b>图标</b>
+        </button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="toggle" type="button" aria-pressed="false">展开扇形</button>
+    </div>
+
+    <p class="hint"><kbd>空格</kbd><kbd>Enter</kbd> 展开 / 收拢 · <kbd>←</kbd><kbd>→</kbd> 选卡片</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const names = ['灵感', '配色', '排版', '动效', '图标'];
+  const wrap = document.getElementById('wrap');
+  const cards = Array.prototype.slice.call(document.querySelectorAll('.fcard'));
+  const toggle = document.getElementById('toggle');
+  const live = document.getElementById('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const say = t => { live.textContent = t; };
+
+  const SPREAD = 27;
+  let open = false;
+  let picked = 2;
+
+  function layout() {
+    const n = cards.length;
+    cards.forEach((el, i) => {
+      const off = i - (n - 1) / 2;
+      let rot;
+      let ty;
+      let z;
+      let show;
+      if (open) {
+        rot = off * (SPREAD / ((n - 1) / 2));
+        ty = Math.abs(off) * 7;
+        z = i + 1;
+        show = true;
+      } else {
+        const pos = i === picked ? 0 : (i < picked ? i + 1 : i);
+        rot = off * 1.2;
+        ty = -pos * 2;
+        z = n - pos;
+        show = pos === 0;
+      }
+      el.style.setProperty('--rot', rot.toFixed(2) + 'deg');
+      el.style.transform = 'translateX(-50%) translateY(' + ty.toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg)';
+      el.style.zIndex = String(z);
+      el.dataset.show = String(show);
+      /* 收拢时只有最上面的卡片可聚焦，避免 Tab 落到被盖住的卡片 */
+      el.tabIndex = show ? 0 : -1;
+      el.setAttribute('aria-hidden', String(!show));
+    });
+    toggle.textContent = open ? '收拢卡片' : '展开扇形';
+    toggle.setAttribute('aria-pressed', String(open));
+    say(open
+      ? '扇形已展开，共 ' + n + ' 张，当前选中「' + names[picked] + '」'
+      : '已收拢成一摞，共 ' + n + ' 张');
+  }
+
+  function setPicked(i) {
+    picked = (i + cards.length) % cards.length;
+    cards.forEach((el, k) => el.setAttribute('data-picked', String(k === picked)));
+    if (!open) layout();
+    if (open) say('选中「' + names[picked] + '」，第 ' + (picked + 1) + ' 张');
+    else say('当前「' + names[picked] + '」，按空格展开');
+  }
+
+  function setOpen(next) {
+    open = next;
+    layout();
+  }
+
+  toggle.addEventListener('click', () => setOpen(!open));
+
+  cards.forEach((el, i) => {
+    el.addEventListener('click', () => {
+      if (!open) { setPicked(i); setOpen(true); return; }
+      setPicked(i);
+    });
+  });
+
+  wrap.addEventListener('keydown', ev => {
+    /* 卡片自身的 Enter/Space 交给按钮原生 click，保证键鼠选中同一张 */
+    if (ev.target.closest && ev.target.closest('.fcard')) {
+      if (ev.key === ' ' || ev.key === 'Spacebar' || ev.key === 'Enter') return;
+    }
+    if (ev.key === ' ' || ev.key === 'Spacebar' || ev.key === 'Enter') {
+      ev.preventDefault();
+      setOpen(!open);
+    } else if (ev.key === 'ArrowLeft') {
+      ev.preventDefault();
+      setPicked(picked - 1);
+    } else if (ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      setPicked(picked + 1);
+    }
+  });
+
+  reduce.addEventListener('change', layout);
+
+  setPicked(2);
+  layout();
+})();
+</script>
+</body>
+</html>

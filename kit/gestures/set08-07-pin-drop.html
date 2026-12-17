@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>地图选点 · Pin Drop</title>
+<meta name="description" content="在地图上拖动图钉选点，松手时图钉落下，地面泛起一圈。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 22px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card { background: var(--surface); border: 1px solid var(--rail); border-radius: 18px; box-shadow: var(--shadow); padding: 14px; }
+
+  .map {
+    position: relative; height: 220px; overflow: hidden;
+    border-radius: 14px; background: var(--raised);
+    cursor: grab; touch-action: none;
+  }
+  .map.is-drag { cursor: grabbing; }
+  .map:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; box-shadow: none; }
+  .map__panes {
+    position: absolute; inset: -20px; will-change: transform;
+    transition: transform .5s var(--spring);
+    background-image:
+      repeating-linear-gradient(0deg, var(--rail) 0 1px, transparent 1px 34px),
+      repeating-linear-gradient(90deg, var(--rail) 0 1px, transparent 1px 34px);
+    background-position: center;
+  }
+  .map.is-drag .map__panes { transition: none; }
+  .map__street { position: absolute; background: var(--surface); opacity: .7; border-radius: 6px; }
+  .map__street--h { left: -20px; right: -20px; top: 46%; height: 14px; }
+  .map__street--v { top: -20px; bottom: -20px; left: 58%; width: 12px; }
+  .map__block { position: absolute; background: var(--surface); opacity: .45; border-radius: 8px; }
+  .map__block--a { left: 6%; top: 12%; width: 34%; height: 22%; }
+  .map__block--b { left: 66%; top: 62%; width: 26%; height: 24%; }
+  .map__block--c { left: 14%; top: 70%; width: 28%; height: 16%; }
+
+  /* 图钉锚点：坐标 = 钉尖位置；纯装饰，不参与命中，避免出现点不动的死区 */
+  .pinbox { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+  .pin {
+    position: absolute; left: -17px; bottom: 0; width: 34px; height: 44px;
+    transform-origin: 50% 100%;
+    transform: translateY(0) scale(1);
+    transition: transform .3s var(--spring);
+  }
+  .pin svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .pin path.body { fill: var(--ink); }
+  .pin circle.hole { fill: var(--surface); }
+  .pin-shadow {
+    position: absolute; left: -12px; bottom: -3px; width: 24px; height: 6px; border-radius: 50%;
+    background: var(--ink); opacity: .18; transition: transform .3s var(--spring), opacity .3s;
+  }
+  .map.is-drag .pin { transform: translateY(-14px) scale(.94); }
+  .map.is-drag .pin-shadow { transform: scale(.7); opacity: .1; }
+  .pin.is-drop { animation: drop .38s var(--spring); }
+  @keyframes drop {
+    0% { transform: translateY(-16px) scale(.94); }
+    70% { transform: translateY(1px) scale(1.04); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .ping {
+    position: absolute; left: -9px; bottom: -9px; width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid var(--ink); opacity: 0; pointer-events: none;
+  }
+  .ping.is-on { animation: ping .6s ease-out; }
+  @keyframes ping {
+    0% { transform: scale(.5); opacity: .65; }
+    100% { transform: scale(5.2); opacity: 0; }
+  }
+
+  .badge {
+    position: absolute; left: 12px; bottom: 12px; padding: 5px 9px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--rail);
+    font-size: var(--fs-cap); color: var(--ink-2); font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .row button {
+    flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--rail);
+    background: var(--surface); color: var(--ink); font: 600 var(--fs-body)/1 var(--font);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: border-color .18s, background .18s;
+  }
+  .row button:hover { border-color: var(--ink-3); }
+  .row button:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .row button:active { background: var(--raised); }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 10px 0 0; font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font); color: var(--ink-2); text-align: center;
+  }
+  .status { margin: 8px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .map__panes, .pin, .pin-shadow { transition: none; }
+    .pin.is-drop, .ping.is-on { animation: none; }
+    .ping.is-on { opacity: .35; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>地图选点</h1>
+  <p class="lede">在地图里按住拖动，图钉跟着走；松手它落下，地面泛一圈。</p>
+
+  <section class="card">
+    <div class="map" id="map" role="application" aria-label="在地图上拖动或点击选点" tabindex="0">
+      <div class="map__panes" id="panes" aria-hidden="true">
+        <span class="map__street map__street--h"></span>
+        <span class="map__street map__street--v"></span>
+        <span class="map__block map__block--a"></span>
+        <span class="map__block map__block--b"></span>
+        <span class="map__block map__block--c"></span>
+      </div>
+      <div class="pinbox" aria-hidden="true">
+        <div class="pin-shadow"></div>
+        <div class="pin" id="pin">
+          <svg viewBox="0 0 34 44">
+            <path class="body" d="M17 2.5c-7 0-12.5 5.4-12.5 12.2C4.5 23.4 17 41.5 17 41.5S29.5 23.4 29.5 14.7C29.5 7.9 24 2.5 17 2.5Z"/>
+            <circle class="hole" cx="17" cy="14.2" r="4.4"/>
+          </svg>
+        </div>
+        <div class="ping" id="ping"></div>
+      </div>
+      <span class="badge" id="coord">31.2304 · 121.4737</span>
+    </div>
+
+    <div class="row">
+      <button id="recenter" type="button">回到中心</button>
+      <button id="drop" type="button">在这里落点</button>
+    </div>
+
+    <p class="hint">
+      拖地图或 <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 移动 <kbd>空格</kbd> 落点
+    </p>
+    <p class="status" id="status" role="status" aria-live="polite">图钉落地，中心是 31.2304 · 121.4737。</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const map = document.getElementById('map');
+  const panes = document.getElementById('panes');
+  const pinBox = document.querySelector('.pinbox');
+  const pin = document.getElementById('pin');
+  const ping = document.getElementById('ping');
+  const coord = document.getElementById('coord');
+  const status = document.getElementById('status');
+  const recenterBtn = document.getElementById('recenter');
+  const dropBtn = document.getElementById('drop');
+
+  const BASE_LAT = 31.2304;
+  const BASE_LNG = 121.4737;
+  const LAT_K = 2400;                 /* 像素 / 度 */
+  const LNG_K = 1900;
+  const EDGE_X = 20;                  /* 钉身半宽 17 + 2，贴边也不裁 */
+  const EDGE_TOP = 62;                /* 钉高 44 + 抬起 14 + 余量 */
+  const EDGE_BOTTOM = 16;             /* 投影与呼吸圈下方余量 */
+  const PARALLAX = 0.14;
+  const PARALLAX_MAX = 15;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let w = 0;
+  let h = 0;
+  let fx = 0.5;                      /* 图钉在可用区里的相对位置 0..1：换尺寸不丢点 */
+  let fy = 0.5;
+  let dragging = false;
+  let activeId = null;
+
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const fmt = n => n.toFixed(4);
+
+  /* 可用区：图钉（含抬起姿态、呼吸圈、投影）都不会被地图边界裁掉 */
+  function box() {
+    return {
+      x0: EDGE_X, x1: Math.max(EDGE_X, w - EDGE_X),
+      y0: EDGE_TOP, y1: Math.max(EDGE_TOP, h - EDGE_BOTTOM),
+    };
+  }
+
+  function point() {
+    const u = box();
+    return { x: u.x0 + fx * (u.x1 - u.x0), y: u.y0 + fy * (u.y1 - u.y0) };
+  }
+
+  /* 读数的原点 = 图钉的默认停点（可用区中心），所以初始与「回到中心」都读 31.2304 · 121.4737 */
+  function coordText() {
+    const u = box();
+    const p = point();
+    const cx = (u.x0 + u.x1) / 2;
+    const cy = (u.y0 + u.y1) / 2;
+    return fmt(BASE_LAT + (cy - p.y) / LAT_K) + ' · ' + fmt(BASE_LNG + (p.x - cx) / LNG_K);
+  }
+
+  function apply() {
+    const p = point();
+    pinBox.style.left = p.x + 'px';
+    pinBox.style.top = p.y + 'px';
+    const dx = clamp((w / 2 - p.x) * PARALLAX, -PARALLAX_MAX, PARALLAX_MAX);
+    const dy = clamp((h / 2 - p.y) * PARALLAX, -PARALLAX_MAX, PARALLAX_MAX);
+    panes.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0)';
+    coord.textContent = coordText();
+  }
+
+  /* 尺寸变化只更新 w/h，相对位置不动：截图或转屏时视口瞬时变窄也不会把落点挤走 */
+  function measure() {
+    const r = map.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    w = r.width;
+    h = r.height;
+    apply();
+  }
+
+  /* 客户端坐标 → 归一化位置 */
+  function setFromClient(clientX, clientY) {
+    const r = map.getBoundingClientRect();
+    const u = box();
+    fx = clamp((clientX - r.left - u.x0) / Math.max(1, u.x1 - u.x0), 0, 1);
+    fy = clamp((clientY - r.top - u.y0) / Math.max(1, u.y1 - u.y0), 0, 1);
+  }
+
+  function dropPin(announce) {
+    pin.classList.remove('is-drop');
+    ping.classList.remove('is-on');
+    if (!reduceMotion.matches) {
+      void pin.getBoundingClientRect();
+      pin.classList.add('is-drop');
+      ping.classList.add('is-on');
+    }
+    if (announce) status.textContent = '图钉落在 ' + coordText() + '。';
+  }
+
+  /* 按下即吸附，拖拽继续跟随；整块地图都是有效触区 */
+  map.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType === 'mouse' && ev.button > 0) return;
+    if (activeId !== null) return;
+    activeId = ev.pointerId;
+    dragging = true;
+    setFromClient(ev.clientX, ev.clientY);
+    map.classList.add('is-drag');
+    panes.style.transition = 'none';
+    apply();
+    if (map.setPointerCapture) {
+      try { map.setPointerCapture(ev.pointerId); } catch (e) { /* 无指针 id 时忽略 */ }
+    }
+    ev.preventDefault();
+  });
+
+  map.addEventListener('pointermove', (ev) => {
+    if (!dragging || ev.pointerId !== activeId) return;
+    setFromClient(ev.clientX, ev.clientY);
+    apply();
+    ev.preventDefault();
+  });
+
+  function endDrag(ev) {
+    if (!dragging || (ev && ev.pointerId !== activeId)) return;
+    /* 松手坐标即最终落点：不会差最后一个 pointermove 的几像素 */
+    if (ev && ev.type === 'pointerup') setFromClient(ev.clientX, ev.clientY);
+    dragging = false;
+    activeId = null;
+    map.classList.remove('is-drag');
+    panes.style.transition = '';
+    apply();
+    dropPin(true);
+  }
+  map.addEventListener('pointerup', endDrag);
+  map.addEventListener('pointercancel', endDrag);
+  map.addEventListener('lostpointercapture', endDrag);
+
+  map.addEventListener('keydown', (ev) => {
+    const step = ev.shiftKey ? 24 : 10;
+    const u = box();
+    if (ev.key === ' ' || ev.key === 'Spacebar' || ev.key === 'Enter') {
+      ev.preventDefault();
+      dropPin(true);
+      return;
+    }
+    if (ev.key === 'ArrowLeft') fx = clamp(fx - step / Math.max(1, u.x1 - u.x0), 0, 1);
+    else if (ev.key === 'ArrowRight') fx = clamp(fx + step / Math.max(1, u.x1 - u.x0), 0, 1);
+    else if (ev.key === 'ArrowUp') fy = clamp(fy - step / Math.max(1, u.y1 - u.y0), 0, 1);
+    else if (ev.key === 'ArrowDown') fy = clamp(fy + step / Math.max(1, u.y1 - u.y0), 0, 1);
+    else return;
+    ev.preventDefault();
+    map.classList.add('is-drag');
+    panes.style.transition = 'none';
+    apply();
+    clearTimeout(map._t);
+    map._t = setTimeout(() => {
+      map.classList.remove('is-drag');
+      panes.style.transition = '';
+      dropPin(true);
+    }, 180);
+  });
+
+  recenterBtn.addEventListener('click', () => {
+    fx = 0.5;
+    fy = 0.5;
+    panes.style.transition = '';
+    apply();
+    dropPin(false);
+    status.textContent = '已回到中心 ' + fmt(BASE_LAT) + ' · ' + fmt(BASE_LNG) + '。';
+  });
+
+  dropBtn.addEventListener('click', () => dropPin(true));
+
+  window.addEventListener('resize', measure);
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(map);
+  measure();
+})();
+</script>
+</body>
+</html>

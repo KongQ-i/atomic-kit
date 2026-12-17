@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>乐观开关 · Optimistic Switch</title>
+<meta name="description" content="开关立刻切换、后台保存；保存慢才转圈，失败会回滚并说明原因，可以重试。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 28px 20px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 16px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 14px 16px 16px;
+  }
+
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .net {
+    display: inline-flex; align-items: center; gap: 7px;
+    min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--raised); color: var(--ink-2);
+    font: 500 var(--fs-cap) var(--font); cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .net:hover { color: var(--ink); border-color: var(--ink-3); }
+  .net:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .net__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+  .net[data-net="normal"] .net__dot { background: var(--ink); }
+  .net[data-net="slow"] .net__dot { background: var(--ink-2); }
+  .net[data-net="offline"] .net__dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+  .top__caption { font-size: var(--fs-cap); color: var(--ink-2); margin-left: auto; }
+
+  .list { list-style: none; margin: 0; padding: 0; }
+  .row {
+    display: flex; align-items: center; gap: 12px; min-height: 62px;
+    border-top: 1px solid var(--rail);
+  }
+  .row:first-child { border-top: 0; }
+  .row__text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .row__label { font-size: var(--fs-body); }
+  .row__status {
+    display: flex; align-items: center; gap: 6px;
+    font-size: var(--fs-cap); color: var(--ink-2); min-height: 16px;
+  }
+  .row__status.is-ok { color: var(--ink-2); }
+
+  .spin {
+    width: 12px; height: 12px; flex: none; border-radius: 50%;
+    border: 1.5px solid var(--rail); border-top-color: var(--ink-2);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .sw {
+    position: relative; flex: none; margin-left: auto; width: 52px; height: 44px; padding: 0;
+    border: 0; background: transparent; cursor: pointer;
+    transition: opacity .2s;
+  }
+  .sw::before {
+    content: ''; position: absolute; left: 1px; right: 1px; top: 7px; height: 30px;
+    border-radius: 15px; background: var(--rail);
+    transition: background .2s;
+  }
+  .sw::after {
+    content: ''; position: absolute; top: 10px; left: 4px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+    transition: transform .24s var(--spring);
+  }
+  .sw[aria-checked="true"]::before { background: var(--ink); }
+  .sw[aria-checked="true"]::after { transform: translateX(20px); }
+  .sw:focus-visible { outline: none; }
+  .sw:focus-visible::before { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--ink); }
+  .sw[aria-busy="true"] { opacity: .72; }
+
+  .err {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 48px; margin: 0 0 8px; padding: 4px 10px;
+    border: 1px dashed var(--ink-3); border-radius: 10px;
+    font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .err button {
+    margin-left: auto; min-height: 44px; padding: 0 14px;
+    border: 1px solid var(--rail); border-radius: 9px;
+    background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-cap) var(--font); cursor: pointer;
+  }
+  .err button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    margin: 16px 2px 0; font-size: var(--fs-cap); color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 10px 4px 0; min-height: 18px;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status:empty { min-height: 0; margin-top: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sw, .sw::after, .net { transition: none; }
+    .spin { animation: none; border-top-color: var(--ink-3); }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>乐观开关</h1>
+  <p class="lede">开关先动，保存随后；保存失败会自己退回，并说明为什么。</p>
+
+  <section class="card">
+    <div class="top">
+      <button class="net" id="net" type="button" data-net="normal" aria-label="网络 · 正常，点击切换网络状态">
+        <span class="net__dot" aria-hidden="true"></span>
+        <span id="netText">网络 · 正常</span>
+      </button>
+      <span class="top__caption" id="netCaption">保存约 0.6 秒</span>
+    </div>
+
+    <ul class="list" id="list"></ul>
+
+    <p class="hint">
+      <kbd>↑</kbd><kbd>↓</kbd> 选开关 <kbd>空格</kbd> 拨动 <kbd>N</kbd> 切换网络
+    </p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const NET = {
+    normal:  { text: '网络 · 正常', caption: '保存约 0.6 秒', delay: 600,  fail: false, note: '正常' },
+    slow:    { text: '网络 · 缓慢', caption: '保存会拖到 2.6 秒', delay: 2600, fail: false, note: '缓慢' },
+    offline: { text: '网络 · 离线', caption: '保存会失败并回滚', delay: 900,  fail: true,  note: '离线' }
+  };
+  const SPIN_AFTER = 420;
+
+  const listEl = document.getElementById('list');
+  const netBtn = document.getElementById('net');
+  const netText = document.getElementById('netText');
+  const netCaption = document.getElementById('netCaption');
+  const live = document.getElementById('live');
+
+  let netState = 'normal';
+  const items = [
+    { id: 'sync',   label: '云同步',       on: true,  pending: false, failed: false, slow: false, saved: false, wanted: true,  token: 0, timer: 0 },
+    { id: 'place',  label: '位置记录',     on: false, pending: false, failed: false, slow: false, saved: false, wanted: false, token: 0, timer: 0 },
+    { id: 'promo',  label: '推荐通知',     on: true,  pending: false, failed: false, slow: false, saved: false, wanted: true,  token: 0, timer: 0 }
+  ];
+
+  const say = t => { live.textContent = t; };
+
+  function statusOf(it) {
+    if (it.failed) return '保存失败，已回到改动前';
+    if (it.pending) return it.slow ? '保存中…' : '正在保存';
+    if (it.saved) return '已保存';
+    return it.on ? '已开启' : '已关闭';
+  }
+
+  function render() {
+    const focusedId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : '';
+    listEl.textContent = '';
+
+    items.forEach(it => {
+      const li = document.createElement('li');
+      li.className = 'row';
+      li.dataset.id = it.id;
+
+      const text = document.createElement('div');
+      text.className = 'row__text';
+      const label = document.createElement('span');
+      label.className = 'row__label';
+      label.textContent = it.label;
+      const st = document.createElement('span');
+      st.className = 'row__status' + (it.saved ? ' is-ok' : '');
+      if (it.pending && it.slow) {
+        const spin = document.createElement('span');
+        spin.className = 'spin';
+        spin.setAttribute('aria-hidden', 'true');
+        st.append(spin);
+      }
+      st.append(document.createTextNode(statusOf(it)));
+      text.append(label, st);
+
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'sw';
+      sw.dataset.id = it.id;
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', it.on ? 'true' : 'false');
+      sw.setAttribute('aria-label', it.label);
+      sw.setAttribute('aria-busy', it.pending ? 'true' : 'false');
+      if (it.pending) sw.setAttribute('aria-disabled', 'true');
+      sw.addEventListener('click', () => toggle(it));
+
+      li.append(text, sw);
+      listEl.append(li);
+
+      if (it.failed) {
+        const errItem = document.createElement('li');
+        errItem.className = 'err-item';
+        const err = document.createElement('div');
+        err.className = 'err';
+        err.setAttribute('role', 'alert');
+        const why = document.createElement('span');
+        why.textContent = '网络断开，「' + it.label + '」没有保存，已退回';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = '重试';
+        retry.addEventListener('click', () => retrySave(it));
+        err.append(why, retry);
+        errItem.append(err);
+        listEl.append(errItem);
+      }
+    });
+
+    if (focusedId) {
+      const el = listEl.querySelector('.sw[data-id="' + focusedId + '"]');
+      if (el) el.focus({ preventScroll: true });
+    }
+  }
+
+  function toggle(it) {
+    if (it.pending) return;
+    const next = !it.on;
+    it.on = next;
+    it.wanted = next;
+    it.failed = false;
+    it.saved = false;
+    it.slow = false;
+    it.pending = true;
+    render();
+    say(it.label + (next ? ' 已切到开' : ' 已切到关') + '，正在保存');
+    save(it);
+  }
+
+  function save(it) {
+    const token = ++it.token;
+    const cfg = NET[netState];
+    clearTimeout(it.timer);
+    const spinTimer = setTimeout(() => {
+      if (token === it.token && it.pending) { it.slow = true; render(); }
+    }, SPIN_AFTER);
+
+    it.timer = setTimeout(() => {
+      clearTimeout(spinTimer);
+      if (token !== it.token) return;
+      it.pending = false;
+      it.slow = false;
+      if (cfg.fail) {
+        it.on = !it.wanted;
+        it.failed = true;
+        render();
+        say(it.label + ' 保存失败，已回到改动前，可以重试');
+      } else {
+        it.saved = true;
+        render();
+        say(it.label + ' 已保存');
+        setTimeout(() => {
+          if (!it.pending) { it.saved = false; render(); }
+        }, 1400);
+      }
+    }, cfg.delay);
+  }
+
+  function retrySave(it) {
+    if (it.pending) return;
+    it.on = it.wanted;
+    it.failed = false;
+    it.pending = true;
+    it.slow = false;
+    render();
+    say('正在重试保存 ' + it.label);
+    save(it);
+  }
+
+  function setNet(next) {
+    netState = next;
+    const cfg = NET[next];
+    netBtn.dataset.net = next;
+    netText.textContent = cfg.text;
+    netCaption.textContent = cfg.caption;
+    netBtn.setAttribute('aria-label', cfg.text + '，点击切换网络状态');
+    say('网络切换为' + cfg.note + '，' + cfg.caption);
+  }
+
+  netBtn.addEventListener('click', () => {
+    const order = ['normal', 'slow', 'offline'];
+    setNet(order[(order.indexOf(netState) + 1) % order.length]);
+  });
+
+  document.addEventListener('keydown', ev => {
+    const k = ev.key.toLowerCase();
+    if (k === 'n' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      ev.preventDefault();
+      netBtn.click();
+      return;
+    }
+    if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+    const switches = [...listEl.querySelectorAll('.sw')];
+    if (!switches.length) return;
+    const i = switches.indexOf(document.activeElement);
+    ev.preventDefault();
+    const d = ev.key === 'ArrowDown' ? 1 : -1;
+    const next = i < 0 ? switches[0] : switches[(i + d + switches.length) % switches.length];
+    next.focus();
+  });
+
+  render();
+  setNet('normal');
+  say('三个开关已就绪');
+})();
+</script>
+</body>
+</html>

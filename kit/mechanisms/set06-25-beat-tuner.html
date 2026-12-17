@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>拍频调音 · Beat Tuner</title>
+<meta name="description" content="把弦对准标准音：拍频随偏差变慢，进入容差后指针锁定并发光。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 14px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px;
+  }
+
+  .gauge {
+    position: relative; height: 132px; overflow: hidden;
+    border-radius: 12px; background: var(--raised);
+    touch-action: none; cursor: ew-resize; border: 0; padding: 0; width: 100%;
+    display: block; text-align: left;
+  }
+  .gauge:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+  .gauge svg { display: block; width: 100%; height: 100%; }
+
+  .readout {
+    display: flex; align-items: baseline; justify-content: center; gap: 8px;
+    margin-top: 10px;
+  }
+  .hz {
+    font-size: var(--fs-num); font-weight: 650; line-height: 1.2;
+    font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+  }
+  .ref { font-size: var(--fs-cap); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 8px; margin: 10px 2px 0;
+    font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.6;
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font);
+    color: var(--ink-2); text-align: center;
+  }
+  .status {
+    margin: 8px 2px 0; min-height: 18px; text-align: center;
+    font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>拍频调音</h1>
+  <p class="lede">弦音和标准音叠成拍子：越靠近，拍子越慢；进到容差里指针就锁住。</p>
+
+  <section class="card">
+    <div class="gauge" id="gauge" role="slider" tabindex="0" aria-label="调音偏差，单位音分"
+         aria-valuemin="-50" aria-valuemax="50" aria-valuenow="34" aria-valuetext="偏高 34 音分">
+      <svg viewBox="0 0 340 132" aria-hidden="true">
+        <g id="ticks" stroke="var(--ink-3)" stroke-width="1"></g>
+        <circle id="glow" cx="170" cy="112" r="26" fill="var(--accent-soft)" opacity="0"></circle>
+        <g id="needle">
+          <line x1="170" y1="112" x2="170" y2="36" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"></line>
+          <circle cx="170" cy="112" r="4.5" fill="var(--ink)"></circle>
+        </g>
+        <circle id="beat" cx="170" cy="112" r="3" fill="var(--ink)" opacity=".7"></circle>
+        <text x="18" y="126" font-size="12" fill="var(--ink-2)">-50</text>
+        <text x="300" y="126" font-size="12" fill="var(--ink-2)">+50</text>
+      </svg>
+    </div>
+
+    <div class="readout">
+      <span class="hz" id="hz">448.7 Hz</span>
+      <span class="ref">标准 440.0</span>
+    </div>
+
+    <p class="hint"><kbd>←</kbd><kbd>→</kbd> 1 音分 <kbd>Shift</kbd>×10 <kbd>Home</kbd> 归零</p>
+    <p class="status" id="live" role="status" aria-live="polite">偏高 34 音分，拍子在响</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const gauge = document.getElementById('gauge');
+  const ticks = document.getElementById('ticks');
+  const needle = document.getElementById('needle');
+  const glow = document.getElementById('glow');
+  const beat = document.getElementById('beat');
+  const hzEl = document.getElementById('hz');
+  const live = document.getElementById('live');
+
+  const MIN = -50;
+  const MAX = 50;
+  const TOL = 3;
+  const CX = 170;
+  const CY = 112;
+  const LEN = 76;
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let cents = 34;
+  let raf = 0;
+  let lastT = 0;
+
+  const say = t => { live.textContent = t; };
+  const freq = c => 440 * Math.pow(2, c / 1200);
+
+  for (let i = 0; i <= 20; i++) {
+    const c = MIN + (i * (MAX - MIN)) / 20;
+    const a = (c / MAX) * (Math.PI / 3.6);
+    const r1 = 96;
+    const r2 = i % 5 === 0 ? 86 : 91;
+    const line = document.createElementNS(NS, 'line');
+    line.setAttribute('x1', (CX + r1 * Math.sin(a)).toFixed(1));
+    line.setAttribute('y1', (CY - r1 * Math.cos(a)).toFixed(1));
+    line.setAttribute('x2', (CX + r2 * Math.sin(a)).toFixed(1));
+    line.setAttribute('y2', (CY - r2 * Math.cos(a)).toFixed(1));
+    line.setAttribute('stroke', i % 5 === 0 ? 'var(--ink-2)' : 'var(--ink-3)');
+    ticks.append(line);
+  }
+
+  function paint() {
+    const a = (cents / MAX) * (Math.PI / 3.6);
+    const x = CX + LEN * Math.sin(a);
+    const y = CY - LEN * Math.cos(a);
+    needle.querySelector('line').setAttribute('x2', x.toFixed(1));
+    needle.querySelector('line').setAttribute('y2', y.toFixed(1));
+
+    const locked = Math.abs(cents) <= TOL;
+    glow.setAttribute('opacity', locked ? '0.9' : '0');
+    beat.setAttribute('cx', x.toFixed(1));
+    beat.setAttribute('cy', y.toFixed(1));
+
+    hzEl.textContent = freq(cents).toFixed(1) + ' Hz';
+    gauge.setAttribute('aria-valuenow', String(cents));
+    gauge.setAttribute('aria-valuetext',
+      locked ? '已对准 440 赫兹' : (cents > 0 ? '偏高 ' + cents + ' 音分' : '偏低 ' + (-cents) + ' 音分'));
+  }
+
+  function animate(now) {
+    if (!lastT) lastT = now;
+    const dt = Math.min(0.06, (now - lastT) / 1000);
+    lastT = now;
+    if (Math.abs(cents) <= TOL) {
+      /* 已对准：画出静态锁定光点后停止 rAF，不再空转 */
+      beat.setAttribute('opacity', '1');
+      beat.setAttribute('r', '3.4');
+      glow.setAttribute('opacity', '0.9');
+      raf = 0;
+      lastT = 0;
+      return;
+    }
+    if (reduce.matches) {
+      beat.setAttribute('opacity', '.55');
+      beat.setAttribute('r', '3');
+      glow.setAttribute('opacity', '0');
+      raf = 0;
+      lastT = 0;
+      return;
+    }
+    /* 拍频：偏差越大拍得越快 */
+    const rate = Math.min(6.2, Math.abs(cents) / 8 + 0.35);
+    const phase = Math.sin(2 * Math.PI * rate * (now / 1000));
+    const k = (phase + 1) / 2;
+    beat.setAttribute('opacity', (0.25 + 0.6 * k).toFixed(2));
+    beat.setAttribute('r', (2.6 + 3.4 * k).toFixed(2));
+    glow.setAttribute('opacity', (0.08 + 0.16 * k).toFixed(2));
+    raf = requestAnimationFrame(animate);
+  }
+
+  function setCents(next, announce, force) {
+    const v = Math.max(MIN, Math.min(MAX, Math.round(next)));
+    const changed = v !== cents;
+    cents = v;
+    paint();
+    if (!raf) { lastT = 0; raf = requestAnimationFrame(animate); }
+    if (!announce || (!changed && !force)) return;
+    const locked = Math.abs(cents) <= TOL;
+    say(locked
+      ? '对准了，440.0 赫兹，指针锁定'
+      : (cents > 0 ? '偏高 ' : '偏低 ') + Math.abs(cents) + ' 音分');
+  }
+
+  function centsAt(clientX) {
+    const r = gauge.getBoundingClientRect();
+    const t = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+    return MIN + t * (MAX - MIN);
+  }
+
+  let dragging = false;
+  gauge.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    dragging = true;
+    gauge.focus({ preventScroll: true });
+    gauge.setPointerCapture(ev.pointerId);
+    setCents(centsAt(ev.clientX), false);
+  });
+  gauge.addEventListener('pointermove', ev => {
+    if (!dragging) return;
+    setCents(centsAt(ev.clientX), false);
+  });
+  function endDrag(ev) {
+    if (!dragging) return;
+    dragging = false;
+    if (gauge.hasPointerCapture(ev.pointerId)) gauge.releasePointerCapture(ev.pointerId);
+    setCents(cents, true, true);
+  }
+  gauge.addEventListener('pointerup', endDrag);
+  gauge.addEventListener('pointercancel', endDrag);
+
+  gauge.addEventListener('keydown', ev => {
+    const step = ev.shiftKey ? 10 : 1;
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') { ev.preventDefault(); setCents(cents + step, true); }
+    else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') { ev.preventDefault(); setCents(cents - step, true); }
+    else if (ev.key === 'Home' || ev.key === '0') { ev.preventDefault(); setCents(0, true); }
+  });
+
+  paint();
+  raf = requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>表情回应 · Emoji Reactions</title>
+<meta name="description" content="表情波浪式弹出，指到的那个放大，选中的飞落到消息上。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 22px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card { background: var(--surface); border: 1px solid var(--rail); border-radius: 18px; box-shadow: var(--shadow); padding: 14px; }
+
+  .tray {
+    display: flex; align-items: center; justify-content: space-between; gap: 2px;
+    height: 60px; padding: 0 4px; overflow: hidden;
+    border: 1px solid var(--rail); border-radius: 30px; background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .tray__btn {
+    flex: 1; min-width: 0; height: 44px; padding: 0; display: grid; place-items: center;
+    border: 0; border-radius: 22px; background: transparent; cursor: pointer;
+    font: 500 var(--fs-body)/1 var(--font); color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .22s var(--spring), background .18s;
+    animation: wavein .42s var(--spring) backwards;
+  }
+  .tray__btn span { display: block; font-size: 20px; line-height: 1; }
+  .tray__btn:nth-child(1) { animation-delay: .02s; }
+  .tray__btn:nth-child(2) { animation-delay: .07s; }
+  .tray__btn:nth-child(3) { animation-delay: .12s; }
+  .tray__btn:nth-child(4) { animation-delay: .17s; }
+  .tray__btn:nth-child(5) { animation-delay: .22s; }
+  .tray__btn:nth-child(6) { animation-delay: .27s; }
+  .tray__btn:hover, .tray__btn:focus-visible { transform: scale(1.24); background: var(--accent-soft); }
+  .tray__btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink); }
+  @keyframes wavein {
+    0% { transform: translateY(14px) scale(.6); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  .lane {
+    position: relative; height: 44px; overflow: hidden;
+  }
+  .fly {
+    position: absolute; left: var(--x, 40px); top: 0;
+    display: grid; place-items: center; width: 24px; height: 24px;
+    font-size: 18px; line-height: 1; opacity: 0;
+  }
+  .fly.is-go { animation: fly .5s var(--spring) forwards; }
+  @keyframes fly {
+    0% { transform: translateY(30px) scale(.7); opacity: 0; }
+    30% { transform: translateY(16px) scale(1.15); opacity: 1; }
+    100% { transform: translateY(0) scale(.9); opacity: 0; }
+  }
+
+  .msg { display: flex; gap: 10px; align-items: flex-start; }
+  .msg__ava {
+    flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--raised);
+    display: grid; place-items: center; font-size: var(--fs-cap); font-weight: 600; color: var(--ink-2);
+  }
+  .msg__body { min-width: 0; flex: 1; }
+  .msg__name { margin: 0 0 4px; font-size: var(--fs-cap); color: var(--ink-2); }
+  .bubble {
+    margin: 0; padding: 10px 12px; border-radius: 12px 12px 12px 4px;
+    background: var(--raised); font-size: var(--fs-body); line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 26px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 8px;
+    border-radius: 13px; border: 1px solid var(--rail); background: var(--surface);
+    font-size: var(--fs-cap); color: var(--ink); font-variant-numeric: tabular-nums;
+    animation: chipin .3s var(--spring);
+  }
+  .chip b { font-weight: 600; }
+  @keyframes chipin {
+    0% { transform: scale(.6); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 12px 0 0; font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+  }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.7 var(--font); color: var(--ink-2); text-align: center;
+  }
+  .status { margin: 8px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tray__btn { animation: none; }
+    .tray__btn:hover, .tray__btn:focus-visible { transform: none; }
+    .fly.is-go { animation: none; opacity: 0; }
+    .chip { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>表情回应</h1>
+  <p class="lede">表情一波弹出来，指到的放大，选中的飞落到消息上。</p>
+
+  <section class="card">
+    <div class="tray" role="group" aria-label="选一个表情回应">
+      <button class="tray__btn" type="button" data-emoji="👍" aria-label="点赞"><span aria-hidden="true">👍</span></button>
+      <button class="tray__btn" type="button" data-emoji="❤️" aria-label="喜欢"><span aria-hidden="true">❤️</span></button>
+      <button class="tray__btn" type="button" data-emoji="😂" aria-label="好笑"><span aria-hidden="true">😂</span></button>
+      <button class="tray__btn" type="button" data-emoji="🎉" aria-label="庆祝"><span aria-hidden="true">🎉</span></button>
+      <button class="tray__btn" type="button" data-emoji="😮" aria-label="惊讶"><span aria-hidden="true">😮</span></button>
+      <button class="tray__btn" type="button" data-emoji="😢" aria-label="难过"><span aria-hidden="true">😢</span></button>
+    </div>
+
+    <div class="lane" id="lane" aria-hidden="true"><span class="fly" id="fly"></span></div>
+
+    <div class="msg">
+      <div class="msg__ava" aria-hidden="true">周</div>
+      <div class="msg__body">
+        <p class="msg__name">周野 · 21:04</p>
+        <p class="bubble">明天六点出发，走老桥那侧，人少。</p>
+        <div class="chips" id="chips" role="group" aria-label="已选回应"></div>
+      </div>
+    </div>
+
+    <p class="hint"><kbd>Tab</kbd> 选表情 <kbd>Enter</kbd> 送出 <kbd>←</kbd><kbd>→</kbd> 换一个</p>
+    <p class="status" id="status" role="status" aria-live="polite">还没回应这条消息。</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const tray = document.querySelector('.tray');
+  const buttons = [...document.querySelectorAll('.tray__btn')];
+  const lane = document.getElementById('lane');
+  const fly = document.getElementById('fly');
+  const chips = document.getElementById('chips');
+  const status = document.getElementById('status');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const counts = new Map();
+
+  function paintChips() {
+    const existing = new Map(Array.from(chips.children).map(chip => [chip.dataset.emoji, chip]));
+    counts.forEach((n, emoji) => {
+      const old = existing.get(emoji);
+      if (old) {
+        existing.delete(emoji);
+        old.querySelector('b').textContent = String(n);
+        old.setAttribute('aria-label', emoji + ' ' + n + ' 个');
+        return;
+      }
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.dataset.emoji = emoji;
+      chip.setAttribute('role', 'img');
+      const glyph = document.createElement('span');
+      glyph.setAttribute('aria-hidden', 'true');
+      glyph.textContent = emoji;
+      const num = document.createElement('b');
+      num.textContent = String(n);
+      chip.append(glyph, num);
+      chip.setAttribute('aria-label', emoji + ' ' + n + ' 个');
+      chips.append(chip);
+    });
+    existing.forEach(chip => chip.remove());
+  }
+
+  function pick(btn) {
+    const emoji = btn.dataset.emoji;
+    const rect = btn.getBoundingClientRect();
+    const laneRect = lane.getBoundingClientRect();
+    fly.style.setProperty('--x', Math.round(rect.left + rect.width / 2 - laneRect.left - 12) + 'px');
+    fly.textContent = emoji;
+    fly.classList.remove('is-go');
+    if (!reduce) {
+      void fly.getBoundingClientRect();
+      fly.classList.add('is-go');
+    }
+    counts.set(emoji, (counts.get(emoji) || 0) + 1);
+    paintChips();
+    status.textContent = '已回应 ' + emoji + '，这条消息现在有 ' + counts.get(emoji) + ' 个' + emoji + '。';
+  }
+
+  buttons.forEach((btn, i) => {
+    btn.addEventListener('click', () => pick(btn));
+    btn.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        const d = ev.key === 'ArrowRight' ? 1 : -1;
+        buttons[(i + d + buttons.length) % buttons.length].focus();
+      }
+    });
+  });
+
+  paintChips();
+})();
+</script>
+</body>
+</html>

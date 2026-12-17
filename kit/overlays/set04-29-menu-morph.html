@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<meta name="color-scheme" content="light dark">
+<title>菜单变形 · Menu Morph</title>
+<meta name="description" content="汉堡线条变形为关闭图标，再变形为返回箭头；菜单在同一块固定区域里滑出。">
+<style>
+  :root {
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 16px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+
+  .bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; min-height: 44px; margin-bottom: 10px;
+  }
+  .bar b { font-size: var(--fs-body); font-weight: 620; }
+
+  .burger {
+    position: relative; flex: none;
+    width: 44px; height: 44px; padding: 0;
+    border: 1px solid var(--rail); border-radius: 13px;
+    background: var(--surface); cursor: pointer;
+    transition: background .18s, border-color .18s;
+  }
+  .burger:hover { border-color: var(--ink-3); }
+  .burger:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .burger span {
+    position: absolute; left: 12px; width: 20px; height: 2px;
+    border-radius: 1px; background: var(--ink);
+    transition: transform .38s var(--spring), opacity .18s, width .3s var(--spring), left .3s var(--spring);
+  }
+  .burger .l1 { top: 15px; }
+  .burger .l2 { top: 21px; }
+  .burger .l3 { top: 27px; }
+
+  .burger[data-state="open"] .l1 { transform: translateY(6px) rotate(45deg); }
+  .burger[data-state="open"] .l3 { transform: translateY(-6px) rotate(-45deg); }
+  .burger[data-state="open"] .l2 { opacity: 0; transform: scaleX(.3); }
+
+  .burger[data-state="back"] .l1 { transform: translateY(6px) rotate(-45deg); }
+  .burger[data-state="back"] .l3 { transform: translateY(-6px) rotate(45deg); }
+  .burger[data-state="back"] .l2 { opacity: 0; transform: scaleX(.3); }
+
+  .screen {
+    position: relative; height: 182px; border-radius: 16px;
+    background: var(--raised); overflow: hidden;
+  }
+  .home {
+    position: absolute; inset: 0; display: grid; align-content: center; gap: 4px;
+    padding: 0 18px; transition: opacity .2s;
+  }
+  .home b { font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .home span { color: var(--ink-2); font-size: var(--fs-cap); }
+
+  .menu {
+    position: absolute; inset: 6px; padding: 6px;
+    display: flex; flex-direction: column; gap: 2px;
+    border: 1px solid var(--rail); border-radius: 13px;
+    background: var(--surface); box-shadow: var(--shadow);
+    opacity: 0; transform: translateY(-8px) scale(.985);
+    pointer-events: none;
+    transition: opacity .2s, transform .26s var(--spring);
+  }
+  .screen.is-open .menu { opacity: 1; transform: none; pointer-events: auto; }
+  .screen.is-open .home { opacity: 0; }
+  .menu[hidden] { display: none; }
+
+  .item {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%; min-height: 44px; padding: 0 12px;
+    border: 0; border-radius: 9px; background: transparent;
+    color: var(--ink); font: 400 var(--fs-body)/1 var(--font);
+    text-align: left; cursor: pointer;
+  }
+  .item:hover { background: var(--accent-soft); }
+  .item:focus-visible { outline: none; background: var(--accent-soft); box-shadow: 0 0 0 2px var(--ink-3) inset; }
+  .item span { flex: 1; }
+  .item i {
+    font-style: normal; color: var(--ink-2); font-size: var(--fs-cap);
+    display: inline-flex; align-items: center;
+  }
+  .item i svg { width: 14px; height: 14px; }
+
+  .hint { margin: 12px 0 0; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.9; }
+  kbd {
+    display: inline-block; min-width: 17px; padding: 0 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); font: 500 var(--fs-cap)/1.55 var(--font); color: var(--ink-2);
+    text-align: center;
+  }
+  .status {
+    margin: 6px 0 0; min-height: 18px; color: var(--ink-2);
+    font-size: var(--fs-cap); line-height: 1.5; overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .burger span, .menu, .home, .item, .burger { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>菜单变形</h1>
+  <p class="lede">三根线先变成关闭，再变成返回箭头；菜单在同一块区域里滑出。</p>
+
+  <section class="card">
+    <div class="bar">
+      <b>工作台</b>
+      <button class="burger" id="burger" type="button" data-state="menu"
+              aria-expanded="false" aria-controls="menu" aria-label="打开菜单">
+        <span class="l1"></span><span class="l2"></span><span class="l3"></span>
+      </button>
+    </div>
+
+    <div class="screen" id="screen">
+      <div class="home" id="home">
+        <b id="title">概览</b>
+        <span id="subtitle">点右上角打开菜单</span>
+      </div>
+
+      <div class="menu" id="menu" role="menu" aria-label="主菜单" inert>
+        <button class="item" type="button" role="menuitem" data-view="概览">
+          <span>概览</span>
+        </button>
+        <button class="item" type="button" role="menuitem" data-open="sub" aria-haspopup="true" aria-expanded="false">
+          <span>项目</span>
+          <i aria-hidden="true">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M5.5 3.5 9 7l-3.5 3.5"></path>
+            </svg>
+          </i>
+        </button>
+        <button class="item" type="button" role="menuitem" data-view="收藏">
+          <span>收藏</span>
+        </button>
+      </div>
+
+      <div class="menu" id="submenu" role="menu" aria-label="项目子菜单" hidden></div>
+    </div>
+
+    <p class="hint"><kbd>Enter</kbd> 打开 / 进入 · <kbd>↑</kbd><kbd>↓</kbd> 选择 · <kbd>Esc</kbd> 返回 / 关闭</p>
+    <p class="status" id="live" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const SUB = ['进行中', '已归档', '草稿'];
+
+  const burger = document.getElementById('burger');
+  const screen = document.getElementById('screen');
+  const menu = document.getElementById('menu');
+  const submenu = document.getElementById('submenu');
+  const title = document.getElementById('title');
+  const subtitle = document.getElementById('subtitle');
+  const live = document.getElementById('live');
+  const say = t => { live.textContent = t; };
+  const subTrigger = menu.querySelector('[data-open="sub"]');
+
+  let state = 'menu';   // menu | open | back
+
+  function visibleItems() {
+    const box = state === 'back' ? submenu : menu;
+    return Array.prototype.slice.call(box.querySelectorAll('.item'));
+  }
+
+  function setBurger(next) {
+    state = next;
+    burger.dataset.state = next;
+    burger.setAttribute('aria-expanded', String(next !== 'menu'));
+    burger.setAttribute('aria-label', next === 'menu' ? '打开菜单' : next === 'open' ? '关闭菜单' : '返回上一级');
+    burger.setAttribute('aria-controls', next === 'back' ? 'submenu' : 'menu');
+    subTrigger.setAttribute('aria-expanded', String(next === 'back'));
+    menu.inert = next === 'menu';
+    screen.classList.toggle('is-open', next !== 'menu');
+  }
+
+  function focusFirst() {
+    const items = visibleItems();
+    if (items[0]) items[0].focus();
+  }
+
+  function openRoot() {
+    setBurger('open');
+    submenu.hidden = true;
+    menu.hidden = false;
+    say('菜单已打开');
+    focusFirst();
+  }
+
+  function closeAll() {
+    setBurger('menu');
+    submenu.hidden = true;
+    menu.hidden = false;
+    burger.focus();
+    say('菜单已关闭');
+  }
+
+  function openSub() {
+    if (!submenu.childElementCount) buildSub();
+    menu.hidden = true;
+    submenu.hidden = false;
+    setBurger('back');
+    say('已进入项目');
+    focusFirst();
+  }
+
+  function buildSub() {
+    SUB.forEach(name => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'item';
+      btn.setAttribute('role', 'menuitem');
+      btn.setAttribute('data-view', name);
+      const span = document.createElement('span');
+      span.textContent = name;
+      btn.append(span);
+      btn.addEventListener('click', () => {
+        closeAll();
+        title.textContent = name;
+        subtitle.textContent = '项目 / ' + name;
+        say('已打开「' + name + '」');
+      });
+      submenu.append(btn);
+    });
+  }
+
+  menu.addEventListener('click', ev => {
+    const item = ev.target.closest('.item');
+    if (!item) return;
+    if (item.dataset.open === 'sub') { openSub(); return; }
+    const name = item.dataset.view;
+    closeAll();
+    title.textContent = name;
+    subtitle.textContent = '已从菜单跳转';
+    say('已打开「' + name + '」');
+  });
+
+  burger.addEventListener('click', () => {
+    if (state === 'menu') openRoot();
+    else if (state === 'open') closeAll();
+    else { submenu.hidden = true; menu.hidden = false; setBurger('open'); focusFirst(); say('已返回菜单'); }
+  });
+
+  screen.addEventListener('keydown', ev => {
+    const items = visibleItems();
+    const i = items.indexOf(document.activeElement);
+    if (ev.key === 'Tab') {
+      ev.preventDefault();
+      if (state === 'back') {
+        submenu.hidden = true; menu.hidden = false; setBurger('open'); focusFirst(); say('已返回菜单');
+      } else if (state === 'open') closeAll();
+      return;
+    }
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      if (state === 'back') { submenu.hidden = true; menu.hidden = false; setBurger('open'); focusFirst(); say('已返回菜单'); }
+      else if (state === 'open') closeAll();
+      return;
+    }
+    if (i < 0) return;
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      const next = (i + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      items[next].focus();
+    } else if (ev.key === 'ArrowRight' && state === 'open' && items[i].dataset.open === 'sub') {
+      ev.preventDefault();
+      openSub();
+    } else if (ev.key === 'ArrowLeft' && state === 'back') {
+      ev.preventDefault();
+      submenu.hidden = true;
+      menu.hidden = false;
+      setBurger('open');
+      focusFirst();
+      say('已返回菜单');
+    }
+  });
+  screen.addEventListener('focusin', ev => {
+    const it = ev.target.closest ? ev.target.closest('.item') : null;
+    if (!it) return;
+    visibleItems().forEach(x => { x.tabIndex = x === it ? 0 : -1; });
+  });
+
+  document.addEventListener('pointerdown', ev => {
+    if (state === 'menu') return;
+    if (!screen.contains(ev.target) && !burger.contains(ev.target)) closeAll();
+  });
+
+  say('菜单已收起，按 Enter 打开');
+})();
+</script>
+</body>
+</html>
