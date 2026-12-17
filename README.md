@@ -22,7 +22,7 @@ MIT 许可，可商用。不是一摞等你手动翻的 UI 收集包，而是一
 
 Atomic 组件库通过 **DSH 插件索引**分发，普通用户不需要 npm 或本地构建；仓库根目录已是预构建插件，直接提供源码即可加载。
 
-1. 在 DSH 的**插件市场 / 发现页**里添加索引地址：<https://raw.githubusercontent.com/KongQ-i/dsh-plugin-index/main/index.json>
+1. 在 DSH 的**插件市场 / 发现页**里添加索引地址：`git+https://github.com/KongQ-i/dsh-plugin-index.git`（DSH 的 Git 索引源会读取仓库根目录的 `index.json`）
 2. 在索引列表里找到 **Atomic 组件库**（`@local/atomic-kit`），安装并启用。
 3. 刷新插件页或重启 DSH，会话底栏出现「组件库」按钮，Agent 的工具表里出现 `atomic_kit`。
 
