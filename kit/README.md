@@ -1,12 +1,12 @@
 # Atomic 组件库 · kit
 
-给 DeepSeek Harness（DSH）的 Agent 就绪 UI 交互组件库的素材目录：187 个自包含单文件 HTML（133 个干净室重写 + 54 个 UI Moments MIT 衍生）。这里的 `index.html` 是可直接双击的浏览器索引，`panel.html` 是两栏预览面板，`manifest.json` 是机器可读清单。安装插件、Agent 工具和仓库总览请看根目录 [README.md](https://github.com/KongQ-i/atomic-kit#readme)。
+给 DeepSeek Harness（DSH）的 Agent 就绪 UI 交互组件库的素材目录：190 个自包含单文件 HTML（136 个原创/干净室重写 + 54 个 UI Moments MIT 衍生）。这里的 `index.html` 是可直接双击的浏览器索引，`panel.html` 是两栏预览面板，`manifest.json` 是机器可读清单。安装插件、Agent 工具和仓库总览请看根目录 [README.md](https://github.com/KongQ-i/atomic-kit#readme)。
 
 每个 `.html` 是一个**自包含**控件：无外部文件、无依赖、无网络请求，保存下来双击就能跑。
 
 ## 来源与许可
 
-交互描述参考 [DawnUI](https://github.com/csuyincs-creator/dawnui)（csuyincs-creator，PolyForm Noncommercial 1.0.0）。本目录**未使用其任何代码**——只读它的行为描述作为功能规格，实现全部重写，因此以 **MIT** 授权，可商用。
+controls/ … mechanisms/ 的 133 个交互描述参考 [DawnUI](https://github.com/csuyincs-creator/dawnui)（csuyincs-creator，PolyForm Noncommercial 1.0.0）。本目录**未使用其任何代码**——只读它的行为描述作为功能规格，实现全部重写，因此以 **MIT** 授权，可商用。v1.2.0 新增的命令面板、模态对话框、六位验证码 3 个，对照通用交互模式独立实现，同样是 MIT 原创件。
 
 ## 约定
 
@@ -20,6 +20,17 @@
 | 排版 | 字号 ≥12px、正文对比 ≥4.5:1、触控目标 ≥44px、不叠字、不断行、不溢出 |
 | 动效 | `--spring` 弹性；`prefers-reduced-motion: reduce` 下关掉过渡与循环 |
 | 安全 | 不用 `eval` / `new Function`；不 `innerHTML` 拼用户输入 |
+
+## v1.2.0 验证（2026-12-28，190 个组件）
+
+新增 3 个原创组件：`overlays/command-palette.html`（命令面板）、`overlays/modal-dialog.html`（模态对话框）、`inputs/otp-input.html`（中文名「六位验证码」，避开 `originals/code-shake` 已用的「验证码输入」）。三者均为 MIT 原创实现，不复制第三方源码；只新增这三个文件，未动旧组件。
+
+- 团队 QA 229 / 229 项通过：静态检查、三个新组件 × 五模式（390 浅 / 390 深 / 1280 / 320 / 390 reduced-motion）布局、行为与 axe-core。
+- axe-core（wcag2a / 2aa / 21a / 21aa / 22aa）：命令面板浅深色关闭+打开态、模态对话框浅深色关闭+打开态、六位验证码浅深色初始+错误态，均为 0 条违规。
+- 行为实测覆盖：命令面板筛选/方向键循环/Enter/Escape/遮罩/Tab 不逃逸/焦点归还/静止指针不改活动项；模态对话框默认焦点/焦点循环/取消与确认/Esc/遮罩/滚动锁恢复/可重复打开；六位验证码逐格输入/粘贴/自动填充/Backspace/方向键/Esc/错误态与成功态/重发。
+- 全库 190 个组件 × 5 种模式 = 950 次加载：标题均非空、0 console error / pageerror、0 外链请求；新增 3 页在 320 宽无横向溢出、390×844 单屏、可见文字 ≥12px、可见交互目标 ≥44px。
+- 工具与页面检索：`atomic_kit find`、`kit/index.html`、`kit/panel.html` 均可按 `tags` 搜到「弹窗」「验证码」「OTP」「命令面板」「cmdk」等。
+- 限制同仓库根 `RELEASE.md`：验证基于无头 Edge 与合成输入，不代表真实读屏/实体触屏/所有浏览器；旧 187 个组件沿用 1.1.2 深度审查，本轮只做加载回归。
 
 ## 自检记录（2026-12-12）
 
@@ -129,32 +140,32 @@
 |---|---|---|
 | `controls/` | 状态控件 · Controls | 18 |
 | `sliders/` | 滑块与刻度 · Sliders & Scales | 10 |
-| `inputs/` | 输入与编辑 · Inputs & Editing | 11 |
+| `inputs/` | 输入与编辑 · Inputs & Editing | 12 |
 | `pickers/` | 选择与排序 · Pickers & Sorting | 12 |
 | `nav/` | 导航与标签 · Navigation | 4 |
-| `overlays/` | 菜单与浮层 · Menus & Overlays | 12 |
+| `overlays/` | 菜单与浮层 · Menus & Overlays | 14 |
 | `feedback/` | 反馈与状态 · Feedback & Status | 13 |
 | `gestures/` | 拖拽与手势 · Drag & Gestures | 12 |
 | `motion/` | 加载与动效 · Loading & Motion | 29 |
 | `mechanisms/` | 机械与模拟 · Mechanics & Simulation | 12 |
 | `originals/` | UI Moments 原版 · Originals（MIT 衍生） | 54 |
 
-合计 187（133 + 54）。分类是「这个组件主要解决什么」的单一归属，不按来源、不按动画类型；跨类的（例如带拖拽的开关）按主要交互归类。
+合计 190（136 + 54）。分类是「这个组件主要解决什么」的单一归属，不按来源、不按动画类型；跨类的（例如带拖拽的开关）按主要交互归类。
 
-早期验收方式：`preview_page` + `check_design`，三种尺寸（375×667、390×844、430×932）亮色全量通过，零问题才算「已验证」（这是第一轮 136 个时的历史做法；当前 187 个的结果见上面的全量审查）。`spotlight-hint` 在 375×667 下高 722px 会滚 55px，其余 32 个三种尺寸均一屏。
+早期验收方式：`preview_page` + `check_design`，三种尺寸（375×667、390×844、430×932）亮色全量通过，零问题才算「已验证」（这是第一轮 136 个时的历史做法；187 个时的结果见上面的全量审查；190 个时的结果见下方「v1.2.0 验证」）。`spotlight-hint` 在 375×667 下高 722px 会滚 55px，其余 32 个三种尺寸均一屏。
 
 ## 完整清单
 
 不再在 README 里维护逐条表格——两份机器可读的清单跟着文件一起走：
 
-- `index.html`：187 个组件的可视化索引，按分类分组，可搜索。
+- `index.html`：190 个组件的可视化索引，按分类分组，可搜索（含关键词别名）。
 - `panel.html`：与 DSH 插件面板一致的两栏浏览界面（左分类收起列表 + 右实时预览）。
-- `manifest.json`：每条含 `path` / `slug` / `category` / `group` / 中英文名，`originals/` 的条目另带 `license` 与 `source`。
+- `manifest.json`：每条含 `path` / `slug` / `category` / `group` / 中英文名 / `license` / `source`；命令面板、模态对话框、六位验证码等条目带 `tags` 检索别名。
 
 ## originals/ 与许可
 
 `originals/` 的 54 个是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版的拆分件：36 个控件从上游 6 个分组页按控件切开、18 个加载动效由上游 `motifs.mjs` 定义生成宿主页。标记、样式、脚本沿用上游实现，每文件头部保留 `Derived from guanmo-ai/ui-moments` 注释。
 
-其余 133 个是对 DawnUI（PolyForm Noncommercial）的干净室重写，未使用其代码。两批合并后整体仍是 MIT，分发时保留 `LICENSE` 与 `NOTICE-ORIGINALS.md` 即可。
+其余 136 个里，133 个是对 DawnUI（PolyForm Noncommercial）行为描述的干净室重写（未使用其代码），3 个是 v1.2.0 新增的原创实现。合并后整体仍是 MIT，分发时保留 `LICENSE` 与 `NOTICE-ORIGINALS.md` 即可。
 
-合计 **187 个**：133 个干净室重写 + 54 个 UI Moments 原版。其中第一批 33 个（set07 Instruments）+ 第二批 103 个，减去复核后删除的 3 个。DawnUI 的 180 个里可重写的部分已全部以 MIT 覆盖（其余 41 个与 ui-moments 原版重复，直接用原版）。
+2026-12-17 时合计 **187 个**：133 个干净室重写 + 54 个 UI Moments 原版。其中第一批 33 个（set07 Instruments）+ 第二批 103 个，减去复核后删除的 3 个。DawnUI 的 180 个里可重写的部分已全部以 MIT 覆盖（其余 41 个与 ui-moments 原版重复，直接用原版）。v1.2.0 新增 3 个原创件后合计 **190 个**（136 + 54）。

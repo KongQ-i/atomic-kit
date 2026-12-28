@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="dsh-design" content="web">
-<title>Atomic · 187 个交互组件</title>
+<title>Atomic · 190 个交互组件</title>
 <style>
   :root {
     --page: #f4f4f5; --surface: #fff; --raised: #ececee;
@@ -74,9 +74,9 @@
 <body>
 <header>
   <div class="bar">
-    <h1>Atomic<span>187 个交互组件</span></h1>
+    <h1>Atomic<span>190 个交互组件</span></h1>
     <label class="search">
-      <input type="search" id="q" placeholder="按名称或分类筛选，如 开关、滑块、上传" aria-label="按名称筛选组件">
+      <input type="search" id="q" placeholder="按名称或关键词筛选，如 开关、滑块、弹窗" aria-label="按名称或关键词筛选组件">
     </label>
   </div>
 </header>
@@ -123,7 +123,7 @@
   </section>
 
   <section class="group">
-    <h2>输入与编辑 · Inputs &amp; Editing <span class="count">11</span></h2>
+    <h2>输入与编辑 · Inputs &amp; Editing <span class="count">12</span></h2>
     <ul class="grid">
       <li><a href="inputs/count-ring.html"><b>字数环</b><span>Count Ring</span></a></li>
       <li><a href="inputs/find-bar.html"><b>查找栏</b><span>Find Bar</span></a></li>
@@ -131,6 +131,7 @@
       <li><a href="inputs/ghost-complete.html"><b>幽灵补全</b><span>Ghost Complete</span></a></li>
       <li><a href="inputs/hotkey-recorder.html"><b>快捷键录制</b><span>Hotkey Recorder</span></a></li>
       <li><a href="inputs/inline-edit.html"><b>就地编辑</b><span>Inline Edit</span></a></li>
+      <li><a href="inputs/otp-input.html" data-tags="验证码 OTP 2FA 短信验证码 one-time-code code input verification"><b>六位验证码</b><span>OTP Input</span></a></li>
       <li><a href="inputs/set04-02-rubber-search.html"><b>橡皮搜索框</b><span>Rubber Search</span></a></li>
       <li><a href="inputs/set06-19-rack-focus-search.html"><b>对焦搜索</b><span>Rack Focus Search</span></a></li>
       <li><a href="inputs/set08-11-field-check.html"><b>输入校验</b><span>Field Check</span></a></li>
@@ -168,9 +169,11 @@
   </section>
 
   <section class="group">
-    <h2>菜单与浮层 · Menus &amp; Overlays <span class="count">12</span></h2>
+    <h2>菜单与浮层 · Menus &amp; Overlays <span class="count">14</span></h2>
     <ul class="grid">
+      <li><a href="overlays/command-palette.html" data-tags="命令面板 命令 快捷命令 ⌘K Cmd K command palette cmdk fork"><b>命令面板</b><span>Command Palette</span></a></li>
       <li><a href="overlays/intent-tooltip.html"><b>意图提示</b><span>Intent Tooltip</span></a></li>
+      <li><a href="overlays/modal-dialog.html" data-tags="弹窗 模态框 对话框 确认 dialog modal popup"><b>模态对话框</b><span>Modal Dialog</span></a></li>
       <li><a href="overlays/peek-link.html"><b>预览链接</b><span>Peek Link</span></a></li>
       <li><a href="overlays/safe-triangle-menu.html"><b>安全三角菜单</b><span>Safe-Triangle Menu</span></a></li>
       <li><a href="overlays/set04-29-menu-morph.html"><b>菜单变形</b><span>Menu Morph</span></a></li>
@@ -349,7 +352,8 @@
     groups.forEach(g => {
       let n = 0;
       g.querySelectorAll('li').forEach(li => {
-        const hit = !k || li.textContent.toLowerCase().includes(k);
+        const tags = (li.querySelector('a') && li.querySelector('a').dataset.tags) || li.dataset.tags || '';
+        const hit = !k || (li.textContent + ' ' + tags).toLowerCase().includes(k);
         li.hidden = !hit;
         if (hit) n++;
       });

@@ -1,8 +1,44 @@
-# Atomic 组件库 · 1.1.3
+# Atomic 组件库 · 1.2.0
 
-给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**187 个自包含单文件 HTML（133 个干净室重写 + 54 个 UI Moments MIT 衍生），功能与 1.1.2 相同，MIT 许可。** 本版是 GitHub 开源发布（<https://github.com/KongQ-i/atomic-kit>）前的合规与文档准备。
+给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**190 个自包含单文件 HTML（136 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版是 v1.2.0「产品补缺包」第一批：新增命令面板、模态对话框、六位验证码三个原创组件，并让 `find`、插件面板与浏览器索引支持关键词别名检索。
 
-## 1.1.3 变更（GitHub 开源发布准备）
+## 1.2.0 变更（产品补缺包 · 第一批）
+
+### 新增组件（187 → 190）
+
+- **命令面板 `overlays/command-palette.html`**（slug `command-palette`，MIT，original implementation）：`Ctrl/⌘+K` 唤起；输入筛选 7 条命令；combobox/listbox + `aria-activedescendant` 模式，方向键循环、Home/End、Enter 执行、Escape/遮罩/关闭按钮关闭，关闭后焦点归还触发元素；空态、IME 组合保护、指针 hover 不抢输入焦点、静止指针不会改活动项。
+- **模态对话框 `overlays/modal-dialog.html`**（slug `modal-dialog`，MIT，original implementation）：离开未保存编辑页前的确认；原生 `<dialog>.showModal()`；默认焦点在「继续编辑」；Tab/Shift+Tab 显式循环、focusin 兜底；Esc/遮罩/取消/确认统一关闭流程；滚动锁在关闭后恢复、可重复打开、焦点归还、状态播报。
+- **六位验证码 `inputs/otp-input.html`**（slug `otp-input`，中文名特意避开既有 `originals/code-shake` 的「验证码输入」；MIT，original implementation）：6 个独立输入格；逐格自动前进、整串粘贴/自动填充分发、仅数字；Backspace 在当前格有值时清空当前格、空格时回上一格并清空，另支持 Delete、←/→、Home/End、Enter 提交、Esc 清空；缺位提交进错误态（`aria-invalid`、焦点到第一个空格、抖动）；填满提交进成功态；重新发送清空并播报；320 宽每格仍 ≥44px。
+- 三个文件均自包含、无外链、无依赖、无 `eval`/`new Function`；沿用现有亮暗令牌与 `prefers-reduced-motion` 关闭打开动画/抖动/过渡。**原有 187 个组件 HTML 与 1.1.3 逐字节相同，未改动。**
+
+### 检索与元数据
+
+- `kit/manifest.json` 三条新记录带 `license: "MIT"`、`source: "original implementation"` 与 `tags` 别名数组。`atomic_kit find`（`index.js`）、DSH 底栏面板（`client.js`）、浏览器索引（`kit/index.html`）与独立面板（`kit/panel.html`）都支持按 `tags` 搜索，例如「弹窗」「模态框」「对话框」「验证码」「OTP」「2FA」「命令面板」「⌘K」「cmdk」「fork」。
+- `kit/panel.html` 的内嵌 DATA 由 `kit/manifest.json` 同步生成；`kit/index.html` 静态条目与分类计数更新；inputs 11 → 12、overlays 12 → 14、合计 187 → 190。
+
+### 文档与版本
+
+- `package.json`、`kit/manifest.json` 升到 **1.2.0**；`locale/*.json`、`docs/DETAIL.md`、`README.md`、`kit/README.md`、`kit/如何分享.md` 同步 1.2.0 / 190 / 136+54。
+- 新增 `docs/v1.2.0-spec.md`：固化七个候选组件的场景、状态机、键盘、ARIA 与验收点（3 个首批 + Undo Toast、Swipe Actions Row、Date Range Picker、Scrollspy Section Nav 4 个下一批候选）。
+- `dist/atomic-kit-all-1.2.0.zip` 重新生成并删除 1.1.3 旧包；1.1.3 的发布准备与验证记录保留在本文件下方作为历史。
+
+## 1.2.0 验证记录（2026-12-28）
+
+环境：Windows、无头 Edge、`playwright-core 1.66.1`、`axe-core 4.14.1`；测试脚本在会话工作区临时运行，未放入发布包。
+
+- **团队 QA：229 / 229 项通过**，覆盖静态检查、三个新组件 × 五种模式布局、交互行为、axe 与全库加载回归。
+- **静态**：三个新文件各只有一个内联 `<script>` 且语法可编译；无重复 id、无外链资源、无 `eval`/`new Function`；静态 `aria-controls` / `aria-labelledby` / `aria-describedby` / `aria-activedescendant` 引用均可解析；每条新 manifest 记录都有 MIT / original implementation / tags；manifest 190 条路径全部存在、slug 唯一、HTML 数 190。
+- **布局五模式**（390×844 浅色、390×844 深色、1280×900 桌面、320×568 窄屏、390×844 reduced-motion）：三个新页面无横向溢出；390×844 下均为单屏；可见文字最小 12px；可见按钮/输入 ≥44×44px；0 console error / pageerror；0 外链请求。六位验证码在 320 宽下每格约 45.3×48px。
+- **命令面板行为**：按钮与 `Ctrl+K` 打开、打开后焦点在输入框且查询重置；「设置」与 `settings` 均命中 `open-settings`；无结果时显示空态、`aria-expanded=false`、移除 `aria-activedescendant`、列表隐藏并播报；方向键循环、Home/End、Enter、Escape、关闭按钮、遮罩点击、Tab/Shift+Tab 不逃逸；hover 更新活动项但不抢焦点；**静止指针 300ms 后活动项仍为首项**；点击/Enter 执行后关闭并把焦点归还触发元素。
+- **模态对话框行为**：首次加载不自动打开；点击后 `showModal`、焦点落在「继续编辑」、背景按钮被遮罩挡住、`body` 滚动锁；Tab/Shift+Tab 只在两个按钮间循环；Escape、遮罩、取消按钮、确认按钮四条路径均关闭、更新 `#status`、归还焦点到 `#open-dialog`、恢复滚动锁；可重复打开；确认/取消文案正确。
+- **六位验证码行为**：逐格键入 `246810` 落格与焦点前进正确；填满消息与 Enter 成功态、`aria-invalid=false`；点击已填格后 Backspace 能退出成功态；重发清空并聚焦第一格；合成粘贴 `12-34 56` 得到 `123456` 且播报「已粘贴 6 位数字」；`insertText('987654')` 自动填充分发正确；空格 Backspace 回上一格并清空；Delete/←/→/Home/End/Escape 正常；Esc 后消息复位；非数字被拦；缺 3 位提交进错误态（空格 `aria-invalid=true`、聚焦第一个空格、消息与 status 一致），补齐后成功。
+- **axe-core**（WCAG 标签：wcag2a / wcag2aa / wcag21a / wcag21aa / wcag22aa）：命令面板浅/深色关闭态 + 打开态、模态对话框浅/深色关闭态 + 打开态、六位验证码浅/深色初始态 + 错误态，全部 **0 条违规**。
+- **reduced-motion**：命令面板打开动画为 `none`；模态对话框与面板动画为 `none`；六位验证码错误抖动为 `none`、输入格与按钮过渡为 0s。
+- **全库回归**：190 个组件 × 5 种模式 = 950 次加载，标题均为非空，0 console error / pageerror、0 外链请求；既有组件文件未改。
+- **工具与页面检索**：mock DSH 上下文加载 `index.js`，`atomic_kit` 的 `find` 按「弹窗」「模态框」「对话框」「modal」「popup」「验证码」「OTP」「2FA」「one-time-code」「命令面板」「⌘K」「cmdk」「fork」命中所属新组件；`list inputs` / `list overlays` 计数 12 / 14；`list` 共 190 条；三个 `get` 返回完整源码、正确路径与 MIT 提示；常驻提示/技能/工具描述计数为 190。`kit/index.html` 与 `kit/panel.html` 在浏览器中检索新标签、空态与面板预览均通过。
+- **限制**：行为与 axe 验证仅覆盖上述无头 Edge 与合成输入环境，不代表真实读屏、实体触屏或所有浏览器/设备组合；既有 187 个组件的 axe、键盘/指针/触摸与 reduced-motion 深度审查沿用 1.1.2 结果，本轮只做五模式加载回归，未重跑旧组件的全量行为探针。spec 中下一批 4 个组件尚未实现。
+
+## 1.1.3 变更（历史记录：GitHub 开源发布准备）
 
 - **许可**：新增根目录标准 MIT `LICENSE`（Copyright (c) 2026 KongQ-i），`kit/LICENSE` 同步为同一版权人；`kit/NOTICE-ORIGINALS.md` 原样复制为根 `NOTICE-ORIGINALS.md`，完整保留上游许可与来源。
 - **元数据**：`package.json` 升到 **1.1.3**，补 `license`、`author`、`repository`、`homepage`、`bugs`、`keywords`，`files` 增加 `LICENSE`、`NOTICE-ORIGINALS.md`、`README.md`、`RELEASE.md`、`scripts`，新增 `build:release` 脚本；包名 `@local/atomic-kit`、`private: true`、`exports`、`dsh`、`cordis.patch.yml` 保持不变。`kit/manifest.json` 版本同步为 1.1.3 并更新 `builtAt`，187 条组件清单不变。没有 `kit/package.json`（版本元数据只有这两处）。
@@ -33,7 +69,7 @@
 - `index.js` 的常驻提示、技能正文、工具描述与 `category` 说明统一为 187 个组件并包含 `originals`；修复“引单浮层”笔误。
 - `docs/DETAIL.md`、`kit/README.md`、`kit/如何分享.md`、仓库 `README.md` 的计数、版本、压缩包名同步。
 
-## 验证记录
+## 1.1.3 验证记录（历史）
 
 验证方式与范围（1.1.2 全量审查，组件未改，结果沿用）：
 
@@ -50,18 +86,19 @@
 - `npm run build:release` 生成 `dist/atomic-kit-all-1.1.3.zip`，旧版 `atomic-kit-all-1.1.2.zip` 已删除；zip 内 `plugin/package.json`、3 份 `manifest.json` 均为 1.1.3，`LICENSE` 与 `NOTICE-ORIGINALS.md` 齐全。
 - 全目录公开文本（除 zip）扫描：无本机绝对路径、私有工作区引用、真实凭证或 API key/token 特征；测试样例文本保留。
 
-## 已知限制与遗留
+## 已知限制与遗留（当前）
 
-- 3 个窄屏 320px 横向溢出属低优先 P3；54 个上游衍生演示页无 `h1`（best-practice 提示）保持上游结构未改。
-- 验证限于无头 Edge 与合成输入，未覆盖所有浏览器/设备组合。
+- 3 个窄屏 320px 横向溢出属低优先 P3（1.1.2 遗留，本轮未改旧组件）；54 个上游衍生演示页无 `h1`（best-practice 提示）保持上游结构未改。
+- 验证限于无头 Edge 与合成输入，未覆盖真实读屏、实体触屏与所有浏览器/设备组合。
 - `atomic_kit` 是只读工具；预览 `iframe` 带 `sandbox`；底栏面板依赖 DSH Web 客户端。
 - 上游 UI Moments 完整源码只给公开链接，插件不联网下载。
+- v1.2.0 只实现了 `docs/v1.2.0-spec.md` 首批 3 个组件，其余 4 个候选（Undo Toast、Swipe Actions Row、Date Range Picker、Scrollspy Section Nav）尚未实现。
 
 ## 目录
 
 公开仓库本身是 DSH 可安装的插件根：`index.js`、`client.js`、`cordis.patch.yml`、`icon.svg`、`package.json`、`kit/`、`locale/`、`docs/`、`LICENSE`、`NOTICE-ORIGINALS.md`、`README.md`、`RELEASE.md`（维护者另有 `scripts/`）。在 DSH 里通过插件索引安装，或用「添加插件 → 选本地目录」指向仓库根目录。
 
-`dist/atomic-kit-all-1.1.3.zip` 是给人工下载的离线合集（不进入 Git，随 GitHub Releases 提供），解压后的结构：
+`dist/atomic-kit-all-1.2.0.zip` 是给人工下载的离线合集（不进入 Git，随 GitHub Releases 提供），解压后的结构：
 
 | 目录 | 面向 | 用法 |
 |---|---|---|
@@ -78,14 +115,14 @@
 npm run build:release      # node scripts/build-release.mjs
 ```
 
-Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.1.3）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
+Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.2.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
 
-## 组件（187）
+## 组件（190）
 
-`controls/` 18 · `sliders/` 10 · `inputs/` 11 · `pickers/` 12 · `nav/` 4 · `overlays/` 12 · `feedback/` 13 · `gestures/` 12 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
+`controls/` 18 · `sliders/` 10 · `inputs/` 12 · `pickers/` 12 · `nav/` 4 · `overlays/` 14 · `feedback/` 13 · `gestures/` 12 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
 
 各分类的组件举例与完整说明见根目录 [`README.md`](README.md)、机器可读清单 `kit/manifest.json` 与可视化索引 `kit/index.html`。更早的 136 个组件时的排查与视觉巡检记录见 `kit/README.md`（历史段落，不代表当前版本）。
 
 ## 许可
 
-整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。133 个是 DawnUI 行为描述的干净室重写；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。本次只修改本仓库的 `kit/originals/` 工作副本，未改动任何上游仓库。
+整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。136 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，3 个是 v1.2.0 新增的原创实现；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。

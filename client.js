@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
       en: {
         button: 'Components',
         title: 'Atomic components',
-        search: 'Filter by name, e.g. switch, upload',
+        search: 'Filter by name or keyword, e.g. switch, modal, OTP',
         copy: 'Copy source',
         copied: 'Copied',
         openTab: 'Open in new tab',
@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
       zh: {
         button: '组件库',
         title: 'Atomic 组件库',
-        search: '按名称筛选，如 开关、上传',
+        search: '按名称或关键词筛选，如 开关、弹窗、验证码',
         copy: '复制源码',
         copied: '已复制',
         openTab: '新标签打开',
@@ -237,8 +237,12 @@ window.__ModuleLoader__.load({
 
       const render = () => {
         const k = input.value.trim().toLowerCase();
-        const shown = (meta ? meta.components : []).filter((c) =>
-          !k || (c.name.zh + ' ' + c.name.en + ' ' + c.slug + ' ' + c.category + ' ' + (c.group || '')).toLowerCase().includes(k));
+        const shown = (meta ? meta.components : []).filter((c) => {
+          if (!k) return true;
+          const haystack = [c.name && c.name.zh, c.name && c.name.en, c.slug, c.category, c.group, ...(Array.isArray(c.tags) ? c.tags : [])]
+            .filter(Boolean).join(' ').toLowerCase();
+          return haystack.includes(k);
+        });
         const scrollTop = list.scrollTop;
         list.textContent = '';
         count.textContent = shown.length + ' / ' + (meta ? meta.components.length : 0);

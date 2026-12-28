@@ -1,8 +1,8 @@
 # 来源与许可 / Sources and licenses
 
-本组件库（atomic-kit）包含两批组件，许可都是 MIT，但来源与做法不同。
+本组件库（atomic-kit）包含三批组件，许可都是 MIT，但来源与做法不同。
 
-This component library (atomic-kit) contains two batches. Both are MIT, but their provenance differs.
+This component library (atomic-kit) contains three groups. All are MIT, but their provenance differs.
 
 ## 1. 干净室重写（133 个，10 个分类目录）
 
@@ -12,7 +12,17 @@ Clean-room rewrites — 133 components in 10 category directories.
 - **未使用其任何代码**：只读它的行为描述作为功能规格，实现全部重写，因此可以 MIT 授权并商用。
 - Behavior descriptions reference DawnUI (PolyForm Noncommercial 1.0.0). No DawnUI code is used; implementations are original. Licensed MIT.
 
-## 2. UI Moments 原版（54 个，`originals/` 目录）
+## 2. v1.2.0 原创实现（3 个，MIT）
+
+v1.2.0 originals — 3 components, MIT.
+
+- `overlays/command-palette.html`（命令面板）
+- `overlays/modal-dialog.html`（模态对话框）
+- `inputs/otp-input.html`（六位验证码，slug `otp-input`）
+- 对照通用交互模式与公开行为规格独立实现，未借用任何第三方源码；`manifest.json` 中 `license: "MIT"`、`source: "original implementation"`。
+- Independently implemented from common interaction patterns and public behavior specifications; no third-party source code was used.
+
+## 3. UI Moments 原版（54 个，`originals/` 目录）
 
 Upstream originals — 54 components in `originals/`.
 

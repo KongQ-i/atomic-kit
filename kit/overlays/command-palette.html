@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="dsh-design" content="web">
+<title>命令面板 · Command Palette</title>
+<meta name="description" content="输入筛选命令，用方向键选择，按回车执行。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 22px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.65; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+  }
+  .workbench { border: 1px solid var(--rail); border-radius: 12px; padding: 12px; }
+  .workbench__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+  .workbench__title { margin: 0; font-size: var(--fs-body); font-weight: 650; }
+  .dots { display: inline-flex; gap: 5px; }
+  .dots i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
+  .last { margin: 0; min-width: 0; min-height: 20px; font-size: var(--fs-body); color: var(--ink); overflow-wrap: anywhere; }
+  .open-row { display: flex; justify-content: flex-start; margin-top: 14px; }
+  .open {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 44px;
+    padding: 0 12px; border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink); font: 600 var(--fs-body)/1.4 var(--font);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background .18s, border-color .18s;
+  }
+  .open:hover { background: var(--raised); border-color: var(--ink-3); }
+  .open:active { background: var(--accent-soft); }
+  .open:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .keycaps { display: inline-flex; gap: 4px; margin-left: auto; }
+  .keycaps kbd {
+    display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); color: var(--ink-2);
+    font: 500 var(--fs-cap)/1 var(--font); white-space: nowrap;
+  }
+  .hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+    margin: 12px 0 0; font-size: var(--fs-cap); line-height: 1.7; color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .status { margin: 6px 0 0; min-height: 20px; font-size: var(--fs-body); line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
+
+  .palette {
+    width: min(420px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 48px); max-height: calc(100vh - 48px);
+    margin: 8vh auto auto; margin-top: max(8vh, 24px); margin-top: max(8dvh, 24px);
+    padding: 0; overflow: hidden; overflow: clip;
+    color: var(--ink); background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 16px; box-shadow: var(--shadow);
+  }
+  .palette[open] { display: flex; flex-direction: column; animation: palette-in 180ms var(--spring) both; }
+  .palette::backdrop { background: rgba(0, 0, 0, .42); }
+  @keyframes palette-in {
+    from { transform: translateY(8px); }
+    to { transform: translateY(0); }
+  }
+  .search { display: flex; flex: none; align-items: center; gap: 6px; min-width: 0; padding: 8px 6px 8px 12px; border-bottom: 1px solid var(--rail); }
+  .search-icon { flex: none; width: 16px; height: 16px; color: var(--ink-2); pointer-events: none; }
+  .search-icon svg { display: block; width: 16px; height: 16px; }
+  .search input {
+    flex: 1; min-width: 0; min-height: 44px; padding: 0 2px;
+    border: 0; border-radius: 6px; background: transparent; color: var(--ink);
+    font: 400 var(--fs-body) var(--font); caret-color: var(--ink);
+  }
+  .search input::placeholder { color: var(--ink-2); opacity: 1; }
+  .search input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .palette-close {
+    flex: none; display: inline-grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px;
+    padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2);
+    cursor: pointer; transition: background .18s, color .18s;
+  }
+  .palette-close:hover { background: var(--raised); color: var(--ink); }
+  .palette-close:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .palette-close svg { display: block; width: 16px; height: 16px; }
+  .palette [hidden] { display: none !important; }
+  .palette-list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 6px; list-style: none; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .palette-list:focus { outline: none; }
+  .command {
+    display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 9px;
+    border-radius: 9px; border-left: 3px solid transparent; color: var(--ink); cursor: pointer;
+    transition: background .12s, border-color .12s;
+  }
+  .command + .command { margin-top: 2px; }
+  .command:hover { background: var(--raised); }
+  .command.is-active, .command.is-active:hover { background: var(--accent-soft); border-left-color: var(--ink); }
+  .command__icon { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--ink-2); }
+  .command__icon svg { display: block; width: 18px; height: 18px; }
+  .command.is-active .command__icon { color: var(--ink); }
+  .command__name { flex-shrink: 0; min-width: 0; font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
+  .command__en { margin-left: auto; padding-left: 6px; text-align: right; color: var(--ink-2); font-size: var(--fs-cap); overflow-wrap: anywhere; }
+  .palette-empty {
+    flex: none; margin: 0; padding: 26px 16px 30px;
+    color: var(--ink-2); font-size: var(--fs-body); text-align: center;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
+  @media (max-width: 360px) {
+    body { padding-right: 12px; padding-left: 12px; }
+    .card { padding: 12px; }
+    .command { padding-right: 7px; padding-left: 7px; gap: 7px; }
+    .command__name { font-size: var(--fs-cap); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .palette[open] { animation: none !important; }
+    .open, .palette-close, .command { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>命令面板</h1>
+  <p class="lede">按 Ctrl/⌘ K 唤起，输入筛选，方向键选，回车执行。</p>
+
+  <section class="card">
+    <div class="workbench">
+      <div class="workbench__head">
+        <p class="workbench__title">工作台</p>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <p class="last" id="last-action">还没有执行命令</p>
+    </div>
+    <div class="open-row">
+      <button class="open" id="open-palette" type="button" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+        <span>打开命令面板</span>
+        <span class="keycaps" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+      </button>
+    </div>
+    <p class="hint"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>Enter</kbd> 执行 <kbd>Esc</kbd> 关闭</p>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<dialog class="palette" id="palette" aria-label="命令面板">
+  <div class="search">
+    <span class="search-icon" aria-hidden="true">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <circle cx="8.5" cy="8.5" r="5"></circle><path d="m12.5 12.5 4 4"></path>
+      </svg>
+    </span>
+    <input id="palette-input" type="text" role="combobox" aria-label="筛选命令"
+           placeholder="输入命令或关键词" autocomplete="off" autocapitalize="off" spellcheck="false"
+           aria-autocomplete="list" aria-expanded="true" aria-controls="palette-list">
+    <button class="palette-close" id="palette-close" type="button" aria-label="关闭命令面板">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="m3.5 3.5 9 9M12.5 3.5l-9 9"></path>
+      </svg>
+    </button>
+  </div>
+  <ul class="palette-list" id="palette-list" role="listbox" aria-label="命令"></ul>
+  <p class="palette-empty" id="palette-empty" hidden>没有匹配的命令</p>
+  <p class="sr-only" id="palette-live" role="status" aria-live="polite" aria-atomic="true"></p>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+  const COMMANDS = Object.freeze([
+    { id: 'new-doc', zh: '新建文档', en: 'New document', keywords: '新建 创建 文档 new create' },
+    { id: 'search-docs', zh: '搜索文档', en: 'Search docs', keywords: '搜索 查找 文档 文件 search find docs' },
+    { id: 'toggle-theme', zh: '切换深浅外观', en: 'Toggle appearance', keywords: '切换 外观 主题 深浅 暗色 亮色 theme dark light' },
+    { id: 'open-settings', zh: '打开设置', en: 'Open settings', keywords: '打开 设置 偏好 配置 settings preferences' },
+    { id: 'invite-member', zh: '邀请成员', en: 'Invite member', keywords: '邀请 成员 协作 同事 invite member' },
+    { id: 'copy-link', zh: '复制当前链接', en: 'Copy link', keywords: '复制 当前 链接 share link' },
+    { id: 'shortcuts', zh: '查看快捷键', en: 'Keyboard shortcuts', keywords: '查看 快捷键 帮助 shortcuts keys' }
+  ]);
+  const HAYSTACKS = COMMANDS.map(command => [command.zh, command.en, command.keywords].join(' ').toLowerCase());
+  const ICONS = Object.freeze({
+    'new-doc': '<path d="M9 4h6v16H5V8l4-4Zm0 0v4H5m4 6h4m-4 3h4"/>',
+    'search-docs': '<circle cx="8" cy="8" r="4"/><path d="m11 11 5 5"/>',
+    'toggle-theme': '<circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v1.7m0 11.6v1.7M2.5 10h1.7m11.6 0h1.7M4.7 4.7l1.2 1.2m8.2 8.2 1.2 1.2m0-10.6-1.2 1.2m-8.2 8.2-1.2 1.2"/>',
+    'open-settings': '<path d="M4 5h12M4 10h12M4 15h12"/><circle cx="7" cy="5" r="1.5" fill="var(--surface)"/><circle cx="13" cy="10" r="1.5" fill="var(--surface)"/><circle cx="8.5" cy="15" r="1.5" fill="var(--surface)"/>',
+    'invite-member': '<circle cx="8" cy="6.5" r="3"/><path d="M2.8 17v-1.5a4.3 4.3 0 0 1 3-4m5.4 0a4.3 4.3 0 0 1 2 3.6M15 13v5m-2.5-2.5h5"/>',
+    'copy-link': '<path d="M8 7.5 6.2 9.3a2 2 0 0 0 2.8 2.8l1.2-1.2m1.8-3 1.8-1.8a2 2 0 0 1 2.8 2.8l-1.8 1.8M7.5 12.5l5-5"/>',
+    shortcuts: '<rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M6 8h.1M9 8h.1m3 0h.1m-6 3h8"/>'
+  });
+
+  const dialog = document.getElementById('palette');
+  const input = document.getElementById('palette-input');
+  const list = document.getElementById('palette-list');
+  const empty = document.getElementById('palette-empty');
+  const closeButton = document.getElementById('palette-close');
+  const live = document.getElementById('palette-live');
+  const openButton = document.getElementById('open-palette');
+  const lastAction = document.getElementById('last-action');
+  const status = document.getElementById('status');
+
+  let isOpen = false;
+  let active = 0;
+  let matches = COMMANDS;
+  let returnFocus = null;
+  let composition = false;
+  let currentQuery = '';
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function buildCommands() {
+    const fragment = document.createDocumentFragment();
+    for (const command of COMMANDS) {
+      const item = element('li', 'command');
+      item.id = 'cmd-' + command.id;
+      item.dataset.command = command.id;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', 'false');
+      const icon = element('span', 'command__icon');
+      icon.setAttribute('aria-hidden', 'true');
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 20 20');
+      svg.setAttribute('fill', 'none');
+      // Only the fixed icon paths above enter SVG markup; command data uses text nodes.
+      svg.innerHTML = ICONS[command.id];
+      icon.append(svg);
+      item.append(icon, element('span', 'command__name', command.zh), element('span', 'command__en', command.en));
+      fragment.append(item);
+    }
+    list.replaceChildren(fragment);
+  }
+
+  function syncActive(scroll) {
+    const next = matches[active];
+    const nextItem = next ? document.getElementById('cmd-' + next.id) : null;
+    Array.from(list.children).forEach((item) => {
+      const on = item === nextItem;
+      item.classList.toggle('is-active', on);
+      item.setAttribute('aria-selected', String(on));
+    });
+    if (nextItem) input.setAttribute('aria-activedescendant', nextItem.id);
+    else input.removeAttribute('aria-activedescendant');
+    if (scroll && nextItem) nextItem.scrollIntoView({ block: 'nearest' });
+  }
+
+  function filterCommands(announce) {
+    if (!isOpen) return;
+    const query = input.value.trim().toLowerCase();
+    if (query === currentQuery && matches === COMMANDS) return;
+    currentQuery = query;
+    matches = query ? COMMANDS.filter((_, index) => HAYSTACKS[index].includes(query)) : COMMANDS;
+    active = 0;
+    for (const command of COMMANDS) {
+      const item = document.getElementById('cmd-' + command.id);
+      const visible = matches.includes(command);
+      item.hidden = !visible;
+      item.classList.remove('is-active');
+      item.setAttribute('aria-selected', 'false');
+    }
+    const hasMatches = matches.length > 0;
+    list.hidden = hasMatches !== true;
+    empty.hidden = hasMatches === true;
+    input.setAttribute('aria-expanded', String(hasMatches));
+    syncActive(false);
+    if (announce) live.textContent = hasMatches ? '找到 ' + matches.length + ' 条命令' : '没有匹配的命令';
+  }
+
+  function focusInput() {
+    input.focus({ preventScroll: true });
+    input.select();
+  }
+
+  function openPalette() {
+    if (isOpen) { focusInput(); return; }
+    isOpen = true;
+    const origin = document.activeElement;
+    returnFocus = origin instanceof HTMLElement && origin !== document.body && origin !== document.documentElement ? origin : null;
+    input.value = '';
+    currentQuery = '';
+    matches = COMMANDS;
+    active = 0;
+    composition = false;
+    live.textContent = '';
+    for (const command of COMMANDS) {
+      const item = document.getElementById('cmd-' + command.id);
+      item.hidden = false;
+      item.classList.remove('is-active');
+      item.setAttribute('aria-selected', 'false');
+    }
+    list.hidden = false;
+    empty.hidden = true;
+    input.setAttribute('aria-expanded', 'true');
+    dialog.showModal();
+    syncActive(false);
+    list.scrollTop = 0;
+    focusInput();
+  }
+
+  function closePalette() {
+    if (!isOpen) return;
+    isOpen = false;
+    composition = false;
+    const origin = returnFocus;
+    returnFocus = null;
+    if (dialog.open) dialog.close();
+    if (origin && origin.isConnected && !origin.matches(':disabled') && !origin.closest('[inert]') &&
+        origin.getClientRects().length > 0 && getComputedStyle(origin).visibility !== 'hidden') {
+      origin.focus({ preventScroll: true });
+    }
+    if (document.activeElement !== origin && !dialog.open) openButton.focus({ preventScroll: true });
+  }
+
+  function execute(index) {
+    const command = matches[index];
+    if (!isOpen || !command) return;
+    const result = '已执行：' + command.zh;
+    lastAction.textContent = result;
+    status.textContent = result;
+    closePalette();
+  }
+
+  function moveActive(index, scroll) {
+    if (!matches.length) return;
+    active = (index + matches.length) % matches.length;
+    syncActive(scroll);
+  }
+
+  function isShortcut(ev) {
+    return (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && (ev.code === 'KeyK' || ev.key.toLowerCase() === 'k');
+  }
+
+  buildCommands();
+  openButton.addEventListener('click', openPalette);
+  closeButton.addEventListener('click', closePalette);
+  dialog.addEventListener('cancel', (ev) => { ev.preventDefault(); closePalette(); });
+  dialog.addEventListener('close', closePalette);
+  // The dialog fills only its card's box. Clicks in the ::backdrop modal area target the dialog itself.
+  dialog.addEventListener('click', (ev) => { if (ev.target === dialog) closePalette(); });
+
+  input.addEventListener('compositionstart', () => { composition = true; });
+  input.addEventListener('compositionend', () => { composition = false; filterCommands(true); });
+  input.addEventListener('input', (ev) => { if (!isComposing(ev)) filterCommands(true); });
+  function isComposing(ev) {
+    return typeof InputEvent !== 'undefined' && ev instanceof InputEvent && ev.isComposing;
+  }
+
+  input.addEventListener('keydown', (ev) => {
+    if (!isOpen) return;
+    // Safari reports the final composition key with process before isComposing turns false.
+    if (ev.isComposing || ev.keyCode === 229 || composition) return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      execute(active);
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closePalette();
+    } else if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      moveActive(active + 1, true);
+    } else if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      moveActive(active - 1, true);
+    } else if (ev.key === 'Home' && !ev.shiftKey) {
+      ev.preventDefault();
+      moveActive(0, true);
+    } else if (ev.key === 'End' && !ev.shiftKey) {
+      ev.preventDefault();
+      moveActive(-1, true);
+    }
+  });
+
+  dialog.addEventListener('keydown', (ev) => {
+    if (!isOpen || ev.key !== 'Tab' || ev.isComposing || ev.keyCode === 229) return;
+    const controls = [closeButton, input];
+    ev.preventDefault();
+    const current = controls.indexOf(document.activeElement);
+    const step = ev.shiftKey ? -1 : 1;
+    controls[(current + step + controls.length) % controls.length].focus({ preventScroll: true });
+  });
+  dialog.addEventListener('focusin', (ev) => {
+    if (isOpen && ev.target === dialog) focusInput();
+  });
+
+  list.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+    if (ev.target instanceof Element && ev.target.closest('.command')) ev.preventDefault();
+  });
+  function hoverActive(ev) {
+    const item = ev.target instanceof Element ? ev.target.closest('.command') : null;
+    const index = item ? matches.findIndex(command => 'cmd-' + command.id === item.id) : -1;
+    if (index !== -1 && index !== active) moveActive(index, false);
+  }
+  list.addEventListener('pointermove', (ev) => { if (ev.pointerType !== 'touch') hoverActive(ev); });
+  list.addEventListener('click', (ev) => {
+    const item = ev.target instanceof Element ? ev.target.closest('.command') : null;
+    if (!item) return;
+    const index = matches.findIndex(command => 'cmd-' + command.id === item.id);
+    if (index !== -1) execute(index);
+  });
+
+  document.addEventListener('keydown', (ev) => {
+    if (!isShortcut(ev)) return;
+    ev.preventDefault();
+    if (isOpen) focusInput(); else openPalette();
+  });
+})();
+</script>
+</body>
+</html>

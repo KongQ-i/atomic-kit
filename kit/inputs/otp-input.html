@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>六位验证码 · OTP Input</title>
+<meta name="description" content="输入任意 6 位数字验证：逐格跳转，可粘贴整串验证码，支持退格、方向键和回车验证。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    display: grid; place-items: center; padding: 22px 18px; margin: 0;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    padding: 18px 16px; border: 1px solid var(--rail); border-radius: 18px;
+    background: var(--surface); box-shadow: var(--shadow);
+  }
+  .otp-form { margin: 0; }
+  .otp-form fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+  .otp-form legend { padding: 0; margin: 0; font-size: var(--fs-body); font-weight: 600; }
+  .otp-form__sent { margin: 2px 0 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .otp {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;
+    border-radius: 12px;
+  }
+  .otp.is-shake { animation: shake .34s cubic-bezier(.36, .07, .19, .97); }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-4px); }
+    45% { transform: translateX(4px); }
+    70% { transform: translateX(-3px); }
+    88% { transform: translateX(2px); }
+  }
+  .otp__digit {
+    width: 100%; min-width: 0; min-height: 48px; height: 48px; padding: 0;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-num)/1 var(--font); font-variant-numeric: tabular-nums; text-align: center;
+    appearance: none; -webkit-appearance: none; -webkit-tap-highlight-color: transparent;
+    caret-color: var(--ink);
+    transition: border-color .18s, background-color .18s, box-shadow .18s;
+  }
+  .otp__digit:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .otp.is-invalid .otp__digit { border-color: var(--ink-2); }
+  .otp.is-invalid .otp__digit[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--ink-2); }
+  .otp.is-valid .otp__digit,
+  .otp.is-valid .otp__digit[aria-invalid="false"] {
+    border-color: var(--ink); background: var(--accent-soft); box-shadow: none;
+  }
+  .otp.is-valid .otp__digit:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .otp-form__msg { margin: 8px 0 0; min-height: 20px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 20px; }
+  .otp-form__actions { display: flex; gap: 10px; margin-top: 12px; }
+  .otp-form__actions button {
+    flex: 1 1 0; min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--rail);
+    border-radius: 12px; color: var(--ink); background: var(--surface);
+    font: 600 var(--fs-body)/1 var(--font); cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color .18s, border-color .18s, box-shadow .18s;
+  }
+  .otp-form__actions .otp-form__submit { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+  .otp-form__actions button:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .otp-form__actions button:hover { border-color: var(--ink-2); }
+  .otp-form__actions .otp-form__submit:hover { border-color: var(--accent); background: var(--ink-2); }
+  .otp-form__actions button:active { transform: translateY(1px); }
+
+  .hint { margin: 12px 0 0; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.7; }
+  .status { margin: 9px 0 0; min-height: 20px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 20px; }
+
+  @media (max-width: 360px) {
+    body { padding: 22px 10px; }
+    .card { padding: 18px 8px; }
+    .otp { gap: 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .otp.is-shake { animation: none; }
+    .otp__digit, .otp-form__actions button { transition: none; }
+    .otp-form__actions button:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>六位验证码</h1>
+  <p class="lede">输入任意 6 位数字：逐格跳转、整串粘贴、退格、方向键。</p>
+
+  <section class="card">
+    <form class="otp-form" id="otp-form" novalidate>
+      <fieldset>
+        <legend>输入 6 位验证码</legend>
+        <p class="otp-form__sent">已发送至 138 **** 6210。</p>
+        <div class="otp" id="otp" role="group" aria-label="6 位验证码">
+          <input class="otp__digit" id="otp-1" name="otp-1" type="text" inputmode="numeric" pattern="[0-9]*" value="" autocomplete="one-time-code" aria-label="验证码第 1 位，共 6 位" aria-describedby="otp-msg" aria-invalid="false" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <input class="otp__digit" id="otp-2" name="otp-2" type="text" inputmode="numeric" pattern="[0-9]*" value="" autocomplete="off" aria-label="验证码第 2 位，共 6 位" aria-describedby="otp-msg" aria-invalid="false" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <input class="otp__digit" id="otp-3" name="otp-3" type="text" inputmode="numeric" pattern="[0-9]*" value="" autocomplete="off" aria-label="验证码第 3 位，共 6 位" aria-describedby="otp-msg" aria-invalid="false" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <input class="otp__digit" id="otp-4" name="otp-4" type="text" inputmode="numeric" pattern="[0-9]*" value="" autocomplete="off" aria-label="验证码第 4 位，共 6 位" aria-describedby="otp-msg" aria-invalid="false" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <input class="otp__digit" id="otp-5" name="otp-5" type="text" inputmode="numeric" pattern="[0-9]*" value="" autocomplete="off" aria-label="验证码第 5 位，共 6 位" aria-describedby="otp-msg" aria-invalid="false" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <input class="otp__digit" id="otp-6" name="otp-6" type="text" inputmode="numeric" pattern="[0-9]*" value="" autocomplete="off" aria-label="验证码第 6 位，共 6 位" aria-describedby="otp-msg" aria-invalid="false" autocapitalize="off" autocorrect="off" spellcheck="false">
+        </div>
+        <p class="otp-form__msg" id="otp-msg">还差 6 位。</p>
+      </fieldset>
+      <div class="otp-form__actions">
+        <button class="otp-form__submit" id="submit" type="submit">验证</button>
+        <button id="resend" type="button">重新发送</button>
+      </div>
+    </form>
+  </section>
+
+  <p class="hint">数字输入 · ←/→ 移动 · 退格回上一格 · 回车验证 · Esc 清空</p>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const form = document.getElementById('otp-form');
+  const group = document.getElementById('otp');
+  const inputs = Array.from(group.querySelectorAll('input.otp__digit'));
+  const msg = document.getElementById('otp-msg');
+  const status = document.getElementById('status');
+  const submitBtn = document.getElementById('submit');
+  const resendBtn = document.getElementById('resend');
+  const count = inputs.length;
+  const NUMBER = /^\d+$/;
+  const PHONE = '138 **** 6210';
+
+  const state = { invalid: false, valid: false };
+  const digits = () => inputs.map((input) => input.value).join('');
+  const filled = () => inputs.filter((input) => input.value !== '').length;
+  const firstEmpty = () => inputs.findIndex((input) => input.value === '');
+
+  function applyState() {
+    group.classList.toggle('is-invalid', state.invalid);
+    group.classList.toggle('is-valid', state.valid);
+    inputs.forEach((input) => {
+      input.setAttribute('aria-invalid', state.invalid && input.value === '' ? 'true' : 'false');
+    });
+  }
+
+  function refresh() {
+    msg.textContent = state.valid ? '验证通过。'
+      : filled() === count ? '6 位已填满，可以验证。'
+      : `还差 ${count - filled()} 位。`;
+    applyState();
+  }
+
+  function leaveFeedback() {
+    group.classList.remove('is-shake');
+    state.invalid = false;
+    state.valid = false;
+  }
+
+  function reset(announce) {
+    inputs.forEach((input) => { input.value = ''; });
+    leaveFeedback();
+    msg.textContent = '还差 6 位。';
+    applyState();
+    status.textContent = announce;
+  }
+
+  function write(start, text) {
+    const next = Array.from(text);
+    let last = -1;
+    for (let i = 0; i < next.length && start + i < count; i += 1) {
+      inputs[start + i].value = next[i];
+      last = start + i;
+    }
+    return last;
+  }
+
+  function focusFirstEmpty() {
+    const index = firstEmpty();
+    if (index !== -1) inputs[index].focus();
+  }
+
+  inputs.forEach((input, index) => {
+    input.addEventListener('input', (ev) => {
+      if (ev.isComposing) return;
+      leaveFeedback();
+      let text = input.value;
+      if (text.length > 1) {
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        // 插入符在已有一个数字之后时，连续键入会保留旧数字和插入的字符。
+        if (start === 2 && end === 2) text = input.value.slice(1);
+      }
+      text = text.replace(/\D/g, '');
+      input.value = '';
+      if (!text) { refresh(); return; }
+      write(index, text.slice(0, count - index));
+      const target = Math.min(index + text.length, inputs.length - 1);
+      inputs[target].focus();
+      refresh();
+    });
+
+    input.addEventListener('keydown', (ev) => {
+      if (ev.isComposing || ev.keyCode === 229 || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'Enter') return;
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        reset('已清空，请重新输入。');
+        inputs[0].focus();
+      } else if (ev.key === 'Backspace') {
+        ev.preventDefault();
+        leaveFeedback();
+        if (input.value !== '') {
+          input.value = '';
+        } else if (index > 0) {
+          inputs[index - 1].value = '';
+          inputs[index - 1].focus();
+        }
+        refresh();
+      } else if (ev.key === 'Delete') {
+        if (input.value === '') return;
+        ev.preventDefault();
+        leaveFeedback();
+        input.value = '';
+        refresh();
+      } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight' || ev.key === 'Home' || ev.key === 'End') {
+        ev.preventDefault();
+        const target = ev.key === 'ArrowLeft' ? (index - 1 + count) % count
+          : ev.key === 'ArrowRight' ? (index + 1) % count
+          : ev.key === 'Home' ? 0 : count - 1;
+        inputs[target].focus();
+      } else if (ev.key.length === 1 && !NUMBER.test(ev.key)) {
+        ev.preventDefault();
+      }
+    });
+
+    input.addEventListener('paste', (ev) => {
+      const text = ev.clipboardData ? ev.clipboardData.getData('text') : '';
+      if (!/\d/.test(text)) return;
+      ev.preventDefault();
+      leaveFeedback();
+      const last = write(index, text.replace(/\D/g, '').slice(0, count - index));
+      inputs[last].focus();
+      refresh();
+      status.textContent = `已粘贴 ${last - index + 1} 位数字。`;
+    });
+  });
+
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const value = digits();
+    group.classList.remove('is-shake');
+    if (value.length === count && /^\d{6}$/.test(value)) {
+      state.invalid = false;
+      state.valid = true;
+      msg.textContent = '验证通过。';
+      status.textContent = '验证通过，正在进入（演示）。';
+      applyState();
+      return;
+    }
+    state.valid = false;
+    state.invalid = true;
+    const missing = count - value.length;
+    const message = `还差 ${missing} 位，填满 ${count} 位再验证。`;
+    msg.textContent = message;
+    status.textContent = message;
+    applyState();
+    focusFirstEmpty();
+    void group.offsetWidth;
+    group.classList.add('is-shake');
+  });
+
+  group.addEventListener('animationend', (ev) => {
+    if (ev.target === group && ev.animationName === 'shake') group.classList.remove('is-shake');
+  });
+
+  resendBtn.addEventListener('click', () => {
+    reset(`验证码已重新发送至 ${PHONE}。`);
+    inputs[0].focus();
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
