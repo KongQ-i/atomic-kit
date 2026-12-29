@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>列表滑出操作 · Swipe Actions Row</title>
+<meta name="description" content="在文件行上左滑，露出归档与删除；每行可单独打开，删除或归档后能撤销。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #8b8b92;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, .07);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #8a8a92;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: rgba(250, 250, 250, .09);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    display: grid; place-items: center; min-height: 100dvh; margin: 0; padding: 24px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; min-width: 0; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+
+  .card {
+    min-width: 0; padding: 14px; background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 18px; box-shadow: var(--shadow);
+  }
+  ul { margin: 0; padding: 0; list-style: none; }
+
+  .row {
+    --offset: 0px;
+    position: relative; isolation: isolate; display: flex; flex-direction: column;
+    min-width: 0; min-height: 56px; border-radius: 14px; background: var(--surface);
+  }
+  .row:not(.is-open):not(.is-dragging) { overflow: hidden; }
+  .row + .row { margin-top: 6px; }
+  .row + .row::before {
+    content: ""; position: absolute; z-index: 2; top: 0; right: 0; left: 0;
+    height: 1px; background: var(--rail); pointer-events: none;
+  }
+  .row:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .row__actions {
+    position: absolute; z-index: 0; top: 0; right: 0; bottom: 0;
+    display: flex; width: 144px; overflow: hidden; border-radius: 14px;
+    visibility: hidden;
+  }
+  .row.is-open .row__actions, .row.is-dragging .row__actions { visibility: visible; }
+  .row__actions .row__action {
+    flex: 0 0 72px; width: 72px; min-width: 44px; min-height: 44px; padding: 0 4px;
+    border: 0; border-radius: 14px; background: var(--raised); color: var(--ink);
+    font: 600 var(--fs-body)/1 var(--font); text-align: center; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .row__actions .row__action--delete { background: var(--accent); color: var(--surface); }
+  .row__actions .row__action:hover, .row__actions .row__action:active { outline: 1px solid currentColor; outline-offset: -5px; }
+  .row__actions .row__action:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
+
+  .row__front {
+    position: relative; z-index: 1; display: flex; align-items: center; gap: 8px;
+    min-width: 0; min-height: 56px; border: 1px solid var(--rail); border-radius: 14px;
+    background: var(--surface); touch-action: pan-y; user-select: none; -webkit-user-select: none;
+    overflow-x: clip; overflow-y: visible;
+    transform: translateX(calc(var(--offset) * -1));
+    transition: transform 220ms cubic-bezier(.22, .8, .24, 1);
+  }
+  .row__front * { touch-action: pan-y; }
+  .row.is-dragging .row__front { transition: none; cursor: grabbing; }
+  .row.is-open .row__front { border-color: var(--ink-2); }
+  .row:not(.is-open):not(.is-dragging) .row__front { cursor: grab; }
+  .row:focus-within .row__front:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: 10px; }
+  .row.is-dragging { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .row.is-dragging .row__more { pointer-events: none; }
+
+  .row__icon {
+    flex: 0 0 36px; width: 36px; height: 44px; margin-left: 4px;
+    display: grid; place-items: center; border: 1px solid var(--rail); border-radius: 9px;
+    background: var(--raised); color: var(--ink-2);
+    font: 600 var(--fs-cap)/1 var(--font); letter-spacing: .01em;
+    opacity: clamp(0, calc(1 - var(--offset) / 120px), 1);
+    transition: opacity 160ms ease-out;
+  }
+  .row__name { flex: 1 1 auto; min-width: 0; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+  .row__more {
+    flex: 0 0 44px; width: 44px; height: 44px; margin-right: 3px; padding: 0;
+    display: inline-grid; place-items: center; border: 0; border-radius: 10px;
+    background: var(--surface); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms;
+  }
+  .row__more:hover { background: var(--raised); }
+  .row__more:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+  .row__more > span { display: inline-flex; align-items: center; gap: 3px; pointer-events: none; }
+  .row__more i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+
+  .empty { padding: 20px 4px; color: var(--ink-2); line-height: 1.6; overflow-wrap: anywhere; }
+  .card__footer {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    min-width: 0; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rail);
+  }
+  .undo-bar { flex: 1 1 160px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+  #undo-text { flex: 1 1 auto; min-width: 0; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.5; overflow-wrap: anywhere; }
+  .card__footer button {
+    flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-body)/1.15 var(--font); cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms, border-color 160ms;
+  }
+  .card__footer button:hover { background: var(--raised); border-color: var(--ink-2); }
+  .card__footer button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .card__footer .reset { flex: 1 0 auto; }
+  .card__footer .reset + button { flex: 0 0 auto; }
+
+  .hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 10px 0 0; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.7; }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); color: var(--ink-2);
+    font: 500 var(--fs-cap)/1.7 var(--font); text-align: center;
+  }
+  #status { margin: 8px 0 0; min-height: 18px; font-size: var(--fs-cap); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+
+  @media (max-width: 360px) {
+    body { padding: 20px 10px; }
+    .card { padding: 12px 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .row__front, .row__icon, .row__more, .card__footer button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>列表滑出操作</h1>
+  <p class="lede">在文件行上左滑露出归档与删除；键盘用行尾「更多操作」打开，Esc 关闭。</p>
+
+  <section class="card" aria-label="文件列表演示">
+    <ul id="file-list"></ul>
+    <p class="empty" id="empty" hidden>列表已清空</p>
+    <div class="card__footer">
+      <div class="undo-bar" id="undo-bar" hidden>
+        <span id="undo-text"></span>
+        <button id="undo-action" type="button">撤销</button>
+      </div>
+      <button class="reset" id="reset-demo" type="button">重置演示</button>
+    </div>
+  </section>
+
+  <p class="hint">左滑露出操作 · <kbd>Tab</kbd> 到「更多操作」打开 · <kbd>Esc</kbd> 关闭</p>
+  <p id="status" role="status" aria-live="polite" aria-atomic="true">共 4 个文件。</p>
+</main>
+
+<template id="row-template">
+  <li class="row">
+    <div class="row__actions" role="group" inert>
+      <button class="row__action row__action--archive" type="button">归档</button>
+      <button class="row__action row__action--delete" type="button">删除</button>
+    </div>
+    <div class="row__front" data-drag-handle>
+      <span class="row__icon" aria-hidden="true"></span>
+      <span class="row__name"></span>
+      <button class="row__more" type="button" aria-haspopup="true" aria-expanded="false" aria-label="更多操作"><span aria-hidden="true"><i></i><i></i><i></i></span></button>
+    </div>
+  </li>
+</template>
+
+<script>
+(() => {
+  'use strict';
+
+  const FILES = [
+    { id: 'review', name: '季度复盘.pdf', ext: 'PDF' },
+    { id: 'budget', name: '预算明细.xlsx', ext: 'XLS' },
+    { id: 'brand', name: '品牌手册.pdf', ext: 'PDF' },
+    { id: 'minutes', name: '会议纪要.docx', ext: 'DOC' }
+  ];
+  const WIDTH = 144;
+  const GAP = 8;
+  const RUBBER = 0.25;
+  const VELOCITY = 0.35;
+  const list = document.getElementById('file-list');
+  const template = document.getElementById('row-template');
+  const empty = document.getElementById('empty');
+  const undoBar = document.getElementById('undo-bar');
+  const undoText = document.getElementById('undo-text');
+  const undoBtn = document.getElementById('undo-action');
+  const resetBtn = document.getElementById('reset-demo');
+  const status = document.getElementById('status');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let items = FILES.map(({ id }) => ({ id }));
+  let openIndex = -1;
+  let pendingUndo = null;
+  let drag = null;
+  let suppressRow = null;
+
+  function say(text) {
+    if (status.textContent === text) {
+      status.textContent = '';
+      status.textContent = text;
+    } else {
+      status.textContent = text;
+    }
+  }
+
+  function rubber(raw) {
+    if (raw < 0) return raw * RUBBER;
+    if (raw > WIDTH) return WIDTH + (raw - WIDTH) * RUBBER;
+    return raw;
+  }
+
+  function dropAction() {
+    pendingUndo = null;
+    undoBar.hidden = true;
+    undoText.textContent = '';
+    undoBtn.setAttribute('aria-label', '撤销');
+  }
+
+  function rebuild() {
+    drag = null;
+    openIndex = -1;
+    suppressRow = null;
+    list.textContent = '';
+    items.forEach((item, index) => {
+      const file = FILES.find((entry) => entry.id === item.id);
+      const row = template.content.firstElementChild.cloneNode(true);
+      row.dataset.file = file.id;
+      row.dataset.index = String(index);
+      row.style.setProperty('--offset', '0px');
+      const group = row.querySelector('.row__actions');
+      group.id = 'actions-' + index;
+      group.setAttribute('aria-label', file.name + ' 的操作');
+      group.setAttribute('inert', '');
+      row.querySelector('.row__icon').textContent = file.ext;
+      row.querySelector('.row__name').textContent = file.name;
+      const archive = row.querySelector('.row__action--archive');
+      archive.setAttribute('aria-label', '归档「' + file.name + '」');
+      const remove = row.querySelector('.row__action--delete');
+      remove.setAttribute('aria-label', '删除「' + file.name + '」');
+      const more = row.querySelector('.row__more');
+      more.setAttribute('aria-label', '更多操作：' + file.name);
+      more.setAttribute('aria-controls', group.id);
+      more.setAttribute('aria-expanded', 'false');
+      list.append(row);
+    });
+    empty.hidden = items.length > 0;
+    dropAction();
+  }
+
+  function reset() {
+    items = FILES.map(({ id }) => ({ id }));
+    rebuild();
+    say('已重置演示列表。');
+    list.querySelector('.row__more').focus();
+  }
+
+  function closeRow(index, { returnFocus = false } = {}) {
+    const row = list.querySelector('.row[data-index="' + index + '"]');
+    if (!row) return;
+    row.classList.remove('is-open', 'is-dragging');
+    row.style.setProperty('--offset', '0px');
+    const group = row.querySelector('.row__actions');
+    group.setAttribute('inert', '');
+    const more = row.querySelector('.row__more');
+    more.setAttribute('aria-expanded', 'false');
+    if (openIndex === index) openIndex = -1;
+    if (returnFocus) more.focus();
+  }
+
+  function openRow(index, { focusFirstAction = false } = {}) {
+    const row = list.querySelector('.row[data-index="' + index + '"]');
+    if (!row) return;
+    if (openIndex !== -1 && openIndex !== index) closeRow(openIndex);
+    row.classList.remove('is-dragging');
+    row.classList.add('is-open');
+    row.style.setProperty('--offset', WIDTH + 'px');
+    const group = row.querySelector('.row__actions');
+    group.removeAttribute('inert');
+    row.querySelector('.row__more').setAttribute('aria-expanded', 'true');
+    openIndex = index;
+    if (focusFirstAction) group.querySelector('button').focus();
+  }
+
+  function closeOpenRow() {
+    if (openIndex !== -1) closeRow(openIndex);
+  }
+
+  function finishAction(index, mark) {
+    const file = FILES.find((entry) => entry.id === items[index].id);
+    const action = mark === 'archive' ? '归档' : '删除';
+    items.splice(index, 1);
+    const focusItem = items[index] || (index > 0 ? items[index - 1] : null);
+    rebuild();
+    pendingUndo = { id: file.id, index, mark };
+    undoText.textContent = '已' + action + '「' + file.name + '」';
+    undoBtn.setAttribute('aria-label', '撤销' + action + '「' + file.name + '」');
+    undoBar.hidden = false;
+    say('已' + action + ' ' + file.name + '。');
+    if (focusItem) {
+      const at = items.indexOf(focusItem);
+      list.querySelector('.row[data-index="' + at + '"] .row__more').focus();
+    } else {
+      resetBtn.focus();
+    }
+  }
+
+  function undo() {
+    if (!pendingUndo) return;
+    const { id, index } = pendingUndo;
+    const at = Math.max(0, Math.min(index, items.length));
+    items.splice(at, 0, { id });
+    rebuild();
+    say('已恢复 ' + FILES.find((entry) => entry.id === id).name + '。');
+    list.querySelector('.row[data-index="' + at + '"] .row__more').focus();
+  }
+
+  list.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' && event.key !== 'Esc') return;
+    const row = event.target.closest('.row');
+    if (!row) return;
+    const index = Number(row.dataset.index);
+    if (index !== openIndex) return;
+    event.preventDefault();
+    closeRow(index, { returnFocus: true });
+  });
+
+  list.addEventListener('focusout', (event) => {
+    const row = event.target.closest('.row');
+    if (!row || !row.classList.contains('is-open')) return;
+    const index = Number(row.dataset.index);
+    if (index !== openIndex) return;
+    if (event.relatedTarget && row.contains(event.relatedTarget)) return;
+    closeRow(index);
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    const row = event.target.closest('.row');
+    if (openIndex === -1) return;
+    if (row && Number(row.dataset.index) === openIndex) return;
+    closeOpenRow();
+  }, true);
+
+  list.addEventListener('click', (event) => {
+    const row = event.target.closest('.row');
+    if (!row) return;
+    if (suppressRow === row) {
+      suppressRow = null;
+      event.stopPropagation();
+      event.preventDefault();
+      return;
+    }
+    const index = Number(row.dataset.index);
+    const more = event.target.closest('.row__more');
+    if (more) {
+      if (openIndex === index) closeRow(index);
+      else openRow(index, { focusFirstAction: true });
+      return;
+    }
+    const action = event.target.closest('.row__action');
+    if (action) {
+      finishAction(index, action.classList.contains('row__action--delete') ? 'delete' : 'archive');
+      return;
+    }
+    if (event.target.closest('.row__front') && openIndex === index) closeRow(index);
+  });
+
+  undoBtn.addEventListener('click', undo);
+  resetBtn.addEventListener('click', reset);
+
+  list.addEventListener('pointerdown', (event) => {
+    if (drag) return;
+    if (!event.isPrimary || (event.pointerType !== 'mouse' && event.pointerType !== 'touch' && event.pointerType !== 'pen')) return;
+    if (event.button !== 0) return;
+    const front = event.target.closest('.row__front');
+    if (!front || event.target.closest('button')) return;
+    const row = front.closest('.row');
+    const index = Number(row.dataset.index);
+    const baseOffset = index === openIndex ? WIDTH : 0;
+    drag = {
+      row, front, index, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+      startTime: performance.now(), baseOffset, offset: baseOffset, intent: 'undecided', captured: false,
+      moved: false, suppressClick: false
+    };
+  });
+
+  list.addEventListener('pointermove', (event) => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (drag.intent === 'undecided') {
+      if (Math.abs(dx) < GAP && Math.abs(dy) < GAP) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        drag.intent = 'horizontal';
+        drag.row.classList.add('is-dragging');
+        try {
+          drag.front.setPointerCapture(drag.pointerId);
+          drag.captured = true;
+        } catch (_) { /* The drag still works while the pointer remains on the row. */ }
+      } else {
+        drag.intent = 'vertical';
+        return;
+      }
+    }
+    if (drag.intent !== 'horizontal') return;
+    if (event.cancelable) event.preventDefault();
+    drag.offset = rubber(drag.baseOffset - dx);
+    drag.row.style.setProperty('--offset', drag.offset.toFixed(2) + 'px');
+    drag.moved = true;
+  });
+
+  function settleCancel(gesture) {
+    drag = null;
+    gesture.row.classList.remove('is-dragging');
+    if (gesture.captured && gesture.front.hasPointerCapture(gesture.pointerId)) {
+      try { gesture.front.releasePointerCapture(gesture.pointerId); } catch (_) { /* Already released. */ }
+    }
+    if (gesture.baseOffset === WIDTH && gesture.index === openIndex) openRow(gesture.index);
+    else closeRow(gesture.index);
+  }
+
+  list.addEventListener('pointerup', (event) => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const gesture = drag;
+    drag = null;
+    if (gesture.intent === 'undecided') {
+      if (gesture.index === openIndex && Math.abs(event.clientX - gesture.startX) < GAP) closeRow(gesture.index);
+      return;
+    }
+    if (gesture.intent !== 'horizontal') { suppressRow = gesture.row; return; }
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    if (!gesture.moved) { suppressRow = gesture.row; return; }
+    if (Math.abs(dx) < GAP) {
+      suppressRow = gesture.row;
+      if (Math.abs(dy) >= GAP) closeRow(gesture.index);
+      else if (gesture.index === openIndex) closeRow(gesture.index);
+      else if (gesture.index === openIndex + 1) openRow(gesture.index);
+      return;
+    }
+    const elapsed = Math.max(1, performance.now() - gesture.startTime);
+    const velocity = dx / elapsed;
+    suppressRow = gesture.row;
+    const shouldOpen = Math.abs(velocity) >= VELOCITY ? velocity < 0 : gesture.offset >= WIDTH * 0.38;
+    if (shouldOpen) openRow(gesture.index);
+    else closeRow(gesture.index);
+  });
+
+  list.addEventListener('pointercancel', (event) => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    suppressRow = drag.row;
+    settleCancel(drag);
+  });
+  list.addEventListener('lostpointercapture', (event) => {
+    if (!drag || !drag.captured || event.target !== drag.front || drag.pointerId !== event.pointerId) return;
+    suppressRow = drag.row;
+    settleCancel(drag);
+  });
+
+  rebuild();
+})();
+</script>
+</body>
+</html>

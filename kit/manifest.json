@@ -1,8 +1,8 @@
 {
   "name": "atomic-kit",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "license": "MIT",
-  "builtAt": "2026-12-28T09:32:00.250Z",
+  "builtAt": "2026-12-29T11:45:29.250Z",
   "components": [
     {
       "path": "controls/guarded-switch.html",
@@ -453,8 +453,8 @@
       "category": "inputs",
       "group": "输入与编辑 · Inputs & Editing",
       "name": {
-      "zh": "六位验证码",
-      "en": "OTP Input"
+        "zh": "六位验证码",
+        "en": "OTP Input"
       },
       "license": "MIT",
       "source": "original implementation",
@@ -532,6 +532,29 @@
       },
       "license": "MIT",
       "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "pickers/date-range-picker.html",
+      "slug": "date-range-picker",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "日期范围选择",
+        "en": "Date Range Picker"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "日期范围",
+        "日期选择",
+        "日历",
+        "日期",
+        "date range",
+        "date picker",
+        "calendar",
+        "range"
+      ]
     },
     {
       "path": "pickers/ellipsis-pager.html",
@@ -1112,6 +1135,30 @@
       "source": "clean-room rewrite of DawnUI descriptions"
     },
     {
+      "path": "feedback/undo-toast.html",
+      "slug": "undo-toast",
+      "set": "feedback",
+      "category": "feedback",
+      "group": "反馈与状态 · Feedback & Status",
+      "name": {
+        "zh": "可撤销提示条",
+        "en": "Undo Toast"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "撤销",
+        "可撤销提示条",
+        "提示条",
+        "删除撤销",
+        "undo",
+        "toast",
+        "snackbar",
+        "undo delete",
+        "撤销删除"
+      ]
+    },
+    {
       "path": "gestures/set05-25-trash-drop.html",
       "slug": "set05-25-trash-drop",
       "set": "gestures",
@@ -1266,6 +1313,29 @@
       },
       "license": "MIT",
       "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "gestures/swipe-actions-row.html",
+      "slug": "swipe-actions-row",
+      "set": "gestures",
+      "category": "gestures",
+      "group": "拖拽与手势 · Drag & Gestures",
+      "name": {
+        "zh": "列表滑出操作",
+        "en": "Swipe Actions Row"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "滑动操作",
+        "左滑",
+        "滑出操作",
+        "列表操作",
+        "swipe",
+        "swipe actions",
+        "row actions",
+        "gesture"
+      ]
     },
     {
       "path": "motion/set04-07-dot-revolve.html",

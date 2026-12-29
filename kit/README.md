@@ -1,12 +1,12 @@
 # Atomic 组件库 · kit
 
-给 DeepSeek Harness（DSH）的 Agent 就绪 UI 交互组件库的素材目录：190 个自包含单文件 HTML（136 个原创/干净室重写 + 54 个 UI Moments MIT 衍生）。这里的 `index.html` 是可直接双击的浏览器索引，`panel.html` 是两栏预览面板，`manifest.json` 是机器可读清单。安装插件、Agent 工具和仓库总览请看根目录 [README.md](https://github.com/KongQ-i/atomic-kit#readme)。
+给 DeepSeek Harness（DSH）的 Agent 就绪 UI 交互组件库的素材目录：193 个自包含单文件 HTML（139 个原创/干净室重写 + 54 个 UI Moments MIT 衍生）。这里的 `index.html` 是可直接双击的浏览器索引，`panel.html` 是两栏预览面板，`manifest.json` 是机器可读清单。安装插件、Agent 工具和仓库总览请看根目录 [README.md](https://github.com/KongQ-i/atomic-kit#readme)。
 
 每个 `.html` 是一个**自包含**控件：无外部文件、无依赖、无网络请求，保存下来双击就能跑。
 
 ## 来源与许可
 
-controls/ … mechanisms/ 的 133 个交互描述参考 [DawnUI](https://github.com/csuyincs-creator/dawnui)（csuyincs-creator，PolyForm Noncommercial 1.0.0）。本目录**未使用其任何代码**——只读它的行为描述作为功能规格，实现全部重写，因此以 **MIT** 授权，可商用。v1.2.0 新增的命令面板、模态对话框、六位验证码 3 个，对照通用交互模式独立实现，同样是 MIT 原创件。
+controls/ … mechanisms/ 的 133 个交互描述参考 [DawnUI](https://github.com/csuyincs-creator/dawnui)（csuyincs-creator，PolyForm Noncommercial 1.0.0）。本目录**未使用其任何代码**——只读它的行为描述作为功能规格，实现全部重写，因此以 **MIT** 授权，可商用。v1.2.0 新增的命令面板、模态对话框、六位验证码 3 个，以及 v1.3.0 新增的可撤销提示条、列表滑出操作、日期范围选择 3 个，对照通用交互模式独立实现，同样是 MIT 原创件。
 
 ## 约定
 
@@ -21,7 +21,18 @@ controls/ … mechanisms/ 的 133 个交互描述参考 [DawnUI](https://github.
 | 动效 | `--spring` 弹性；`prefers-reduced-motion: reduce` 下关掉过渡与循环 |
 | 安全 | 不用 `eval` / `new Function`；不 `innerHTML` 拼用户输入 |
 
-## v1.2.0 验证（2026-12-28，190 个组件）
+## v1.3.0 验证（2026-12-29，193 个组件）
+
+新增 3 个原创组件：`feedback/undo-toast.html`（可撤销提示条）、`gestures/swipe-actions-row.html`（列表滑出操作）、`pickers/date-range-picker.html`（日期范围选择）。三者均为 MIT 原创实现，不复制第三方源码；只新增这三个文件，未动旧组件。实现取舍见仓库 `docs/v1.3.0-spec.md`。
+
+- 团队 QA 398 / 398 项通过：静态检查、三个新组件 × 五模式（390 浅 / 390 深 / 1280 / 320 / 390 reduced-motion）布局、行为与 axe-core，以及全库 193 × 5 加载回归。
+- axe-core（wcag2a / 2aa / 21a / 21aa / 22aa）：可撤销提示条浅深色各 3 态、列表滑出操作浅深色各 3 态、日期范围选择浅色 5 态 + 深色 4 态，共 21 次扫描全部 0 条违规。
+- 行为实测覆盖：可撤销提示条 6 秒超时提交、悬停 / 焦点 / 后台三因暂停与恢复、撤销、局部 Esc、重置；列表滑出操作 鼠标拖拽阈值与速度吸附、橡皮筋、互斥、点外关闭、触屏 CDP 左滑 / 纵向 / touchCancel、键盘「更多操作」路径、归档 / 删除 / 撤销与焦点；日期范围选择 指针与键盘选择、反向重置开始日、同日单日、悬停 / 键盘预览与 260ms 去抖、应用 / 取消 / 清空 / 最近 7 天、跨年与边界 clamp、月份按钮禁用、Tab 顺序。
+- 全库 193 个组件 × 5 种模式 = 965 次加载：标题均非空、0 console error / pageerror、0 外链请求；三个新页面 390×844 单屏、320 宽无横向溢出；日期范围选择 320 打开态 7 列各约 44.57×44px；可撤销提示条在 320 / 390 的 toast 不遮挡重置按钮；旧 190 个组件 HTML 与 1.2.0 逐字节相同。
+- 工具与页面检索：`atomic_kit find`、`kit/index.html`、`kit/panel.html` 均可按 `tags` 搜到「撤销」「左滑」「日期范围」「toast」「date picker」等；`list` 193 条。
+- 限制同仓库根 `RELEASE.md`：验证基于无头 Edge 与合成输入（含 CDP 合成触摸），不代表真实读屏 / 实体触屏 / 所有浏览器；旧组件沿用此前深度审查，本轮只做加载回归；Scrollspy Section Nav 尚未实现。
+
+## v1.2.0 验证（历史，2026-12-28，190 个组件）
 
 新增 3 个原创组件：`overlays/command-palette.html`（命令面板）、`overlays/modal-dialog.html`（模态对话框）、`inputs/otp-input.html`（中文名「六位验证码」，避开 `originals/code-shake` 已用的「验证码输入」）。三者均为 MIT 原创实现，不复制第三方源码；只新增这三个文件，未动旧组件。
 
@@ -141,31 +152,31 @@ controls/ … mechanisms/ 的 133 个交互描述参考 [DawnUI](https://github.
 | `controls/` | 状态控件 · Controls | 18 |
 | `sliders/` | 滑块与刻度 · Sliders & Scales | 10 |
 | `inputs/` | 输入与编辑 · Inputs & Editing | 12 |
-| `pickers/` | 选择与排序 · Pickers & Sorting | 12 |
+| `pickers/` | 选择与排序 · Pickers & Sorting | 13 |
 | `nav/` | 导航与标签 · Navigation | 4 |
 | `overlays/` | 菜单与浮层 · Menus & Overlays | 14 |
-| `feedback/` | 反馈与状态 · Feedback & Status | 13 |
-| `gestures/` | 拖拽与手势 · Drag & Gestures | 12 |
+| `feedback/` | 反馈与状态 · Feedback & Status | 14 |
+| `gestures/` | 拖拽与手势 · Drag & Gestures | 13 |
 | `motion/` | 加载与动效 · Loading & Motion | 29 |
 | `mechanisms/` | 机械与模拟 · Mechanics & Simulation | 12 |
 | `originals/` | UI Moments 原版 · Originals（MIT 衍生） | 54 |
 
-合计 190（136 + 54）。分类是「这个组件主要解决什么」的单一归属，不按来源、不按动画类型；跨类的（例如带拖拽的开关）按主要交互归类。
+合计 193（139 + 54）。分类是「这个组件主要解决什么」的单一归属，不按来源、不按动画类型；跨类的（例如带拖拽的开关）按主要交互归类。
 
-早期验收方式：`preview_page` + `check_design`，三种尺寸（375×667、390×844、430×932）亮色全量通过，零问题才算「已验证」（这是第一轮 136 个时的历史做法；187 个时的结果见上面的全量审查；190 个时的结果见下方「v1.2.0 验证」）。`spotlight-hint` 在 375×667 下高 722px 会滚 55px，其余 32 个三种尺寸均一屏。
+早期验收方式：`preview_page` + `check_design`，三种尺寸（375×667、390×844、430×932）亮色全量通过，零问题才算「已验证」（这是第一轮 136 个时的历史做法；187 个时的结果见上面的全量审查；190 个时的结果见下方「v1.2.0 验证」；193 个时的结果见下方「v1.3.0 验证」）。`spotlight-hint` 在 375×667 下高 722px 会滚 55px，其余 32 个三种尺寸均一屏。
 
 ## 完整清单
 
 不再在 README 里维护逐条表格——两份机器可读的清单跟着文件一起走：
 
-- `index.html`：190 个组件的可视化索引，按分类分组，可搜索（含关键词别名）。
+- `index.html`：193 个组件的可视化索引，按分类分组，可搜索（含关键词别名）。
 - `panel.html`：与 DSH 插件面板一致的两栏浏览界面（左分类收起列表 + 右实时预览）。
-- `manifest.json`：每条含 `path` / `slug` / `category` / `group` / 中英文名 / `license` / `source`；命令面板、模态对话框、六位验证码等条目带 `tags` 检索别名。
+- `manifest.json`：每条含 `path` / `slug` / `category` / `group` / 中英文名 / `license` / `source`；命令面板、模态对话框、六位验证码、可撤销提示条、列表滑出操作、日期范围选择等条目带 `tags` 检索别名。
 
 ## originals/ 与许可
 
 `originals/` 的 54 个是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版的拆分件：36 个控件从上游 6 个分组页按控件切开、18 个加载动效由上游 `motifs.mjs` 定义生成宿主页。标记、样式、脚本沿用上游实现，每文件头部保留 `Derived from guanmo-ai/ui-moments` 注释。
 
-其余 136 个里，133 个是对 DawnUI（PolyForm Noncommercial）行为描述的干净室重写（未使用其代码），3 个是 v1.2.0 新增的原创实现。合并后整体仍是 MIT，分发时保留 `LICENSE` 与 `NOTICE-ORIGINALS.md` 即可。
+其余 139 个里，133 个是对 DawnUI（PolyForm Noncommercial）行为描述的干净室重写（未使用其代码），6 个是 v1.2.0 / v1.3.0 新增的原创实现。合并后整体仍是 MIT，分发时保留 `LICENSE` 与 `NOTICE-ORIGINALS.md` 即可。
 
-2026-12-17 时合计 **187 个**：133 个干净室重写 + 54 个 UI Moments 原版。其中第一批 33 个（set07 Instruments）+ 第二批 103 个，减去复核后删除的 3 个。DawnUI 的 180 个里可重写的部分已全部以 MIT 覆盖（其余 41 个与 ui-moments 原版重复，直接用原版）。v1.2.0 新增 3 个原创件后合计 **190 个**（136 + 54）。
+2026-12-17 时合计 **187 个**：133 个干净室重写 + 54 个 UI Moments 原版。其中第一批 33 个（set07 Instruments）+ 第二批 103 个，减去复核后删除的 3 个。DawnUI 的 180 个里可重写的部分已全部以 MIT 覆盖（其余 41 个与 ui-moments 原版重复，直接用原版）。v1.2.0 新增 3 个原创件后合计 **190 个**（136 + 54）；v1.3.0 再新增 3 个原创件后合计 **193 个**（139 + 54）。

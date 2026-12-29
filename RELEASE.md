@@ -1,8 +1,46 @@
-# Atomic 组件库 · 1.2.0
+# Atomic 组件库 · 1.3.0
 
-给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**190 个自包含单文件 HTML（136 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版是 v1.2.0「产品补缺包」第一批：新增命令面板、模态对话框、六位验证码三个原创组件，并让 `find`、插件面板与浏览器索引支持关键词别名检索。
+给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**193 个自包含单文件 HTML（139 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版是 v1.2.0「产品补缺包」第二批：新增可撤销提示条、列表滑出操作、日期范围选择三个原创组件（组件 190 → 193），v1.2.0 既有组件未改。
 
-## 1.2.0 变更（产品补缺包 · 第一批）
+## 1.3.0 变更（产品补缺包 · 第二批）
+
+### 新增组件（190 → 193）
+
+- **可撤销提示条 `feedback/undo-toast.html`**（slug `undo-toast`，MIT，original implementation）：删除「周报草稿」后视口底部浮出提示条「已删除「周报草稿」」+「撤销」，6 秒后自动提交删除；指针悬停、键盘焦点在提示条内、页面切到后台三种条件各自暂停计时，全部解除后继续；点撤销恢复条目并把焦点送回删除按钮；`#toast` 局部 Esc 提交删除（焦点不在提示条内时 Esc 不影响提示条）；进度条按剩余时间更新、`aria-hidden`；reduced-motion 下立即进出、不显示进度条；页面 `#status` 播报已恢复 / 已永久删除 / 已重置。
+- **列表滑出操作 `gestures/swipe-actions-row.html`**（slug `swipe-actions-row`，MIT，original implementation）：4 个文件行（`季度复盘.pdf` 等）；前景左滑露出「归档」「删除」两个 72px 操作，右滑 / 点前景 / 点行外 / Esc 关闭；同时只开一行；8px 意图阈值且 `|dx| > |dy|`、前景及其子元素 `touch-action: pan-y`、`setPointerCapture`、超出 144px 橡皮筋阻尼 0.25、松手按 38% 宽度或 0.35px/ms 速度方向吸附；`pointercancel` 与前景层自身的 `lostpointercapture` 回到手势前状态且不触发操作（转移捕获时旧目标 `.row__name` 的 `lostpointercapture` 被忽略）；行尾「更多操作」完整键盘路径（打开聚焦「归档」，Tab 到「删除」→ 本行「更多操作」→ 下一行时关闭，Esc 关闭并归还焦点，`aria-expanded` / `aria-controls` / `role="group"`）；关闭态操作层 `visibility: hidden` + `inert`；归档 / 删除移除行并给出页内撤销条，撤销恢复原位并把焦点放到恢复行；清空后焦点落到「重置演示」。
+- **日期范围选择 `pickers/date-range-picker.html`**（slug `date-range-picker`，MIT，original implementation）：触发按钮显示已应用范围（初始「3月12日 – 3月18日」），打开非模态 `role="dialog"` 日历弹层；固定演示「今天」为 2026-03-20、可选范围 2025-12-01 … 2026-03-20，超出范围的日期 `disabled + aria-disabled="true"` 且不可聚焦；先选开始日再选结束日，结束日早于开始日时重置为新开始日（留在 picking-end），点同一天得到单日范围，完成后按「应用」提交；悬停或键盘移动在 picking-end 预览范围并 260ms 去抖更新 `#range-live`；取消 / Esc / 外部点击 / 再点触发按钮都不应用；「清空」只清草稿，再「应用」才提交空范围；「最近 7 天」立即应用 `[3/14, 3/20]`；日历 `role="grid"` + 单元格 `aria-selected`（picking-end 时开始日为 true）+ `aria-current="date"` + roving tabindex；←/→/↑/↓、Home/End、PageUp/PageDown、Shift+PageUp/PageDown、Enter/Space、Esc；320 宽下弹层 312px、7 列每列 ≥44px，390×844 打开态仍单屏。
+- 三个文件均自包含、无外链、无依赖、无 `eval` / `new Function` / `innerHTML`；沿用现有亮暗令牌与 `prefers-reduced-motion`。**原有 190 个组件 HTML 与 1.2.0 逐字节相同，未改动。**
+- 一处令牌微调：日期范围选择为让禁用日文字与范围底色满足 AA，按同名字段把浅色 `--ink-3` 调为 `#626269`、`--accent-soft` 调为 `#e8e8ea`，深色 `--ink-3` 调为 `#9a9aa3`、`--accent-soft` 调为 `#28282c`；其余组件与令牌值未动。
+
+### 检索与元数据
+
+- `kit/manifest.json` 三条新记录带 `license: "MIT"`、`source: "original implementation"` 与 `tags`：`undo-toast`（撤销、撤销删除、可撤销提示条、提示条、删除撤销、undo、toast、snackbar、undo delete）、`swipe-actions-row`（滑动操作、左滑、滑出操作、列表操作、swipe、swipe actions、row actions、gesture）、`date-range-picker`（日期范围、日期选择、日历、日期、date range、date picker、calendar、range）。`atomic_kit find`、底栏面板、`kit/index.html` 与 `kit/panel.html` 均可按 tags 搜到。
+- `kit/panel.html` 内嵌 DATA 由 `kit/manifest.json` 重新生成；`kit/index.html` 静态条目与分类计数更新；pickers 12 → 13、feedback 13 → 14、gestures 12 → 13、合计 190 → 193。
+
+### 文档与版本
+
+- `package.json`、`kit/manifest.json` 升到 **1.3.0**；`locale/*.json`、`docs/DETAIL.md`、`README.md`、`kit/README.md`、`kit/如何分享.md`、`NOTICE-ORIGINALS.md`（及 `kit/` 副本）同步 1.3.0 / 193 / 139+54 与 6 个原创实现。
+- 新增 `docs/v1.3.0-spec.md`：记录第二批三个组件已落地的取舍与验收要点；`docs/v1.2.0-spec.md` 状态更新为第 1–6 项已实现、第 7 项 Scrollspy Section Nav 仍待实现。
+- `dist/atomic-kit-all-1.3.0.zip` 重新生成并删除 1.2.0 旧包；1.2.0 的变更与验证记录保留在本文件下方作为历史。
+
+## 1.3.0 验证记录（2026-12-29）
+
+环境：Windows、无头 Edge、`playwright-core 1.66.1`、`axe-core 4.14.1`；测试脚本在会话工作区临时运行（未放入发布包），测试后清理。
+
+- **团队 QA：398 / 398 项通过**，覆盖静态检查、三个新组件 × 五种模式布局、交互行为、axe 与全库加载回归。
+- **静态**：三个新文件各只有一个内联 `<script>` 且语法可编译；无重复 id、无 http(s) 外链 / 外链标签 / `@import` / `@font-face`、无 `eval` / `new Function` / `innerHTML` 赋值；初始态 `aria-controls` / `aria-labelledby` / `aria-describedby` 等引用均可解析；manifest 1.3.0 / 193 条、路径全部存在、slug 唯一、HTML 文件数 193；三条新记录均有 MIT / original implementation / tags。
+- **布局五模式**（390×844 浅色、390×844 深色、1280×900 桌面、320×568 窄屏、390×844 reduced-motion）：三个新页面无横向溢出；390×844 下均为单屏；可见文字 ≥12px；可见交互目标 ≥44×44px；0 console error / pageerror；0 外链请求；reduced-motion 静置时无可见过渡/动画。
+  - 可撤销提示条：390 / 320 显示 toast 时通过 `elementFromPoint` 验证 `#reset-demo` 与 `#undo-delete` 中心都命中自身，toast 不遮挡；reduced 无入场动画、进度条隐藏、撤销立即隐藏。
+  - 列表滑出操作：鼠标左拖打开（-144px）、右拖 100px 关闭、拖 20px 不动、超界橡皮筋（拖动中约 -158px）松手吸附、快速左甩打开、互斥只开一行、点行外 / 点前景 / Esc 关闭、`pointercancel` 在关闭与打开两种起始状态下都回到起始态且不触发操作；触屏（CDP `Input.dispatchTouchEvent`）从 `.row__name` 左滑 110px 打开、纵向滑动不打开、`touchCancel` 不打开不操作。
+  - 日期范围选择：打开焦点 3/12、初始选中 3/12–3/18；指针 3/9 → 悬停 3/13 预览播报「3月9日至3月13日」且 `aria-selected` 仍只有开始日 → 3/13 完成 → 应用后触发文本「3月9日 – 3月13日」、status「已应用 3月9日至3月13日。」、焦点回触发按钮；反向点击 3/10 重置开始日、再点 3/10 为单日；取消 / Esc / 外部点击 / toggle 不应用；清空只清草稿、应用后显示「选择日期范围」与「已清空日期范围。」；最近 7 天立即应用「3月14日 – 3月20日」；←/→/↑/↓、Home/End（3/9、3/15）、PageUp/PageDown、Shift+PageUp 跨年并 clamp 到 MIN 2025-12-01、Shift+PageDown 超上限 clamp 到 2026-03-20；预览 260ms 去抖；Tab 顺序；上一月/下一月按钮与禁用边界；2026 年 2 月 28 天渲染；390 与 320 打开态均无横向溢出，7 列每个日格 ≥44×44px。
+- **可撤销提示条行为**：初始 5 条、0 interval/rAF；删除后行隐藏、toast 显示、消息「已删除「周报草稿」」、焦点 `#reset-demo`、status「还有 4 份草稿。」、撤销按钮名「撤销删除周报草稿」、1 个 interval、进度条递减；悬停 / 聚焦后 timer 停止且进度冻结、解除后恢复；聚焦时 Tab 到撤销、失焦后恢复计时、焦点不在 toast 时 Esc 不关闭；Enter / 点击撤销 → 恢复、焦点回删除按钮、status「已恢复周报草稿。」；焦点在 toast 内 Esc → 提交、toast 隐藏、焦点 `#reset-demo`、status「已永久删除周报草稿。」；真实等待超时自动提交；`visibilitychange` 模拟后台暂停与回前台恢复；重置幂等；reduced-motion 立即出入。
+- **列表滑出操作行为**：初始 4 行全部关闭、关闭态 Tab 只到 4 个「更多操作」与重置按钮（操作层不可达、`visibility: hidden` + `inert`）；点「更多操作」打开、`aria-expanded=true`、焦点「归档」、`transform` x=-144px；Tab 归档 → 删除 → 本行更多操作（保持打开）→ 下一行（自动关闭）；Esc 关闭焦点回「更多操作」；归档 / 删除撤销条文案与 `aria-label`、status、撤销恢复原位与焦点；删到空显示空态、焦点 `#reset-demo`；重置恢复 4 行并聚焦第一行「更多操作」；`aria-controls` / `role="group"` 可解析。
+- **axe-core**（WCAG 标签：wcag2a / wcag2aa / wcag21a / wcag21aa / wcag22aa）：可撤销提示条浅/深色各 3 态（默认、toast 显示、聚焦撤销暂停）、列表滑出操作浅/深色各 3 态（默认关闭、第一行打开并聚焦归档、撤销条显示）、日期范围选择浅色 5 态 + 深色 4 态（默认关闭、打开初始、picking-end 预览、选中完成，浅色另测空范围打开），共 **21 次扫描，全部 0 条违规**。
+- **全库回归**：193 个组件 × 5 种模式 = 965 次加载，标题均非空，0 console error / pageerror、0 外链请求；原 190 个组件 HTML 与 1.2.0 逐字节相同（git diff 无旧组件 HTML 改动）。
+- **工具与页面检索**：mock DSH 上下文加载 `index.js`，`atomic_kit find` 按「撤销」「撤销删除」「可撤销」「toast」「snackbar」「左滑」「滑动操作」「列表操作」「swipe actions」「row actions」「日期范围」「日期选择」「date range」「date picker」「calendar」等命中所属新组件，旧组件「弹窗」「验证码」「命令面板」「开关」「滑块」仍命中；`list pickers` 13、`list feedback` 14、`list gestures` 13、`list` 193；三个 `get` 返回完整源码、正确路径与 MIT 提示；GUIDE / SKILL / 工具描述计数为 193 / 139。`kit/index.html`（193 链接、分组计数和 193、按名与别名检索、Escape 清空、空态）与 `kit/panel.html`（初始 193/193、按 tags 检索、三个新组件预览加载）在浏览器中通过，无 console error、无外链请求。
+- **限制**：仅无头 Edge 与合成输入（含 CDP 合成触摸），不代表真实读屏、实体触屏手感或所有浏览器/设备组合；既有 190 个组件沿用此前深度审查，本轮只做全库五模式加载回归；Scrollspy Section Nav 未实现。
+
+## 1.2.0 变更（历史：产品补缺包 · 第一批）
 
 ### 新增组件（187 → 190）
 
@@ -22,7 +60,7 @@
 - 新增 `docs/v1.2.0-spec.md`：固化七个候选组件的场景、状态机、键盘、ARIA 与验收点（3 个首批 + Undo Toast、Swipe Actions Row、Date Range Picker、Scrollspy Section Nav 4 个下一批候选）。
 - `dist/atomic-kit-all-1.2.0.zip` 重新生成并删除 1.1.3 旧包；1.1.3 的发布准备与验证记录保留在本文件下方作为历史。
 
-## 1.2.0 验证记录（2026-12-28）
+## 1.2.0 验证记录（历史，2026-12-28）
 
 环境：Windows、无头 Edge、`playwright-core 1.66.1`、`axe-core 4.14.1`；测试脚本在会话工作区临时运行，未放入发布包。
 
@@ -92,13 +130,14 @@
 - 验证限于无头 Edge 与合成输入，未覆盖真实读屏、实体触屏与所有浏览器/设备组合。
 - `atomic_kit` 是只读工具；预览 `iframe` 带 `sandbox`；底栏面板依赖 DSH Web 客户端。
 - 上游 UI Moments 完整源码只给公开链接，插件不联网下载。
-- v1.2.0 只实现了 `docs/v1.2.0-spec.md` 首批 3 个组件，其余 4 个候选（Undo Toast、Swipe Actions Row、Date Range Picker、Scrollspy Section Nav）尚未实现。
+- `docs/v1.2.0-spec.md` 的 7 个候选组件里，前 6 个已在 1.2.0 / 1.3.0 实现；**Scrollspy Section Nav 仍只有规格、尚未实现**（见 `docs/v1.3.0-spec.md`）。
+- 1.3.0 的触屏验证基于无头 Edge + CDP 合成触摸事件（`Input.dispatchTouchEvent`），不代表实体触屏设备的手感与所有浏览器组合；真实读屏未测。
 
 ## 目录
 
 公开仓库本身是 DSH 可安装的插件根：`index.js`、`client.js`、`cordis.patch.yml`、`icon.svg`、`package.json`、`kit/`、`locale/`、`docs/`、`LICENSE`、`NOTICE-ORIGINALS.md`、`README.md`、`RELEASE.md`（维护者另有 `scripts/`）。在 DSH 里通过插件索引安装，或用「添加插件 → 选本地目录」指向仓库根目录。
 
-`dist/atomic-kit-all-1.2.0.zip` 是给人工下载的离线合集（不进入 Git，随 GitHub Releases 提供），解压后的结构：
+`dist/atomic-kit-all-1.3.0.zip` 是给人工下载的离线合集（不进入 Git，随 GitHub Releases 提供），解压后的结构：
 
 | 目录 | 面向 | 用法 |
 |---|---|---|
@@ -115,14 +154,14 @@
 npm run build:release      # node scripts/build-release.mjs
 ```
 
-Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.2.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
+Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.3.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
 
-## 组件（190）
+## 组件（193）
 
-`controls/` 18 · `sliders/` 10 · `inputs/` 12 · `pickers/` 12 · `nav/` 4 · `overlays/` 14 · `feedback/` 13 · `gestures/` 12 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
+`controls/` 18 · `sliders/` 10 · `inputs/` 12 · `pickers/` 13 · `nav/` 4 · `overlays/` 14 · `feedback/` 14 · `gestures/` 13 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
 
 各分类的组件举例与完整说明见根目录 [`README.md`](README.md)、机器可读清单 `kit/manifest.json` 与可视化索引 `kit/index.html`。更早的 136 个组件时的排查与视觉巡检记录见 `kit/README.md`（历史段落，不代表当前版本）。
 
 ## 许可
 
-整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。136 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，3 个是 v1.2.0 新增的原创实现；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。
+整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。139 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，6 个是 v1.2.0 / v1.3.0 新增的原创实现（命令面板、模态对话框、六位验证码、可撤销提示条、列表滑出操作、日期范围选择）；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。

@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>日期范围选择 · Date Range Picker</title>
+<meta name="description" content="报表筛选的起止日期选择：先点开始日，再点结束日；悬停或方向键预览范围，回车选择，Esc 取消。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+    --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+    --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; padding: 20px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  p { margin: 0; }
+  .stage { width: 100%; max-width: 420px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: var(--fs-title); line-height: 1.4; font-weight: 650; letter-spacing: -.01em; }
+  .lede { margin-bottom: 12px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+  .card {
+    margin-top: 12px; padding: 12px; border: 1px solid var(--rail); border-radius: 16px;
+    background: var(--surface); box-shadow: var(--shadow);
+  }
+
+  #range-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; min-height: 48px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--surface); color: var(--ink);
+    font: 500 var(--fs-body)/1.4 var(--font); font-variant-numeric: tabular-nums; text-align: left;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  #range-trigger:hover { border-color: var(--ink-2); background: var(--raised); }
+  #range-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  #range-trigger[aria-expanded="true"] { border-color: var(--ink-2); }
+  #range-trigger svg { flex: none; width: 16px; height: 16px; color: var(--ink-2); }
+
+  .picker {
+    width: min(348px, calc(100vw - 16px)); margin: 8px auto 0; padding: 10px 8px 8px;
+    border: 1px solid var(--rail); border-radius: 16px;
+    background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+    animation: picker-enter 160ms linear both;
+  }
+  @keyframes picker-enter { from { opacity: 0; } to { opacity: 1; } }
+  .picker__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .picker__head h2 {
+    margin: 0; font-size: var(--fs-body); line-height: 1.5; font-weight: 600;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .month-btn {
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: 12px; background: transparent; color: var(--ink); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .month-btn svg { width: 16px; height: 16px; }
+  .month-btn:hover:not(:disabled) { background: var(--raised); }
+  .month-btn:disabled { color: var(--ink-3); cursor: default; }
+  .month-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+
+  .calendar {
+    margin-top: 4px; width: 100%; border-collapse: collapse; table-layout: fixed;
+    font-variant-numeric: tabular-nums; text-align: center;
+  }
+  .calendar th {
+    height: 32px; padding: 0; color: var(--ink-2); font-size: var(--fs-cap); font-weight: 500;
+  }
+  .calendar td { padding: 0; }
+  .calendar .is-empty { height: 44px; }
+  .day {
+    display: block; width: 100%; min-width: 0; min-height: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: 8px; background: transparent; color: var(--ink);
+    font: 500 var(--fs-body)/44px var(--font); font-variant-numeric: tabular-nums;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .day:hover { background: var(--raised); }
+  .day.is-today { box-shadow: inset 0 0 0 1px var(--ink-2); }
+  .day.is-disabled,
+  .day.is-disabled:hover {
+    background: transparent; color: var(--ink-3); cursor: default;
+  }
+  .day.is-in-range { background: var(--accent-soft); }
+  .day.is-selected { background: var(--accent); color: var(--surface); }
+  .day.is-preview:not(.is-selected) {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--ink-2);
+  }
+  .day:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+
+  .picker__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .picker__shortcuts { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
+  .picker__confirm { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 100%; min-width: 44px; min-height: 44px; padding: 0 8px;
+    border: 1px solid var(--rail); border-radius: 12px; background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-body)/1.2 var(--font); cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color .18s, border-color .18s;
+  }
+  .btn--link { border-color: transparent; background: transparent; }
+  .btn:hover { border-color: var(--ink-2); background: var(--raised); }
+  .btn--primary { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+  .btn--primary:hover { border-color: var(--accent); background: var(--accent); }
+  .btn--primary:active { filter: brightness(.92); }
+  .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+  }
+
+  .hint { margin-top: 10px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.7; }
+  .hint kbd {
+    display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 3px;
+    border: 1px solid var(--rail); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raised); color: var(--ink-2);
+    font: 500 var(--fs-cap)/1.7 var(--font); text-align: center;
+  }
+  #status { margin-top: 8px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 20px; }
+
+  @media (max-width: 360px) {
+    body { padding: 20px 8px; }
+    .picker {
+      width: calc(100vw - 8px); padding: 0; border: 0;
+      box-shadow: 0 0 0 1px var(--rail), var(--shadow);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .picker { animation: none !important; }
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>日期范围选择</h1>
+  <p class="lede">报表筛选的起止日期选择。先点开始日再点结束日，悬停或方向键预览范围，回车选择、Esc 取消。</p>
+
+  <section class="card" aria-label="报表筛选">
+    <button id="range-trigger" type="button" aria-haspopup="dialog" aria-expanded="false"
+            aria-controls="range-popup" aria-label="选择日期范围，当前 3月12日 – 3月18日">
+      <span id="range-value">3月12日 – 3月18日</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <rect x="3" y="5" width="18" height="16" rx="3"/>
+        <path d="M8 3v4M16 3v4M3 10h18"/>
+      </svg>
+    </button>
+  </section>
+
+  <section id="range-popup" class="picker" role="dialog" aria-modal="false"
+           aria-label="选择日期范围" hidden>
+    <div class="picker__head">
+      <button id="prev-month" class="month-btn" type="button" aria-label="上一月">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M15 6l-6 6 6 6"/>
+        </svg>
+      </button>
+      <h2 id="month-label">2026 年 3 月</h2>
+      <button id="next-month" class="month-btn" type="button" aria-label="下一月">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M9 6l6 6-6 6"/>
+        </svg>
+      </button>
+    </div>
+    <table id="calendar-grid" class="calendar" role="grid" aria-label="2026 年 3 月">
+      <thead>
+        <tr>
+          <th scope="col" abbr="星期一">一</th>
+          <th scope="col" abbr="星期二">二</th>
+          <th scope="col" abbr="星期三">三</th>
+          <th scope="col" abbr="星期四">四</th>
+          <th scope="col" abbr="星期五">五</th>
+          <th scope="col" abbr="星期六">六</th>
+          <th scope="col" abbr="星期日">日</th>
+        </tr>
+      </thead>
+      <tbody id="calendar-body"></tbody>
+    </table>
+    <div class="picker__actions">
+      <div class="picker__shortcuts">
+        <button id="shortcut-week" class="btn btn--link" type="button">最近 7 天</button>
+        <button id="clear-range" class="btn btn--link" type="button">清空</button>
+      </div>
+      <div class="picker__confirm">
+        <button id="cancel-range" class="btn" type="button">取消</button>
+        <button id="apply-range" class="btn btn--primary" type="button">应用</button>
+      </div>
+    </div>
+    <p id="range-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  </section>
+
+  <p class="hint"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 方向键移动 · <kbd>Enter</kbd> 选择 · <kbd>Esc</kbd> 取消 · 今天固定为 2026 年 3 月 20 日</p>
+  <p id="status" role="status" aria-live="polite" aria-atomic="true">已选 3月12日 – 3月18日。</p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const MIN = '2025-12-01';
+  const MAX = '2026-03-20';
+  const TODAY = '2026-03-20';
+
+  const trigger = document.getElementById('range-trigger');
+  const triggerValue = document.getElementById('range-value');
+  const popup = document.getElementById('range-popup');
+  const grid = document.getElementById('calendar-grid');
+  const calendarBody = document.getElementById('calendar-body');
+  const monthLabel = document.getElementById('month-label');
+  const rangeLive = document.getElementById('range-live');
+  const prevMonth = document.getElementById('prev-month');
+  const nextMonth = document.getElementById('next-month');
+  const clearButton = document.getElementById('clear-range');
+  const cancelButton = document.getElementById('cancel-range');
+  const applyButton = document.getElementById('apply-range');
+  const shortcutWeek = document.getElementById('shortcut-week');
+  const status = document.getElementById('status');
+  const weekdayNames = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+  let isOpen = false;
+  let appliedStart = '2026-03-12';
+  let appliedEnd = '2026-03-18';
+  let draftStart = null;
+  let draftEnd = null;
+  let phase = 'start';
+  let viewYear = 0;
+  let viewMonth = 0;
+  let focusedDate = TODAY;
+  let previewDate = null;
+  let previewTimer = 0;
+
+  function parseDate(value) {
+    if (typeof value !== 'string') return null;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    const date = new Date(year, month, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) {
+      return null;
+    }
+    return date;
+  }
+
+  function formatDate(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  function dateValue(year, month, day) {
+    return formatDate(new Date(year, month, day));
+  }
+
+  function formatShort(value) {
+    const date = parseDate(value);
+    return date ? `${date.getMonth() + 1}月${date.getDate()}日` : '';
+  }
+
+  function formatYear(value) {
+    const date = parseDate(value);
+    return date ? `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日` : '';
+  }
+
+  function formatLong(start, end) {
+    if (typeof start !== 'string' || typeof end !== 'string') return '';
+    const a = parseDate(start);
+    const b = parseDate(end);
+    if (!a || !b) return '';
+    if (start === end) return formatShort(start);
+    return a.getFullYear() === b.getFullYear()
+      ? `${formatShort(start)}至${formatShort(end)}`
+      : `${formatYear(start)}至${formatYear(end)}`;
+  }
+
+  function formatRange(start, end) {
+    if (typeof start !== 'string' || typeof end !== 'string') return '';
+    const a = parseDate(start);
+    const b = parseDate(end);
+    if (!a || !b) return '';
+    if (start === end) return formatShort(start);
+    return a.getFullYear() === b.getFullYear()
+      ? `${formatShort(start)} – ${formatShort(end)}`
+      : `${formatYear(start)} – ${formatYear(end)}`;
+  }
+
+  function addDays(value, amount) {
+    const date = parseDate(value);
+    date.setDate(date.getDate() + amount);
+    return formatDate(date);
+  }
+
+  function addMonths(value, amount) {
+    const date = parseDate(value);
+    const day = date.getDate();
+    const target = new Date(date.getFullYear(), date.getMonth() + amount, 1);
+    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    target.setDate(Math.min(day, lastDay));
+    return formatDate(target);
+  }
+
+  function clampDate(value) {
+    if (value < MIN) return MIN;
+    if (value > MAX) return MAX;
+    return value;
+  }
+
+  function inAvailableRange(value) {
+    return typeof value === 'string' && value >= MIN && value <= MAX && parseDate(value) !== null;
+  }
+
+  function accessibleDate(value) {
+    const date = parseDate(value);
+    return date ? `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${weekdayNames[date.getDay()]}` : '';
+  }
+
+  function cancelPreviewTimer() {
+    if (previewTimer) window.clearTimeout(previewTimer);
+    previewTimer = 0;
+  }
+
+  function setPreview(value, announce) {
+    const next = phase === 'end' && draftStart && typeof value === 'string' && inAvailableRange(value) ? value : null;
+    const changed = previewDate !== next;
+    previewDate = next;
+    cancelPreviewTimer();
+    if (next && changed && announce) {
+      const start = next < draftStart ? next : draftStart;
+      const end = next < draftStart ? draftStart : next;
+      previewTimer = window.setTimeout(() => {
+        previewTimer = 0;
+        if (!isOpen || phase !== 'end' || previewDate !== next) return;
+        rangeLive.textContent = formatLong(start, end);
+      }, 260);
+    }
+    paintClasses();
+  }
+
+  function previewBounds() {
+    if (phase !== 'end' || !draftStart || !previewDate) return null;
+    return previewDate < draftStart
+      ? [previewDate, draftStart]
+      : [draftStart, previewDate];
+  }
+
+  function paintClasses() {
+    let start = null;
+    let end = null;
+    if (draftStart && draftEnd) {
+      start = draftStart;
+      end = draftEnd;
+    }
+    const preview = previewBounds();
+    const startBound = preview ? preview[0] : null;
+    const endBound = preview ? preview[1] : null;
+    calendarBody.querySelectorAll('button.day').forEach((button) => {
+      const value = button.dataset.date;
+      const selected = start !== null && value >= start && value <= end;
+      const isStart = selected && value === start;
+      const isEnd = selected && value === end;
+      button.classList.toggle('is-selected', isStart || isEnd);
+      button.classList.toggle('is-in-range', selected);
+      button.classList.toggle('is-preview', preview !== null && value >= preview[0] && value <= preview[1]);
+      button.classList.toggle('is-preview-end', preview !== null && (value === startBound || value === endBound));
+      if (isStart) button.dataset.rangeStart = 'true';
+      else delete button.dataset.rangeStart;
+      if (isEnd) button.dataset.rangeEnd = 'true';
+      else delete button.dataset.rangeEnd;
+    });
+  }
+
+  function renderCalendar() {
+    monthLabel.textContent = `${viewYear} 年 ${viewMonth + 1} 月`;
+    grid.setAttribute('aria-label', `${viewYear} 年 ${viewMonth + 1} 月`);
+    prevMonth.disabled = viewYear === 2025 && viewMonth === 11;
+    prevMonth.setAttribute('aria-disabled', String(prevMonth.disabled));
+    nextMonth.disabled = viewYear === 2026 && viewMonth >= 2;
+    nextMonth.setAttribute('aria-disabled', String(nextMonth.disabled));
+
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+    const leading = (firstDay === 0 ? 7 : firstDay) - 1;
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const total = Math.ceil((leading + daysInMonth) / 7) * 7;
+    const fragment = document.createDocumentFragment();
+    let row = null;
+    for (let index = 0; index < total; index += 1) {
+      if (index % 7 === 0) {
+        row = document.createElement('tr');
+        row.setAttribute('role', 'row');
+        fragment.appendChild(row);
+      }
+      const td = document.createElement('td');
+      td.className = 'cell';
+      td.setAttribute('role', 'gridcell');
+      const dayNumber = index - leading + 1;
+      if (dayNumber < 1 || dayNumber > daysInMonth) {
+        td.classList.add('is-empty');
+        td.setAttribute('aria-selected', 'false');
+        const span = document.createElement('span');
+        span.setAttribute('aria-hidden', 'true');
+        td.appendChild(span);
+      } else {
+        const value = dateValue(viewYear, viewMonth, dayNumber);
+        const disabled = !inAvailableRange(value);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'day';
+        button.dataset.date = value;
+        button.textContent = String(dayNumber);
+        button.setAttribute('aria-label', accessibleDate(value));
+        button.tabIndex = disabled ? -1 : (value === focusedDate ? 0 : -1);
+        button.disabled = disabled;
+        button.setAttribute('aria-disabled', String(disabled));
+        if (disabled) button.classList.add('is-disabled');
+        if (value === '2026-03-20') {
+          button.classList.add('is-today');
+          button.setAttribute('aria-current', 'date');
+        }
+        td.setAttribute('aria-selected', String(Boolean(draftStart && (draftEnd ? value >= draftStart && value <= draftEnd : value === draftStart))));
+        td.appendChild(button);
+      }
+      row.appendChild(td);
+    }
+    calendarBody.replaceChildren(fragment);
+    paintClasses();
+  }
+
+  function focusDay(value) {
+    const button = calendarBody.querySelector(`button.day[data-date="${value}"]`);
+    if (button && !button.disabled) button.focus();
+  }
+
+  function syncTrigger() {
+    const valid = appliedStart && appliedEnd && parseDate(appliedStart) && parseDate(appliedEnd);
+    const text = valid ? formatRange(appliedStart, appliedEnd) : '选择日期范围';
+    triggerValue.textContent = text;
+    trigger.setAttribute('aria-label', `选择日期范围，${valid ? '当前 ' + text : '当前未选择'}`);
+  }
+
+  function closePopup({ restoreFocus = false, announceCancel = true } = {}) {
+    cancelPreviewTimer();
+    const wasOpen = isOpen;
+    isOpen = false;
+    previewDate = null;
+    popup.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (!wasOpen) return;
+    if (restoreFocus) trigger.focus();
+    if (announceCancel) status.textContent = '已取消，日期范围未更改。';
+  }
+
+  function openPopup() {
+    if (isOpen) return;
+    cancelPreviewTimer();
+    previewDate = null;
+    draftStart = inAvailableRange(appliedStart) ? appliedStart : null;
+    draftEnd = inAvailableRange(appliedEnd) ? appliedEnd : null;
+    phase = 'start';
+    const anchor = draftStart || TODAY;
+    focusedDate = anchor;
+    const date = parseDate(anchor);
+    viewYear = date.getFullYear();
+    viewMonth = date.getMonth();
+    isOpen = true;
+    popup.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    rangeLive.textContent = '';
+    renderCalendar();
+    focusDay(focusedDate);
+  }
+
+  function selectDay(value) {
+    if (!isOpen || !inAvailableRange(value)) return;
+    cancelPreviewTimer();
+    previewDate = null;
+    if (phase === 'start' || phase === 'complete') {
+      draftStart = value;
+      draftEnd = null;
+      phase = 'end';
+      focusedDate = value;
+      rangeLive.textContent = `已选开始 ${formatShort(value)}，请选择结束日`;
+    } else if (value < draftStart) {
+      draftStart = value;
+      draftEnd = null;
+      phase = 'end';
+      focusedDate = value;
+      rangeLive.textContent = `已选开始 ${formatShort(value)}，请选择结束日`;
+    } else {
+      draftEnd = value;
+      phase = 'complete';
+      focusedDate = value;
+      rangeLive.textContent = `${formatLong(draftStart, draftEnd)}，按应用确认`;
+    }
+    renderCalendar();
+    focusDay(focusedDate);
+  }
+
+  function applyDraft(shortcutLabel) {
+    appliedStart = draftStart;
+    appliedEnd = draftEnd;
+    syncTrigger();
+    closePopup({ restoreFocus: true, announceCancel: false });
+    if (shortcutLabel) {
+      status.textContent = `已应用${shortcutLabel}：${formatLong(appliedStart, appliedEnd)}。`;
+    } else if (appliedStart && appliedEnd) {
+      status.textContent = `已应用 ${formatLong(appliedStart, appliedEnd)}。`;
+    } else {
+      status.textContent = '已清空日期范围。';
+    }
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  function cancelDraft(restoreFocus = true) {
+    cancelPreviewTimer();
+    closePopup({ restoreFocus, announceCancel: true });
+  }
+
+  function clearDraft() {
+    if (!isOpen) return;
+    cancelPreviewTimer();
+    previewDate = null;
+    draftStart = null;
+    draftEnd = null;
+    phase = 'start';
+    focusedDate = TODAY;
+    rangeLive.textContent = '已清空，请选择开始日期';
+    renderCalendar();
+  }
+
+  function changeMonth(delta, focusOnNavigator = false) {
+    if (!isOpen) return;
+    cancelPreviewTimer();
+    previewDate = null;
+    const anchor = focusedDate || TODAY;
+    const date = parseDate(anchor);
+    const targetMonth = new Date(date.getFullYear(), date.getMonth() + delta, 1);
+    const initialTarget = formatDate(new Date(targetMonth.getFullYear(), targetMonth.getMonth(), 1));
+    const clampedTarget = clampDate(initialTarget);
+    const base = parseDate(clampedTarget);
+    const lastDay = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+    focusedDate = clampDate(formatDate(new Date(base.getFullYear(), base.getMonth(), Math.min(date.getDate(), lastDay))));
+    const focused = parseDate(focusedDate);
+    viewYear = focused.getFullYear();
+    viewMonth = focused.getMonth();
+    renderCalendar();
+    if (focusOnNavigator && delta < 0) {
+      if (prevMonth.disabled) nextMonth.focus();
+      else prevMonth.focus();
+    }
+    if (focusOnNavigator && delta > 0) nextMonth.focus();
+  }
+
+  function moveFocus(next, options = {}) {
+    if (!isOpen || !inAvailableRange(next)) return;
+    const target = parseDate(next);
+    focusedDate = next;
+    viewYear = target.getFullYear();
+    viewMonth = target.getMonth();
+    renderCalendar();
+    focusDay(focusedDate);
+    if (phase === 'end') setPreview(focusedDate, options.announce !== false);
+  }
+
+  prevMonth.addEventListener('click', () => changeMonth(-1, true));
+  nextMonth.addEventListener('click', () => changeMonth(1, true));
+  trigger.addEventListener('click', () => {
+    if (isOpen) cancelDraft(true);
+    else openPopup();
+  });
+  cancelButton.addEventListener('click', () => cancelDraft(true));
+  applyButton.addEventListener('click', () => applyDraft());
+  clearButton.addEventListener('click', clearDraft);
+  shortcutWeek.addEventListener('click', () => {
+    if (!isOpen) return;
+    cancelPreviewTimer();
+    previewDate = null;
+    draftStart = addDays(TODAY, -6);
+    draftEnd = TODAY;
+    phase = 'start';
+    focusedDate = dateValue(2026, 2, 20);
+    applyDraft('最近 7 天');
+  });
+
+  calendarBody.addEventListener('pointerover', (event) => {
+    if (!isOpen || phase !== 'end') return;
+    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest('button.day');
+    if (!button || !calendarBody.contains(button) || button.disabled) return;
+    if (!event.relatedTarget || !button.contains(event.relatedTarget)) {
+      setPreview(button.dataset.date, true);
+    }
+  });
+  grid.addEventListener('pointerleave', (event) => {
+    if (!isOpen || !(event.target instanceof Element)) return;
+    if (event.target.closest('#calendar-body') !== calendarBody && event.target !== grid) return;
+    if (phase === 'end') setPreview(null, false);
+  });
+  grid.addEventListener('focusout', (event) => {
+    if (!isOpen || phase !== 'end') return;
+    if (event.relatedTarget instanceof Node && grid.contains(event.relatedTarget)) return;
+    setPreview(null, false);
+  });
+  calendarBody.addEventListener('click', (event) => {
+    if (!isOpen || !(event.target instanceof Element)) return;
+    const button = event.target.closest('button.day');
+    if (!button || !calendarBody.contains(button) || button.disabled) return;
+    selectDay(button.dataset.date);
+  });
+  calendarBody.addEventListener('pointerleave', (event) => {
+    if (!isOpen || !(event.target instanceof Element)) return;
+    if (!event.target.closest('button.day')) return;
+    if (phase === 'end') setPreview(null, false);
+  });
+  calendarBody.addEventListener('keydown', (event) => {
+    if (!isOpen || !(event.target instanceof Element)) return;
+    const button = event.target.closest('button.day');
+    if (!button || button.disabled || !calendarBody.contains(button)) return;
+    const key = event.key;
+    if (key === 'Enter' || key === ' ' || key === 'Spacebar') return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const value = button.dataset.date;
+    let next = null;
+    if (key === 'ArrowLeft') next = addDays(value, -1);
+    else if (key === 'ArrowRight') next = addDays(value, 1);
+    else if (key === 'ArrowUp') next = addDays(value, -7);
+    else if (key === 'ArrowDown') next = addDays(value, 7);
+    else if (key === 'Home') next = addDays(value, -((parseDate(value).getDay() + 6) % 7));
+    else if (key === 'End') next = addDays(value, ((7 - parseDate(value).getDay()) % 7));
+    else if (key === 'PageUp') next = addMonths(value, event.shiftKey ? -12 : -1);
+    else if (key === 'PageDown') next = addMonths(value, event.shiftKey ? 12 : 1);
+    else return;
+    event.preventDefault();
+    moveFocus(clampDate(next), { announce: true });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!isOpen || event.key !== 'Escape') return;
+    event.preventDefault();
+    cancelDraft(true);
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!isOpen || !(event.target instanceof Node)) return;
+    if (popup.contains(event.target) || trigger.contains(event.target)) return;
+    cancelDraft(false);
+    status.textContent = '已取消，日期范围未更改。';
+  }, true);
+
+  syncTrigger();
+})();
+</script>
+</body>
+</html>
