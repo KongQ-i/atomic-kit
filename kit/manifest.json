@@ -1,8 +1,8 @@
 {
   "name": "atomic-kit",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "license": "MIT",
-  "builtAt": "2026-12-29T11:45:29.250Z",
+  "builtAt": "2026-12-30T02:58:37Z",
   "components": [
     {
       "path": "controls/guarded-switch.html",
@@ -534,6 +534,30 @@
       "source": "clean-room rewrite of DawnUI descriptions"
     },
     {
+      "path": "inputs/select.html",
+      "slug": "select",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "下拉选择",
+        "en": "Select"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "下拉选择",
+        "选择器",
+        "下拉框",
+        "下拉菜单",
+        "select",
+        "dropdown",
+        "combobox",
+        "listbox",
+        "option"
+      ]
+    },
+    {
       "path": "pickers/date-range-picker.html",
       "slug": "date-range-picker",
       "set": "pickers",
@@ -713,6 +737,29 @@
       "source": "clean-room rewrite of DawnUI descriptions"
     },
     {
+      "path": "pickers/time-picker.html",
+      "slug": "time-picker",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "时间选择",
+        "en": "Time Picker"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "时间选择",
+        "时间选择器",
+        "时间",
+        "时刻",
+        "time",
+        "time picker",
+        "time input",
+        "spinbutton"
+      ]
+    },
+    {
       "path": "nav/set04-25-gooey-tab-bar.html",
       "slug": "set04-25-gooey-tab-bar",
       "set": "nav",
@@ -763,6 +810,29 @@
       },
       "license": "MIT",
       "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "nav/scrollspy-section-nav.html",
+      "slug": "scrollspy-section-nav",
+      "set": "nav",
+      "category": "nav",
+      "group": "导航与标签 · Navigation",
+      "name": {
+        "zh": "滚动高亮导航",
+        "en": "Scrollspy Section Nav"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "滚动高亮",
+        "章节导航",
+        "目录",
+        "滚动监听",
+        "scrollspy",
+        "section nav",
+        "table of contents",
+        "anchor navigation"
+      ]
     },
     {
       "path": "overlays/command-palette.html",
@@ -964,6 +1034,29 @@
       },
       "license": "MIT",
       "source": "clean-room rewrite of DawnUI descriptions"
+    },
+    {
+      "path": "overlays/side-drawer.html",
+      "slug": "side-drawer",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "侧边抽屉",
+        "en": "Side Drawer"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "侧边抽屉",
+        "抽屉",
+        "侧滑面板",
+        "筛选面板",
+        "drawer",
+        "side drawer",
+        "side sheet",
+        "panel"
+      ]
     },
     {
       "path": "feedback/set05-08-toast-stack.html",

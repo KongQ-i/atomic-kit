@@ -1,8 +1,50 @@
-# Atomic 组件库 · 1.3.0
+# Atomic 组件库 · 1.4.0
 
-给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**193 个自包含单文件 HTML（139 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版是 v1.2.0「产品补缺包」第二批：新增可撤销提示条、列表滑出操作、日期范围选择三个原创组件（组件 190 → 193），v1.2.0 既有组件未改。
+给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**197 个自包含单文件 HTML（143 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版是「产品补缺包」第三批：新增滚动高亮导航、时间选择、下拉选择、侧边抽屉四个原创组件（组件 193 → 197），`docs/v1.2.0-spec.md` 的 7 个候选至此全部落地；1.3.0 既有组件未改。
 
-## 1.3.0 变更（产品补缺包 · 第二批）
+## 1.4.0 变更（产品补缺包 · 第三批）
+
+### 新增组件（193 → 197）
+
+- **滚动高亮导航 `nav/scrollspy-section-nav.html`**（slug `scrollspy-section-nav`，MIT，original implementation）：一屏「季度复盘」长文，6 个章节装在约 320px 高的可聚焦滚动区（`role="region"`、`tabindex="0"`）里，上方一组胶囊章节导航（`nav aria-label="章节导航"`，6 个链接自然 Tab；390 / 320 宽均为 2 列×3 行换行，全部可见）。滚动时用 rAF 合并的滚动监听计算当前章节（顶部第一节、触底最后一节，其余取越过 30% 探针线的最后一节），同一时刻恰好一个链接 `aria-current="location"`；点击 / Enter / Space 跳转：立即高亮目标、滚动期间不抖回、到达（`scrollend` / 滚动到目标 / 900ms 兜底先到者）后把焦点移到目标 `h2`（`tabindex="-1"`）并播报 `已跳到 03 预算执行。`（目标 top 钳制到 `maxScroll`，第 6 节也能正确到达）；用户 wheel / touch / 滚动键打断时丢弃本次跳转、不移动焦点、不播报、按当前位置重算高亮。普通滚动不改变焦点；`Home` / `End` 在导航内移首尾焦点；320×568 下滚动区 300px 保持单屏；reduced-motion 立即到位、无过渡与定时器；空闲无 rAF。
+- **时间选择 `pickers/time-picker.html`**（slug `time-picker`，MIT，original implementation）：「预约提醒」卡片，触发按钮「提醒时间 09:30」`aria-haspopup="dialog"`，在文档流内展开非模态 `role="dialog"` 弹层（不是覆盖层）。弹层内两个 `role="spinbutton"` 文本输入（小时 0–23、分钟 0–59，初始 `09:30`）配冒号，4 个快捷时间（09:00、12:30、15:00、18:30），以及「取消」「设定提醒」。快捷按钮与键盘只改草稿并播报 `待设定时间 HH:MM。`：↑/↓ 回绕 ±1，PageUp/PageDown 分钟 ±5、小时 ±1，Home/End 到 0/23 或 0/59，数字输入带一位缓冲（`2`→`5` = 05 时、`1`→`4` = 14 时、分钟 `7`→`5` = 05），Backspace/Delete 清 0，`beforeinput` 过滤移动端非数字；`aria-valuenow` / `aria-valuetext` 随值同步。「设定提醒」才写回触发值与 `已设为` 状态并归还焦点；「取消」、Esc、外部 pointerdown、再点触发按钮都只关闭不改值并播报 `已取消，提醒时间未更改。`；重开草稿从已应用时间开始；160ms 淡入淡出，reduced-motion 即时。
+- **下拉选择 `inputs/select.html`**（slug `select`，MIT，original implementation）：「订单设置 · 默认发货仓」表单字段。整行 `button[role="combobox"]` + 文档流内 `ul[role="listbox"]`（5 个 `role="option"`：上海仓（华东）初始选中、北京仓（华北）、广州仓（华南）、成都仓（西南）、西安仓（西北）`aria-disabled="true"` 并标「暂停发货」）；焦点始终留在触发按钮，打开时用 `aria-activedescendant` 标记活动项，↑/↓ 跳过禁用并首尾回绕，Home/End，Enter/Space 选中，Escape / 再点触发 / Tab / 外部点击关闭（取消不改值），typeahead 按 `data-label` 中文前缀匹配（500ms 缓冲；IME 组字不拦截，见限制）。选中后更新触发按钮值、`aria-selected` 与状态 `默认发货仓已改为 北京仓（华北）。` 并把焦点留在触发按钮；弹层 pointerdown 保持焦点；独立「恢复默认仓」按钮复位并播报 `已恢复默认发货仓：上海仓（华东）。`；160ms 淡入淡出，reduced-motion 即时。
+- **侧边抽屉 `overlays/side-drawer.html`**（slug `side-drawer`，MIT，original implementation）：「订单筛选」页，卡片显示当前筛选汇总与「筛选」按钮；点开从右侧滑入的原生模态 `dialog.showModal()`（宽 `min(340px, 100vw - 32px)`，240ms 滑入 + 200ms 遮罩淡入，reduced-motion 即时）。抽屉含「订单状态」与「配送方式」两组原生 radio（样式化为 2 列 44px 选项格），底部「重置」「应用筛选」。打开时按已应用条件同步草稿、焦点置标题、`body.is-locked` 锁背景滚动；Tab 焦点圈只在抽屉内循环（radio 组取选中项），`focusin` 兜底。关闭按钮 / Esc（`cancel` 事件）/ 点遮罩都按取消处理：不改汇总、状态 `已取消，筛选条件未更改。`、滑出后焦点回打开按钮；「重置」只把草稿改回默认并播报待确认；「应用筛选」才更新汇总（如 `待发货 · 自提`）与 `已应用筛选：待发货 · 自提。`，滑出后焦点回打开按钮并解锁；重开草稿保持上次已应用值。
+- 四个文件均自包含、无外链、无依赖、无 `eval` / `new Function` / `innerHTML`；沿用亮暗令牌与 `prefers-reduced-motion`。**原有 193 个组件 HTML 与 1.3.0 逐字节相同，未改动。**
+
+### 检索与元数据
+
+- `kit/manifest.json` 四条新记录带 `license: "MIT"`、`source: "original implementation"` 与 `tags`：`select`（下拉选择、选择器、下拉框、下拉菜单、select、dropdown、combobox、listbox、option）、`time-picker`（时间选择、时间选择器、时间、时刻、time、time picker、time input、spinbutton）、`scrollspy-section-nav`（滚动高亮、章节导航、目录、滚动监听、scrollspy、section nav、table of contents、anchor navigation）、`side-drawer`（侧边抽屉、抽屉、侧滑面板、筛选面板、drawer、side drawer、side sheet、panel）。
+- `kit/panel.html` 内嵌 DATA 由 `kit/manifest.json` 重新生成；`kit/index.html` 静态条目、标题与分类计数更新；`index.js` 常驻提示 / 技能 / 工具描述的计数与描述同步 **197 / 143**；`package.json`、`locale/*.json` 同步 **1.4.0 / 197 / 143**。
+
+### 文档与版本
+
+- `README.md`、`RELEASE.md`、`docs/DETAIL.md`、`kit/README.md`、`kit/如何分享.md`、`NOTICE-ORIGINALS.md`（及 `kit/` 副本）同步 1.4.0 / 197 / 143+54 与 10 个原创实现；新增 `docs/v1.4.0-spec.md` 记录四个组件的交互契约、元数据与验收要点；`docs/v1.2.0-spec.md` 状态更新为 7 项全部实现。
+- `dist/atomic-kit-all-1.4.0.zip` 重新生成并删除 1.3.0 旧包；1.3.0 及更早的变更与验证记录保留在本文件下方作为历史。
+
+## 1.4.0 验证记录（2026-12-30）
+
+环境：Windows、无头 Edge（headless）、`playwright-core 1.66.1`、`axe-core 4.14.1`；测试脚本在会话工作区临时运行（未放入发布包），测试后清理。
+
+- **团队 QA：890 / 890 项通过**（滚动高亮导航 172、时间选择 226、下拉选择 191、侧边抽屉 208、全库加载回归 11、接入集成 82），另由 lead 独立复核 manifest / 工具 mock / 索引与面板浏览器检索 102 / 102 项通过。
+- **静态**：四个新文件各只有一个内联 `<script>` 且语法可编译；无重复 id；无 http(s) 外链 / 外链标签 / `@import` / `@font-face`、无 `eval` / `new Function` / `innerHTML` 赋值 / `document.write`；`html lang="zh-CN"`、`doctype`、`viewport`、`meta dsh-design`、`title` 含 `·`、`meta description` 齐全；初始态 `aria-controls` / `aria-labelledby` / `aria-describedby` 等引用均可解析；manifest 1.4.0 / 197 条、slug 唯一、路径全部存在、分类目录组件 HTML 197 个（另加 `index.html`、`panel.html` 共 199 个文件）；四条新记录均有 MIT / original implementation / tags。
+- **布局五模式**（390×844 浅色、390×844 深色、1280×900 桌面、320×568 窄屏、390×844 reduced-motion）：四个新页面无横向溢出；390×844 下四页关闭态均单屏，时间选择与下拉选择打开态仍单屏；320 宽与 1280 桌面无横向溢出；可见文字 ≥12px（新页面实测最小 13px 的正文/标签与 12px 的选项辅助信息）；可见交互目标 ≥44×44px（滚动链接、时间输入 ≥52px、触发按钮 ≥48px、选项、抽屉内 radio 标签与按钮等）；0 console error / pageerror；0 http(s) 请求；reduced-motion 静置时无可见过渡/动画。
+  - 滚动高亮导航：320×568 用媒体查询把滚动区 320→300px 保持单屏；6 个章节在 30% 探针线下逐节高亮正确，顶部第一节 / 触底第六节；标签条 390 / 320 均 2 列×3 行换行、全部链接可见（见 `docs/v1.4.0-spec.md` 的实现取舍）。
+  - 时间选择：390×844 浅/深与 320、1280 的打开态无溢出；4 个快捷时间一行放得下；字段行与操作按钮在 320 宽仍 ≥44px。
+  - 下拉选择：390 / 320 打开态 5 个 option 全部可见且 ≥44px 高；弹层在文档流内，不遮挡页面；打开时焦点留在触发按钮。
+  - 侧边抽屉：390 宽抽屉 340px、320 宽 288px（左侧保留 32px 遮罩可点），右缘贴视口右边；320×568 打开态 `#drawer-apply` / `#drawer-reset` 完整在视口内且可点；关闭态页面单屏。
+- **可访问性与行为实测**：
+  - 滚动高亮导航：初始唯一 `aria-current="location"` 在 01、`scrollTop=0`、status 空；点击 / Enter / Space 后目标 section 顶部对齐（第 6 节目标钳制到 `maxScroll=950`）、滚动期间 active 立即指向目标且不抖回、到达（`scrollend` / 滚动到位 / 900ms 兜底先到者）后焦点在对应 `h2#…-title`（`tabindex="-1"`）、status `已跳到 0X 名称。`；普通滚动不抢焦点不播报、不写 `location.hash`；wheel / 触摸 / 滚动键打断后不聚焦不播报、active 回到当前位置；快速连点以最后一次为准；Home / End 只移焦点；Tab 可到 6 个链接与滚动区；滚动区聚焦后 PageDown 能滚动并跟随高亮；reduced-motion 立即到位且无定时器；空闲无 rAF/interval。
+  - 时间选择：初始 09:30、关闭 `hidden + inert`、无空闲定时器；点触发打开同步 `hidden=false + aria-expanded=true`、焦点到小时输入并全选、draft 从已应用值开始；预设只改草稿并播报 `待设定时间 HH:MM。`、焦点留预设、不关闭不改触发值；`#apply-time` 写回 `#time-value`、焦点回触发、status `提醒时间已设为 HH:MM。`、重开草稿为新值；取消 / Esc / 外部 pointerdown / 再点触发都只关闭不改值并播报 `已取消，提醒时间未更改。`（外部点击不强制移焦；Esc / 取消 / toggle 焦点回触发）；↑/↓ 小时与分钟均 ±1 回绕（分钟 30→31 / 30→29），PageUp/PageDown 分钟 ±5、小时 ±1，Home/End 到 0/23 与 0/59；数字缓冲小时 `2`→`5`=05、`1`→`4`=14，分钟 `7`→`5`=05、单个 `7`=07、超 1000ms 或第三位另起、Backspace/Delete 清 0、非数字不改变值、`beforeinput` 拦截移动端非数字、blur 补齐两位；每次变化同步 `aria-valuenow` / `aria-valuetext`；160ms opacity 淡入淡出，reduced-motion 同步开关，关闭淡出期间 `inert` 不进 Tab；旋转/文本动画不作用于背景后仍保持焦点与可读；Tab 顺序 触发→小时→分钟→4 预设→取消→应用。
+  - 下拉选择：初始值上海仓（华东）、`aria-expanded=false`、关闭态无 `aria-activedescendant`、唯一 `aria-selected=true` 在 sh，无障碍名称含「默认发货仓」与当前值；点击触发或关闭态 ↓/↑ 打开，活动项为当前选中，焦点留在触发按钮；↑/↓ 跳过禁用 `xa` 并首尾回绕（从 cd 再按 ↓ 回 sh，从 sh 按 ↑ 到 cd），Home / End 到首 / 尾可用项，`aria-activedescendant` 与 `.is-active` 同步；Enter / Space 选中且不触发原生按钮二次切换；Escape 不改值关闭，Tab 关闭并自然到 `#reset-select`；外部点击不改值、不抢焦点；点击禁用项无效、点击空白不关闭；点击可用项更新 `#select-value`、`aria-selected`、关闭并最终 `hidden`、焦点回触发、status `默认发货仓已改为 北京仓（华北）。`；已选项再选也关闭并播报；typeahead 500ms 多字符缓冲：`北`→bj、`北` 后 120ms 内 `京`→缓冲「北京」仍命中 bj、`北` 快按 `广`→退化为 `广`→gz、`西` 无启用项匹配保持原活动项（不落禁用 xa）、`上`→sh、超过 500ms 重新开始、IME composing 不拦截；`#reset-select` 复位 sh 并播报 `已恢复默认发货仓：上海仓（华东）。`、焦点留在重置按钮；160ms 淡入淡出（reduced 即时），关闭态弹层不可 Tab / 点击、无空闲定时器。
+  - 侧边抽屉：点击 `#open-drawer` 同一任务内 `dialog.open + :modal`、`showModal` 只调用一次，起始 `translateX(100%)`，240ms 后到位 `translateX(0)`、遮罩从透明到 `rgba(15,15,18,.42)`（暗色遮罩不透明度 0.62）；焦点立即在 `#drawer-title`、`body.is-locked`；Tab 圈在 标题→`#close-drawer`→当前选中状态 radio→当前选中方式 radio→`#drawer-reset`→`#drawer-apply`→回 `#close-drawer` 间循环，Shift+Tab 反向含标题处到末项；radio 组内方向键只改草稿、不改 summary / status；关闭按钮 / Esc（cancel 事件）/ 点遮罩 x=10 三条路径均取消：不改 applied / summary，status `已取消，筛选条件未更改。`，关闭中忽略重复操作，动画结束后 `dialog.close()`、焦点回 `#open-drawer`、解锁；重开草稿回到 applied（不保留被取消的草稿）；`#drawer-reset` 只把两组 radio 回 all/all，不关闭不改 summary，status `已重置为默认条件，按应用筛选确认。`；应用 shipped+local 后 summary 立即 `已发货 · 同城配送`、status `已应用筛选：已发货 · 同城配送。`，关闭后焦点回打开按钮，重开草稿为 shipped/local；再应用 pending+express 同样验证；reduced-motion 同步开关、无定时器/rAF；关闭后 Tab 不进入抽屉；关闭中快速点打开不重复 `showModal`（按 closing 忽略）。
+- **axe-core**（WCAG 标签：wcag2a / wcag2aa / wcag21a / wcag21aa / wcag22aa）：滚动高亮导航浅/深色各 2 态（初始、跳转后）= 4 次；时间选择浅/深色各 3 态（关闭、打开 09:30、草稿改到 15:00）= 6 次；下拉选择浅/深色各 3 态（关闭、打开活动=已选 sh、键盘移动到 bj）= 6 次；侧边抽屉浅/深色各 3 态（关闭、打开默认、打开并改选非默认组合）= 6 次；共 **22 次扫描全部 0 条违规**（含 keyboard 焦点环额外检查亦为 0）。
+- **全库回归**：197 个组件 × 5 种模式 = **985 次加载**（390 浅、390 深、1280、320、390 reduced 各 197/197），标题均非空、0 console error / pageerror / 外链请求；原 193 个组件 HTML 与 1.3.0（git HEAD）逐字节相同，无旧组件改动。
+- **接入与检索**：integration 82 / 82 通过：manifest 1.4.0 / 197、`builtAt` 更新、分类 inputs 13 / pickers 14 / nav 5 / overlays 15、旧 193 条与 Git HEAD 顺序与内容一致；`kit/index.html` 标题 / h1 197、197 链接、分组计数与 `data-tags`、按「滚动高亮 / 时间选择 / 下拉选择 / 侧边抽屉 / drawer / scrollspy / combobox / time picker」检索、空态、Escape 清空；`kit/panel.html` 初始 197 / 197、DATA 组计数、按 tags 搜到并预览四个新组件、空态与恢复；`index.js` 用 mock DSH 上下文：工具描述 / 常驻提示 / 技能描述 / 技能正文含 197 与 143，`find` 的「滚动高亮 / 章节导航 / scrollspy / 时间选择 / 时间 / time picker / 下拉选择 / 选择器 / select / dropdown / combobox / 侧边抽屉 / 抽屉 / drawer / 筛选面板」等查询全部命中所属新组件，`list` 11 个分类条数全部正确，4 个 `get` 返回完整源码、路径、许可提示，未知 slug 有明确提示。
+- **验证中修掉的实现偏差**：时间选择的分钟 ↑/↓ 初版误用 ±5，经独立 QA 指出后改为 ±1（PageUp/PageDown 仍 ±5）；下拉选择的 typeahead 初版对换字符重置，经 lead 裁决改为标准的多字符前缀缓冲（500ms 内不同字符也追加）。独立 QA 的其余首轮红灯均为测试口径问题（如把 `index.html`/`panel.html` 计入组件数、动画采样时刻、关闭中重开路径），核对规格后修正测试，不属于组件缺陷。
+- **限制**：仅无头 Edge 与合成输入（无新增触屏手势组件；时间选择的移动端虚拟键盘只由 `beforeinput` 合成验证，IME 组字只以合成 `isComposing` / `Process` 事件验证不拦截），不代表真实读屏、实体设备、所有输入法或所有浏览器/设备组合；axe 只按 WCAG A/AA 标签，不含 best-practice；滚动高亮在非 Chromium 的 `scrollend` 行为只依赖 900ms 兜底与滚动到位判断，未实测；四个新组件的完整行为与 axe 验证仅覆盖上述环境，既有 193 个沿用此前深度审查、本轮只做五模式加载回归。
+
+## 1.3.0 变更（历史：产品补缺包 · 第二批）
 
 ### 新增组件（190 → 193）
 
@@ -23,7 +65,7 @@
 - 新增 `docs/v1.3.0-spec.md`：记录第二批三个组件已落地的取舍与验收要点；`docs/v1.2.0-spec.md` 状态更新为第 1–6 项已实现、第 7 项 Scrollspy Section Nav 仍待实现。
 - `dist/atomic-kit-all-1.3.0.zip` 重新生成并删除 1.2.0 旧包；1.2.0 的变更与验证记录保留在本文件下方作为历史。
 
-## 1.3.0 验证记录（2026-12-29）
+## 1.3.0 验证记录（历史，2026-12-29）
 
 环境：Windows、无头 Edge、`playwright-core 1.66.1`、`axe-core 4.14.1`；测试脚本在会话工作区临时运行（未放入发布包），测试后清理。
 
@@ -130,14 +172,14 @@
 - 验证限于无头 Edge 与合成输入，未覆盖真实读屏、实体触屏与所有浏览器/设备组合。
 - `atomic_kit` 是只读工具；预览 `iframe` 带 `sandbox`；底栏面板依赖 DSH Web 客户端。
 - 上游 UI Moments 完整源码只给公开链接，插件不联网下载。
-- `docs/v1.2.0-spec.md` 的 7 个候选组件里，前 6 个已在 1.2.0 / 1.3.0 实现；**Scrollspy Section Nav 仍只有规格、尚未实现**（见 `docs/v1.3.0-spec.md`）。
+- `docs/v1.2.0-spec.md` 的 7 个候选组件已在 1.2.0 / 1.3.0 / 1.4.0 全部实现（第 7 项 Scrollspy Section Nav 在 1.4.0）。v1.4.0 的四个新组件同样未做真实读屏、实体设备与实体触屏验证；下拉选择的 typeahead 对中文输入法组字不按前缀匹配（用户仍可用方向键或点击），时间选择的直接输入只接受数字；滚动高亮的平滑滚动依赖脚本 + 兜底定时器，未在所有旧浏览器上实测。
 - 1.3.0 的触屏验证基于无头 Edge + CDP 合成触摸事件（`Input.dispatchTouchEvent`），不代表实体触屏设备的手感与所有浏览器组合；真实读屏未测。
 
 ## 目录
 
 公开仓库本身是 DSH 可安装的插件根：`index.js`、`client.js`、`cordis.patch.yml`、`icon.svg`、`package.json`、`kit/`、`locale/`、`docs/`、`LICENSE`、`NOTICE-ORIGINALS.md`、`README.md`、`RELEASE.md`（维护者另有 `scripts/`）。在 DSH 里通过插件索引安装，或用「添加插件 → 选本地目录」指向仓库根目录。
 
-`dist/atomic-kit-all-1.3.0.zip` 是给人工下载的离线合集（不进入 Git，随 GitHub Releases 提供），解压后的结构：
+`dist/atomic-kit-all-1.4.0.zip` 是给人工下载的离线合集（不进入 Git，随 GitHub Releases 提供），解压后的结构：
 
 | 目录 | 面向 | 用法 |
 |---|---|---|
@@ -154,14 +196,14 @@
 npm run build:release      # node scripts/build-release.mjs
 ```
 
-Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.3.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
+Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.4.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
 
-## 组件（193）
+## 组件（197）
 
-`controls/` 18 · `sliders/` 10 · `inputs/` 12 · `pickers/` 13 · `nav/` 4 · `overlays/` 14 · `feedback/` 14 · `gestures/` 13 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
+`controls/` 18 · `sliders/` 10 · `inputs/` 13 · `pickers/` 14 · `nav/` 5 · `overlays/` 15 · `feedback/` 14 · `gestures/` 13 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
 
 各分类的组件举例与完整说明见根目录 [`README.md`](README.md)、机器可读清单 `kit/manifest.json` 与可视化索引 `kit/index.html`。更早的 136 个组件时的排查与视觉巡检记录见 `kit/README.md`（历史段落，不代表当前版本）。
 
 ## 许可
 
-整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。139 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，6 个是 v1.2.0 / v1.3.0 新增的原创实现（命令面板、模态对话框、六位验证码、可撤销提示条、列表滑出操作、日期范围选择）；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。
+整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。143 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，10 个是 v1.2.0–v1.4.0 新增的原创实现（命令面板、模态对话框、六位验证码、可撤销提示条、列表滑出操作、日期范围选择、滚动高亮导航、时间选择、下拉选择、侧边抽屉）；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。

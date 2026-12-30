@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>侧边抽屉 · Side Drawer</title>
+<meta name="description" content="订单筛选抽屉：按订单状态和配送方式筛选，草稿不影响当前结果，点应用筛选才生效，取消可放弃修改。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --scrim-top: rgba(15, 15, 18, 0);
+    --scrim: rgba(15, 15, 18, .42);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --sheet-shadow: -12px 0 32px -16px rgba(0, 0, 0, .35);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --scrim-top: rgba(10, 10, 12, 0);
+      --scrim: rgba(10, 10, 12, .62);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+      --sheet-shadow: -12px 0 32px -16px rgba(0, 0, 0, .7);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; align-items: center; justify-items: center;
+    min-height: 100dvh; padding: 20px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.65 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  body.is-locked { overflow: hidden; }
+  p { margin: 0; }
+  .stage { width: 100%; max-width: 420px; min-width: 0; }
+  h1 {
+    margin: 0 0 6px; font-size: var(--fs-num); line-height: 1.4; font-weight: 650;
+    letter-spacing: -.01em;
+  }
+  .lede { color: var(--ink-2); font-size: var(--fs-body); line-height: 1.7; }
+
+  .card {
+    margin-top: 14px; padding: 20px; min-width: 0;
+    border: 1px solid var(--rail); border-radius: 20px;
+    background: var(--surface); box-shadow: var(--shadow);
+  }
+  .card__label { color: var(--ink-2); font-size: var(--fs-body); line-height: 1.6; }
+  .card__summary {
+    margin-top: 4px; color: var(--ink); font-size: var(--fs-title); line-height: 1.5;
+    font-weight: 600; overflow-wrap: anywhere;
+  }
+  #open-drawer {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; min-height: 48px; margin-top: 16px; padding: 0 16px;
+    border: 1px solid var(--accent); border-radius: 12px;
+    background: var(--accent); color: var(--surface);
+    font: 600 var(--fs-body)/1.2 var(--font); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: filter .18s ease;
+  }
+  #open-drawer svg { flex: none; width: 16px; height: 16px; }
+  #open-drawer:hover { filter: brightness(1.08); }
+  #open-drawer:active { filter: brightness(.92); }
+  #open-drawer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0;
+  }
+
+  dialog#filter-drawer {
+    position: fixed; inset: 0; inset-block: 0; inset-inline-end: 0;
+    inset-inline-start: auto;
+    width: min(340px, calc(100vw - 32px)); height: 100vh; height: 100dvh;
+    max-width: none; max-height: none; min-width: 0; min-height: 0;
+    margin: 0; border: 0; border-radius: 0; padding: 0;
+    overflow: hidden; overflow: clip;
+    background: var(--surface); color: var(--ink);
+    box-shadow: var(--sheet-shadow);
+    transform: translateX(100%);
+    transition: transform 240ms cubic-bezier(.22, .8, .24, 1);
+  }
+  dialog#filter-drawer[open] { display: block; }
+  dialog#filter-drawer.is-open { transform: translateX(0); }
+  dialog#filter-drawer::backdrop {
+    background: var(--scrim-top);
+    transition: background-color 200ms ease;
+  }
+  dialog#filter-drawer.is-open::backdrop { background: var(--scrim); }
+
+  .drawer__inner {
+    display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0;
+  }
+  .drawer__head {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 18px 12px 12px 20px;
+  }
+  #drawer-title {
+    margin: 0; min-width: 0; font-size: var(--fs-title); line-height: 1.4;
+    font-weight: 650; letter-spacing: -.01em; outline: none;
+  }
+  #close-drawer {
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px;
+    min-width: 44px; min-height: 44px; padding: 0;
+    border: 0; border-radius: 12px; background: transparent; color: var(--ink-2);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color .18s ease, color .18s ease;
+  }
+  #close-drawer svg { width: 18px; height: 18px; }
+  #close-drawer:hover { background: var(--raised); color: var(--ink); }
+  #close-drawer:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .drawer__body {
+    flex: 1 1 auto; min-height: 0; min-width: 0;
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    padding: 4px 20px 20px; scrollbar-width: thin;
+  }
+  .group { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .group + .group { margin-top: 18px; }
+  .group legend {
+    padding: 0; margin-bottom: 10px; color: var(--ink-2);
+    font: 500 var(--fs-body)/1.5 var(--font);
+  }
+  .choices {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+    min-width: 0;
+  }
+  .choice {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-width: 0; min-height: 44px; padding: 8px 8px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--surface); color: var(--ink);
+    font: 500 var(--fs-body)/1.35 var(--font); text-align: center;
+    overflow-wrap: anywhere; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+  }
+  .choice span { min-width: 0; }
+  .choice input {
+    position: absolute; top: 50%; left: 50%; width: 1px; height: 1px; margin: 0;
+    opacity: 0; pointer-events: none; clip-path: inset(50%);
+  }
+  .choice:hover { border-color: var(--ink-2); }
+  .choice:has(input:checked) {
+    border-color: var(--accent); background: var(--accent-soft); color: var(--ink);
+    font-weight: 650;
+  }
+  .choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .drawer__foot {
+    flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    padding: 12px 20px 20px;
+    border-top: 1px solid var(--rail); background: var(--surface);
+  }
+  .drawer__foot button {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 48px; padding: 0 12px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--surface); color: var(--ink);
+    font: 600 var(--fs-body)/1.2 var(--font); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .18s ease, border-color .18s ease, filter .18s ease;
+  }
+  #drawer-reset:hover { border-color: var(--ink-2); background: var(--raised); }
+  #drawer-apply { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+  #drawer-apply:hover { filter: brightness(1.08); }
+  #drawer-apply:active { filter: brightness(.92); }
+  .drawer__foot button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #open-drawer,
+    dialog#filter-drawer,
+    dialog#filter-drawer::backdrop,
+    #close-drawer,
+    .choice,
+    .drawer__foot button { transition: none !important; animation: none !important; }
+    .drawer__body { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>订单筛选</h1>
+  <p class="lede">按状态和配送方式筛选订单。</p>
+
+  <section class="card" aria-label="当前筛选">
+    <p class="card__label">当前条件</p>
+    <p id="filter-summary" class="card__summary">全部状态 · 全部方式</p>
+    <button id="open-drawer" type="button" aria-haspopup="dialog" aria-label="打开筛选">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M4 6h16M7 12h10M10 18h4"/>
+      </svg>
+      <span>筛选</span>
+    </button>
+  </section>
+
+  <p id="drawer-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+</main>
+
+<dialog id="filter-drawer" aria-labelledby="drawer-title">
+  <div class="drawer__inner">
+    <div class="drawer__head">
+      <h2 id="drawer-title" tabindex="-1">筛选订单</h2>
+      <button id="close-drawer" type="button" aria-label="关闭筛选">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer__body">
+      <fieldset class="group">
+        <legend>订单状态</legend>
+        <div class="choices">
+          <label class="choice" for="status-all"><input id="status-all" type="radio" name="status" value="all" checked><span>全部状态</span></label>
+          <label class="choice" for="status-pending"><input id="status-pending" type="radio" name="status" value="pending"><span>待发货</span></label>
+          <label class="choice" for="status-shipped"><input id="status-shipped" type="radio" name="status" value="shipped"><span>已发货</span></label>
+          <label class="choice" for="status-done"><input id="status-done" type="radio" name="status" value="done"><span>已完成</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>配送方式</legend>
+        <div class="choices">
+          <label class="choice" for="method-all"><input id="method-all" type="radio" name="method" value="all" checked><span>全部方式</span></label>
+          <label class="choice" for="method-express"><input id="method-express" type="radio" name="method" value="express"><span>快递</span></label>
+          <label class="choice" for="method-pickup"><input id="method-pickup" type="radio" name="method" value="pickup"><span>自提</span></label>
+          <label class="choice" for="method-local"><input id="method-local" type="radio" name="method" value="local"><span>同城配送</span></label>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="drawer__foot">
+      <button id="drawer-reset" type="button">重置</button>
+      <button id="drawer-apply" type="button">应用筛选</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  const STATUS_LABELS = Object.freeze({ all: '全部状态', pending: '待发货', shipped: '已发货', done: '已完成' });
+  const METHOD_LABELS = Object.freeze({ all: '全部方式', express: '快递', pickup: '自提', local: '同城配送' });
+  const CLOSE_TIMEOUT = 300;
+
+  const dialog = document.getElementById('filter-drawer');
+  const trigger = document.getElementById('open-drawer');
+  const closeBtn = document.getElementById('close-drawer');
+  const title = document.getElementById('drawer-title');
+  const resetBtn = document.getElementById('drawer-reset');
+  const applyBtn = document.getElementById('drawer-apply');
+  const summary = document.getElementById('filter-summary');
+  const status = document.getElementById('drawer-status');
+  const statusRadios = Array.from(dialog.querySelectorAll('input[name="status"]'));
+  const methodRadios = Array.from(dialog.querySelectorAll('input[name="method"]'));
+  const body = document.body;
+  const reduceMotion = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : { matches: false };
+
+  let applied = { status: 'all', method: 'all' };
+  let phase = 'closed';
+  let closeTimer = 0;
+  let previousActive = null;
+
+  function announce(text) {
+    if (status.textContent === text) return;
+    status.textContent = text;
+  }
+
+  function setDraft(statusValue, methodValue) {
+    statusRadios.forEach((radio) => { radio.checked = radio.value === statusValue; });
+    methodRadios.forEach((radio) => { radio.checked = radio.value === methodValue; });
+  }
+
+  function checkedValue(radios) {
+    const checked = radios.find((radio) => radio.checked);
+    return checked ? checked.value : 'all';
+  }
+
+  function formatSelection(selection) {
+    const statusLabel = STATUS_LABELS[selection.status] || STATUS_LABELS.all;
+    const methodLabel = METHOD_LABELS[selection.method] || METHOD_LABELS.all;
+    return `${statusLabel} · ${methodLabel}`;
+  }
+
+  function clearCloseTimer() {
+    if (closeTimer) window.clearTimeout(closeTimer);
+    closeTimer = 0;
+  }
+
+  function restoreFocus() {
+    if (previousActive && previousActive.isConnected && previousActive !== body
+        && !dialog.contains(previousActive)) {
+      previousActive.focus({ preventScroll: true });
+    }
+    if (!dialog.contains(document.activeElement) && document.activeElement === body) {
+      trigger.focus({ preventScroll: true });
+    }
+  }
+
+  function finalizeClose() {
+    clearCloseTimer();
+    if (phase !== 'closing') return;
+    phase = 'closed';
+    if (dialog.open) dialog.close();
+    dialog.classList.remove('is-open');
+    body.classList.remove('is-locked');
+    restoreFocus();
+  }
+
+  // A second Escape while the flight-out animation is still running makes the
+  // browser run the dialog "close the dialog" steps on its own. Keep the close
+  // owned by one path: the pending finalizeClose() (transitionend / 300ms
+  // fallback) is the only code that closes, unlocks, removes .is-open and
+  // restores focus.
+  function onDialogClose() {
+    if (phase !== 'closing') return;
+    finalizeClose();
+  }
+
+  function openDrawer() {
+    if (phase === 'open' || phase === 'opening') return;
+    if (dialog.open) return;
+    const active = document.activeElement;
+    previousActive = active instanceof HTMLElement && active !== body && active.isConnected ? active : null;
+    clearCloseTimer();
+    setDraft(applied.status, applied.method);
+    phase = 'opening';
+    dialog.classList.remove('is-open');
+    try {
+      dialog.showModal();
+    } catch (error) {
+      phase = 'closed';
+      body.classList.remove('is-locked');
+      announce('暂时无法打开筛选抽屉，请稍后再试。');
+      return;
+    }
+    body.classList.add('is-locked');
+    title.focus({ preventScroll: true });
+    void dialog.offsetWidth;
+    dialog.classList.add('is-open');
+    phase = 'open';
+  }
+
+  function startClose() {
+    if (phase !== 'open') return;
+    phase = 'closing';
+    clearCloseTimer();
+    dialog.classList.remove('is-open');
+    if (reduceMotion.matches) {
+      finalizeClose();
+      return;
+    }
+    closeTimer = window.setTimeout(finalizeClose, CLOSE_TIMEOUT);
+  }
+
+  function cancelDrawer() {
+    if (phase !== 'open') return;
+    announce('已取消，筛选条件未更改。');
+    startClose();
+  }
+
+  function applyDrawer() {
+    if (phase !== 'open') return;
+    applied = { status: checkedValue(statusRadios), method: checkedValue(methodRadios) };
+    const text = formatSelection(applied);
+    summary.textContent = text;
+    announce(`已应用筛选：${text}。`);
+    startClose();
+  }
+
+  function resetDraft() {
+    if (phase !== 'open') return;
+    setDraft('all', 'all');
+    announce('已重置为默认条件，按应用筛选确认。');
+  }
+
+  function focusableList() {
+    return Array.from(dialog.querySelectorAll('button, input'))
+      .filter((element) => !element.disabled && element.tabIndex >= 0 && element.getClientRects().length > 0
+        && !(element instanceof HTMLInputElement && element.type === 'radio' && !element.checked));
+  }
+
+  function onDialogKeydown(event) {
+    if (phase !== 'open' || event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const list = focusableList();
+    if (!list.length) return;
+    const active = document.activeElement;
+    if (active === title || active === dialog) {
+      event.preventDefault();
+      list[event.shiftKey ? list.length - 1 : 0].focus({ preventScroll: true });
+      return;
+    }
+    const index = list.indexOf(active);
+    if (index === -1) return;
+    if (!event.shiftKey && index === list.length - 1) {
+      event.preventDefault();
+      list[0].focus({ preventScroll: true });
+    } else if (event.shiftKey && index === 0) {
+      event.preventDefault();
+      list[list.length - 1].focus({ preventScroll: true });
+    }
+  }
+
+  trigger.addEventListener('click', openDrawer);
+  closeBtn.addEventListener('click', cancelDrawer);
+  resetBtn.addEventListener('click', resetDraft);
+  applyBtn.addEventListener('click', applyDrawer);
+
+  // Esc handling. The dialog's `cancel` event is driven entirely from here:
+  //  - a cancel is only accepted while the drawer is open (phase 'open');
+  //    while opening or while the slide-out runs, further Escapes are ignored
+  //    and must not trigger a second close or the native close;
+  //  - the accepted cancel is handled once: preventDefault() keeps the native
+  //    "close the dialog" steps from running, the slide-out owns the close.
+  // The window-capture guard runs before the dialog listener and decides
+  // ignoreCancel for both; the dialog listener accepts an event only when the
+  // guard saw it while open (__drawerAccept), and the guard also backs that up
+  // synchronously (onDialogCancel) in case a broken listener chain means the
+  // dialog listener never runs for an accepted cancel.
+  let ignoreCancel = false;
+  let acceptedThisEvent = false;
+  function onDialogCancel() {
+    if (phase !== 'open') return;
+    acceptedThisEvent = true;
+    cancelDrawer();
+  }
+  window.addEventListener('cancel', (event) => {
+    if (event.target !== dialog) return;
+    ignoreCancel = phase !== 'open';
+    if (!ignoreCancel) {
+      acceptedThisEvent = false;
+      event.preventDefault();
+      Object.defineProperty(event, '__drawerAccept', { value: () => acceptedThisEvent, configurable: true });
+    }
+  }, true);
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    if (typeof event.__drawerAccept === 'function') {
+      if (!event.__drawerAccept()) onDialogCancel();
+      return;
+    }
+    if (ignoreCancel) return;
+    onDialogCancel();
+  });
+  dialog.addEventListener('close', onDialogClose);
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) cancelDrawer();
+  });
+  dialog.addEventListener('keydown', onDialogKeydown);
+  dialog.addEventListener('transitionend', (event) => {
+    if (phase !== 'closing' || event.target !== dialog || event.propertyName !== 'transform') return;
+    finalizeClose();
+  });
+  document.addEventListener('focusin', (event) => {
+    if (phase !== 'open' && phase !== 'opening') return;
+    if (event.target instanceof Node && dialog.contains(event.target)) return;
+    (closeBtn || title).focus({ preventScroll: true });
+  });
+  // Dropping focus onto body does not fire focusin; the dialog's own focusout does.
+  dialog.addEventListener('focusout', (event) => {
+    if (phase !== 'open' && phase !== 'opening') return;
+    if (event.relatedTarget instanceof Node && dialog.contains(event.relatedTarget)) return;
+    closeBtn.focus({ preventScroll: true });
+  });
+})();
+</script>
+</body>
+</html>

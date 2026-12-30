@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>滚动高亮导航 · Scrollspy Section Nav</title>
+<meta name="description" content="季度复盘长文，章节标签条随滚动高亮当前章节；点标签跳到对应标题并把焦点移到标题，普通滚动不抢焦点。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; min-height: 100vh; min-height: 100dvh;
+    padding: 20px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.68 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  p { margin: 0; }
+  .stage { width: 100%; max-width: 420px; min-width: 0; }
+  h1 { margin: 0 0 12px; font-size: var(--fs-title); line-height: 1.4; font-weight: 650; letter-spacing: -.01em; }
+
+  .card {
+    min-width: 0; padding: 18px; background: var(--surface); border: 1px solid var(--rail);
+    border-radius: 20px; box-shadow: var(--shadow);
+  }
+
+  #article-nav {
+    min-width: 0; margin: 0 0 10px; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  #article-nav::-webkit-scrollbar { display: none; }
+  .section-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 0 14px; margin-right: 4px;
+    border-radius: 999px; background: transparent; color: var(--ink-2);
+    font: 500 var(--fs-body)/1.3 var(--font); white-space: nowrap; text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms, color 160ms;
+  }
+  .section-link:last-child { margin-right: 0; }
+  .section-link:hover { background: var(--raised); color: var(--ink); }
+  .section-link.is-active { background: var(--accent-soft); color: var(--ink); font-weight: 650; }
+  .section-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  #article-scroll {
+    height: 320px; overflow-y: auto; overflow-x: hidden;
+    scrollbar-width: thin; scrollbar-color: var(--rail) transparent;
+    border-radius: 12px; background: var(--page);
+    padding: 0 14px;
+  }
+  #article-scroll::-webkit-scrollbar { width: 6px; }
+  #article-scroll::-webkit-scrollbar-track { background: transparent; }
+  #article-scroll::-webkit-scrollbar-thumb { background: var(--rail); border-radius: 3px; }
+  #article-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .section { padding: 6px 0 18px; }
+  .section + .section { border-top: 1px solid var(--rail); padding-top: 18px; }
+  .section h2 {
+    margin: 0 0 6px; font-size: var(--fs-title); line-height: 1.4; font-weight: 650;
+    letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  }
+  .section h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .section p + p { margin-top: 8px; }
+  .section p { overflow-wrap: anywhere; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+  }
+
+  @media (max-height: 680px), (max-width: 360px) {
+    #article-scroll { height: 300px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .section-link { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>季度复盘</h1>
+
+  <section class="card" aria-label="季度复盘">
+    <nav id="article-nav" aria-label="章节导航">
+      <a class="section-link" href="#sec-overview" data-target="sec-overview">01 概览</a>
+      <a class="section-link" href="#sec-goals" data-target="sec-goals">02 目标达成</a>
+      <a class="section-link" href="#sec-budget" data-target="sec-budget">03 预算执行</a>
+      <a class="section-link" href="#sec-feedback" data-target="sec-feedback">04 客户反馈</a>
+      <a class="section-link" href="#sec-team" data-target="sec-team">05 团队协作</a>
+      <a class="section-link" href="#sec-next" data-target="sec-next">06 下季计划</a>
+    </nav>
+
+    <div id="article-scroll" role="region" aria-label="季度复盘正文" tabindex="0">
+      <section class="section" id="sec-overview" aria-labelledby="sec-overview-title">
+        <h2 id="sec-overview-title" tabindex="-1">01 概览</h2>
+        <p>本季度营收 1,280 万元，环比增长 12%，增速主要来自续费订单。</p>
+        <p>周活跃用户稳定在 4.6 万，较上季度小幅上升，周末活跃占比提高。</p>
+        <p>付费用户次月留存率为 71%，比上季度高出 3 个百分点，流失集中在前 14 天。</p>
+      </section>
+      <section class="section" id="sec-goals" aria-labelledby="sec-goals-title">
+        <h2 id="sec-goals-title" tabindex="-1">02 目标达成</h2>
+        <p>营收目标 1,300 万元，实际完成 1,280 万元，达成率 98%。</p>
+        <p>新签客户目标 120 家，实际签约 134 家，超额 12 家，主要集中在华东。</p>
+        <p>上线周期目标压缩到 21 天，实际平均 24 天，仍有 3 天差距。</p>
+      </section>
+      <section class="section" id="sec-budget" aria-labelledby="sec-budget-title">
+        <h2 id="sec-budget-title" tabindex="-1">03 预算执行</h2>
+        <p>本季度预算 860 万元，实际支出 812 万元，执行率 94%。</p>
+        <p>研发投入 320 万元，超出计划 18 万元，主要用于两处基础设施扩容。</p>
+        <p>市场费用结余 46 万元，原因是两场线下活动改到了线上举行。</p>
+      </section>
+      <section class="section" id="sec-feedback" aria-labelledby="sec-feedback-title">
+        <h2 id="sec-feedback-title" tabindex="-1">04 客户反馈</h2>
+        <p>共完成 36 场客户访谈，最常被提到的是报表导出速度偏慢。</p>
+        <p>工单里重复出现的问题集中在权限配置和通知重复推送两项。</p>
+        <p>多位客户希望新增批量导入，并自动校验必填字段。</p>
+      </section>
+      <section class="section" id="sec-team" aria-labelledby="sec-team-title">
+        <h2 id="sec-team-title" tabindex="-1">05 团队协作</h2>
+        <p>产品与研发改为双周联合评审，需求返工率从 18% 降到 9%。</p>
+        <p>客户成功团队提前介入新签项目，上线后的工单量下降了约四成。</p>
+        <p>跨团队文档统一到一处维护，周会时间缩短了一半。</p>
+      </section>
+      <section class="section" id="sec-next" aria-labelledby="sec-next-title">
+        <h2 id="sec-next-title" tabindex="-1">06 下季计划</h2>
+        <p>下季度重点一：报表引擎提速，目标导出时间缩短到 3 秒以内。</p>
+        <p>重点二：上线批量导入，并补齐权限配置的引导流程。</p>
+        <p>重点三：签约客户 150 家，同时把上线周期压缩到 20 天。</p>
+      </section>
+    </div>
+  </section>
+
+  <p id="article-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const region = document.getElementById('article-scroll');
+  const nav = document.getElementById('article-nav');
+  const links = Array.from(nav.querySelectorAll('.section-link'));
+  const status = document.getElementById('article-status');
+  const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const targets = {};
+  links.forEach((link) => {
+    const id = link.dataset.target;
+    const section = document.getElementById(id);
+    const title = document.getElementById(id + '-title');
+    if (section && title) targets[id] = { id, section, title };
+  });
+  const ids = links.map((link) => link.dataset.target).filter((id) => targets[id]);
+  const linkById = {};
+  links.forEach((link) => { linkById[link.dataset.target] = link; });
+
+  let activeId = null;
+  let current = null;
+  let rafId = 0;
+  let settling = false;
+
+  function prefersReduced() {
+    return reduceQuery.matches;
+  }
+
+  function clamp(value, min, max) {
+    if (max < min) return min;
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function sectionTop(section) {
+    return section.getBoundingClientRect().top - region.getBoundingClientRect().top + region.scrollTop;
+  }
+
+  function setActive(id, instant) {
+    if (!targets[id]) return;
+    if (activeId !== id) {
+      activeId = id;
+      links.forEach((link) => {
+        const on = link.dataset.target === id;
+        link.classList.toggle('is-active', on);
+        if (on) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    const link = linkById[id];
+    if (!link) return;
+    const desired = clamp(link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2, 0, nav.scrollWidth - nav.clientWidth);
+    const instantScroll = instant || prefersReduced();
+    if (Math.abs(desired - nav.scrollLeft) > 1) {
+      nav.scrollTo({ left: desired, behavior: instantScroll ? 'auto' : 'smooth' });
+    } else if (nav.scrollLeft !== desired) {
+      nav.scrollLeft = desired;
+    }
+  }
+
+  function computeActiveId() {
+    if (!ids.length) return null;
+    const y = region.scrollTop;
+    if (y <= 1) return ids[0];
+    if (y + region.clientHeight >= region.scrollHeight - 1) return ids[ids.length - 1];
+    const probe = y + region.clientHeight * 0.3;
+    let found = null;
+    for (const id of ids) {
+      if (sectionTop(targets[id].section) <= probe) found = id;
+    }
+    return found || ids[0];
+  }
+
+  function clearTimer() {
+    if (current && current.timer) {
+      window.clearTimeout(current.timer);
+      current.timer = 0;
+    }
+  }
+
+  function maxScroll() {
+    return Math.max(0, region.scrollHeight - region.clientHeight);
+  }
+
+  function destTop(section) {
+    return clamp(sectionTop(section), 0, maxScroll());
+  }
+
+  function discardJump() {
+    if (!current) return;
+    clearTimer();
+    current = null;
+    settling = false;
+  }
+
+  function finishJump() {
+    const jump = current;
+    if (!jump) return;
+    clearTimer();
+    current = null;
+    settling = false;
+    const arrived = Math.abs(region.scrollTop - jump.top) <= 1;
+    if (!arrived) {
+      setActive(computeActiveId(), false);
+      return;
+    }
+    setActive(jump.id, false);
+    const title = targets[jump.id].title;
+    try {
+      title.focus({ preventScroll: true });
+    } catch (_) {
+      title.focus();
+    }
+    const text = '已跳到 ' + jump.label + '。';
+    if (status.textContent !== text) status.textContent = text;
+  }
+
+  function jumpTo(id) {
+    const target = targets[id];
+    const link = linkById[id];
+    if (!target || !link) return;
+    discardJump();
+    const top = destTop(target.section);
+    const reduce = prefersReduced();
+    const jump = { id, label: link.textContent.trim(), top, timer: 0 };
+    current = jump;
+    setActive(id, false);
+    if (reduce) {
+      try {
+        region.scrollTo({ top, behavior: 'instant' });
+      } catch (_) {
+        region.scrollTop = top;
+      }
+      settling = true;
+      window.requestAnimationFrame(() => {
+        if (!settling || current !== jump) return;
+        finishJump();
+      });
+      return;
+    }
+    region.scrollTo({ top, behavior: 'smooth' });
+    jump.timer = window.setTimeout(() => {
+      jump.timer = 0;
+      if (current === jump) finishJump();
+    }, 900);
+  }
+
+  function recompute() {
+    rafId = 0;
+    if (current && !settling) return;
+    if (current) {
+      if (Math.abs(region.scrollTop - current.top) <= 1) finishJump();
+      return;
+    }
+    setActive(computeActiveId(), false);
+  }
+
+  function scheduleRecompute() {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(recompute);
+  }
+
+  nav.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('.section-link') : null;
+    if (!link || !nav.contains(link)) return;
+    event.preventDefault();
+    const id = link.dataset.target;
+    if (targets[id]) jumpTo(id);
+  });
+
+  nav.addEventListener('keydown', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('.section-link') : null;
+    if (!link || !nav.contains(link)) return;
+    const index = links.indexOf(link);
+    if (index < 0) return;
+    const key = event.key;
+    if (key === ' ' || key === 'Spacebar') {
+      event.preventDefault();
+      const id = link.dataset.target;
+      if (targets[id]) jumpTo(id);
+    } else if (key === 'Home') {
+      event.preventDefault();
+      links[0].focus();
+    } else if (key === 'End') {
+      event.preventDefault();
+      links[links.length - 1].focus();
+    }
+  });
+
+  region.addEventListener('scroll', scheduleRecompute, { passive: true });
+  region.addEventListener('scrollend', () => {
+    if (current && !settling) finishJump();
+  });
+  region.addEventListener('wheel', () => {
+    discardJump();
+  }, { passive: true });
+  region.addEventListener('touchstart', () => {
+    discardJump();
+  }, { passive: true });
+  region.addEventListener('keydown', (event) => {
+    const key = event.key;
+    if (key === ' ' || key === 'Spacebar' || key === 'ArrowUp' || key === 'ArrowDown'
+      || key === 'ArrowLeft' || key === 'ArrowRight' || key === 'PageUp'
+      || key === 'PageDown' || key === 'Home' || key === 'End') {
+      discardJump();
+    }
+  });
+
+  if (ids.length) {
+    region.scrollTop = 0;
+    setActive(ids[0], true);
+  }
+})();
+</script>
+</body>
+</html>

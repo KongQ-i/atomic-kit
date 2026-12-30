@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>下拉选择 · Select</title>
+<meta name="description" content="订单默认发货仓选择：点开下拉框或用方向键挑选仓库，回车确认，Esc 取消。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px 18px;
+    background: var(--page);
+    color: var(--ink);
+    font: 400 var(--fs-body)/1.65 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  p { margin: 0; }
+  .stage { width: 100%; max-width: 420px; min-width: 0; }
+  h1 {
+    margin: 0 0 12px;
+    font-size: var(--fs-title);
+    line-height: 1.4;
+    font-weight: 650;
+    letter-spacing: -.01em;
+  }
+  .card {
+    padding: 20px;
+    border: 1px solid var(--rail);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  #select-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--ink-2);
+    font-size: var(--fs-body);
+    line-height: 1.65;
+  }
+  #select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 14px;
+    border: 1px solid var(--rail);
+    border-radius: 14px;
+    background: var(--raised);
+    color: var(--ink);
+    font: 600 var(--fs-title)/1.4 var(--font);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color .16s, background-color .16s;
+  }
+  #select-trigger:hover { border-color: var(--ink-2); }
+  #select-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #select-trigger[aria-expanded="true"] { border-color: var(--ink-2); background: var(--surface); }
+  #select-value { min-width: 0; overflow-wrap: anywhere; }
+  .chevron {
+    flex: none;
+    display: block;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-2);
+    transition: transform .16s;
+  }
+  #select-trigger[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+
+  .hint {
+    margin-top: 10px;
+    color: var(--ink-2);
+    font-size: var(--fs-body);
+    line-height: 1.7;
+  }
+
+  .select-popup {
+    position: relative;
+    margin-top: 8px;
+    padding: 6px;
+    max-height: 264px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border: 1px solid var(--rail);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+    animation: select-enter .16s linear both;
+  }
+  .select-popup.is-leaving { animation: select-leave .16s linear both; }
+  @keyframes select-enter { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes select-leave { from { opacity: 1; } to { opacity: 0; } }
+
+  #select-listbox {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    outline: none;
+  }
+  .option {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: var(--fs-title);
+    line-height: 1.5;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s, color .16s;
+  }
+  .option + .option { margin-top: 2px; }
+  .option:hover { background: var(--raised); }
+  .option.is-active,
+  .option.is-active:hover { background: var(--accent-soft); }
+  .option.is-selected .option-label { font-weight: 600; }
+  .option[aria-disabled="true"],
+  .option[aria-disabled="true"]:hover {
+    background: transparent;
+    color: var(--ink-3);
+    cursor: not-allowed;
+  }
+  .option[aria-disabled="true"].is-active { background: var(--accent-soft); }
+  .option-label { min-width: 0; overflow-wrap: anywhere; }
+  .option-meta {
+    flex: none;
+    color: var(--ink-3);
+    font-size: var(--fs-cap);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .option-check {
+    flex: none;
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin-left: auto;
+    color: var(--ink);
+    visibility: hidden;
+  }
+  .option.is-selected .option-check { visibility: visible; }
+
+  #reset-select {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 8px 14px;
+    border: 1px solid var(--rail);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    font: 500 var(--fs-body)/1.5 var(--font);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s, border-color .16s;
+  }
+  #reset-select:hover { border-color: var(--ink-2); background: var(--raised); }
+  #reset-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (max-width: 360px) {
+    body { padding: 20px 12px; }
+    .card { padding: 16px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .select-popup,
+    .select-popup.is-leaving { animation: none !important; }
+    #select-trigger,
+    .chevron,
+    .option,
+    #reset-select { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>订单设置</h1>
+
+  <section class="card" aria-labelledby="select-label">
+    <span id="select-label">默认发货仓</span>
+    <button id="select-trigger" type="button" role="combobox" aria-haspopup="listbox"
+            aria-expanded="false" aria-controls="select-listbox"
+            aria-labelledby="select-label select-value">
+      <span id="select-value">上海仓（华东）</span>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+
+    <div id="select-popup" class="select-popup" hidden>
+      <ul id="select-listbox" role="listbox" aria-labelledby="select-label" tabindex="-1">
+        <li class="option is-selected" role="option" id="select-opt-sh" data-value="sh" data-label="上海仓（华东）" aria-selected="true">
+          <span class="option-label">上海仓（华东）</span>
+          <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </li>
+        <li class="option" role="option" id="select-opt-bj" data-value="bj" data-label="北京仓（华北）" aria-selected="false">
+          <span class="option-label">北京仓（华北）</span>
+          <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </li>
+        <li class="option" role="option" id="select-opt-gz" data-value="gz" data-label="广州仓（华南）" aria-selected="false">
+          <span class="option-label">广州仓（华南）</span>
+          <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </li>
+        <li class="option" role="option" id="select-opt-cd" data-value="cd" data-label="成都仓（西南）" aria-selected="false">
+          <span class="option-label">成都仓（西南）</span>
+          <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </li>
+        <li class="option" role="option" id="select-opt-xa" data-value="xa" data-label="西安仓（西北）" aria-selected="false" aria-disabled="true">
+          <span class="option-label">西安仓（西北）</span>
+          <span class="option-meta">暂停发货</span>
+          <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </li>
+      </ul>
+    </div>
+
+    <p class="hint">新订单会优先从该仓发货。</p>
+  </section>
+
+  <button id="reset-select" type="button">恢复默认仓</button>
+  <p id="select-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const trigger = document.getElementById('select-trigger');
+  const triggerValue = document.getElementById('select-value');
+  const popup = document.getElementById('select-popup');
+  const listbox = document.getElementById('select-listbox');
+  const resetButton = document.getElementById('reset-select');
+  const status = document.getElementById('select-status');
+  const options = Array.from(listbox.querySelectorAll('[role="option"]'));
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let isOpen = false;
+  let activeId = null;
+  let selectedId = options[0].id;
+  let closeTimer = 0;
+  let typing = { buffer: '', time: 0 };
+  let composing = false;
+
+  function optionById(id) {
+    return options.find((option) => option.id === id) || null;
+  }
+
+  function isDisabled(option) {
+    return option.getAttribute('aria-disabled') === 'true';
+  }
+
+  function firstEnabled() {
+    return options.find((option) => !isDisabled(option)) || null;
+  }
+
+  function enabledOptions() {
+    return options.filter((option) => !isDisabled(option));
+  }
+
+  function cancelCloseTimer() {
+    if (closeTimer) {
+      window.clearTimeout(closeTimer);
+      closeTimer = 0;
+    }
+  }
+
+  function syncTriggerValue() {
+    const selected = optionById(selectedId);
+    if (!selected) return;
+    triggerValue.textContent = selected.dataset.label;
+    trigger.removeAttribute('aria-activedescendant');
+  }
+
+  function syncSelected() {
+    options.forEach((option) => {
+      const selected = option.id === selectedId && !isDisabled(option);
+      option.classList.toggle('is-selected', selected);
+      option.setAttribute('aria-selected', String(selected));
+    });
+    syncTriggerValue();
+  }
+
+  function scrollActiveIntoView() {
+    if (!activeId || popup.hidden) return;
+    const active = optionById(activeId);
+    if (!active) return;
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    const viewTop = popup.scrollTop;
+    const viewBottom = viewTop + popup.clientHeight;
+    if (top < viewTop) popup.scrollTop = top;
+    else if (bottom > viewBottom) popup.scrollTop = bottom - popup.clientHeight;
+  }
+
+  function syncActive(nextId, scroll) {
+    if (!isOpen) return;
+    const next = optionById(nextId);
+    if (!next || isDisabled(next)) return;
+    activeId = next.id;
+    options.forEach((option) => {
+      option.classList.toggle('is-active', option === next);
+    });
+    trigger.setAttribute('aria-activedescendant', activeId);
+    if (scroll !== false) scrollActiveIntoView();
+  }
+
+  function finishClose() {
+    cancelCloseTimer();
+    popup.classList.remove('is-leaving');
+    popup.hidden = true;
+    popup.inert = true;
+  }
+
+  function open() {
+    if (isOpen) return;
+    cancelCloseTimer();
+    popup.classList.remove('is-leaving');
+    popup.hidden = false;
+    popup.inert = false;
+    popup.scrollTop = 0;
+    isOpen = true;
+    trigger.setAttribute('aria-expanded', 'true');
+    typing = { buffer: '', time: 0 };
+    composing = false;
+    const selected = optionById(selectedId);
+    const start = selected && !isDisabled(selected) ? selected : firstEnabled();
+    if (start) syncActive(start.id, true);
+  }
+
+  function close(optionsArg) {
+    const settings = optionsArg || {};
+    if (!isOpen) return;
+    isOpen = false;
+    activeId = null;
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.removeAttribute('aria-activedescendant');
+    typing = { buffer: '', time: 0 };
+    composing = false;
+    popup.inert = true;
+    popup.classList.add('is-leaving');
+    scrollActiveIntoView();
+    if (popup.hidden) return;
+    if (reducedMotion.matches) {
+      finishClose();
+    } else {
+      cancelCloseTimer();
+      closeTimer = window.setTimeout(finishClose, 180);
+    }
+    if (settings.restoreFocus) trigger.focus({ preventScroll: true });
+  }
+
+  function commit(option) {
+    if (!isOpen || !option || isDisabled(option)) return;
+    selectedId = option.id;
+    syncSelected();
+    status.textContent = '默认发货仓已改为 ' + option.dataset.label + '。';
+    close({ restoreFocus: true });
+  }
+
+  function moveBy(delta) {
+    const enabled = enabledOptions();
+    if (!enabled.length) return;
+    const current = enabled.findIndex((option) => option.id === activeId);
+    const base = current === -1 ? (delta > 0 ? -1 : 0) : current;
+    const index = (base + delta + enabled.length) % enabled.length;
+    syncActive(enabled[index].id, true);
+  }
+
+  function moveToEdge(edge) {
+    const enabled = enabledOptions();
+    if (!enabled.length) return;
+    const target = edge === 'first' ? enabled[0] : enabled[enabled.length - 1];
+    syncActive(target.id, true);
+  }
+
+  function matchTypeahead(text) {
+    const needle = text.toLowerCase();
+    const enabled = enabledOptions();
+    if (!enabled.length) return -1;
+    let start = enabled.findIndex((option) => option.id === activeId);
+    if (start === -1) start = 0;
+    for (let step = 1; step <= enabled.length; step += 1) {
+      const index = (start + step) % enabled.length;
+      if (enabled[index].dataset.label.toLowerCase().startsWith(needle)) return index;
+    }
+    return -1;
+  }
+
+  function onTypeahead(key) {
+    const now = Date.now();
+    // 500ms 内连续的可打印字符（无论是否同字）都追加进缓冲，超时则重新开始。
+    const append = typing.buffer !== '' && now - typing.time <= 500;
+    let buffer = append ? typing.buffer + key : key;
+    let index = matchTypeahead(buffer);
+    if (index === -1 && buffer.length > 1) {
+      buffer = key;
+      index = matchTypeahead(buffer);
+    }
+    typing = { buffer, time: now };
+    if (index === -1) return;
+    const enabled = enabledOptions();
+    syncActive(enabled[index].id, true);
+  }
+
+  function reset() {
+    const selected = optionById(options[0].id);
+    selectedId = selected.id;
+    syncSelected();
+    close({ restoreFocus: false });
+    status.textContent = '已恢复默认发货仓：' + selected.dataset.label + '。';
+  }
+
+  trigger.addEventListener('click', () => {
+    if (isOpen) close({ restoreFocus: false });
+    else open();
+  });
+
+  trigger.addEventListener('keydown', (event) => {
+    const key = event.key;
+    if (key === 'Process' || key === 'Unidentified' || event.isComposing || composing) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!isOpen) {
+      if (key === 'ArrowDown' || key === 'ArrowUp') {
+        event.preventDefault();
+        open();
+      }
+      return;
+    }
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      event.preventDefault();
+      moveBy(key === 'ArrowDown' ? 1 : -1);
+    } else if (key === 'Home') {
+      event.preventDefault();
+      moveToEdge('first');
+    } else if (key === 'End') {
+      event.preventDefault();
+      moveToEdge('last');
+    } else if (key === 'Enter' || key === ' ' || key === 'Spacebar') {
+      event.preventDefault();
+      commit(optionById(activeId));
+    } else if (key === 'Escape') {
+      event.preventDefault();
+      close({ restoreFocus: true });
+    } else if (key === 'Tab') {
+      close({ restoreFocus: false });
+    } else if (typeof key === 'string' && key.length === 1 && key !== ' ') {
+      event.preventDefault();
+      onTypeahead(key);
+    }
+  });
+
+  trigger.addEventListener('compositionstart', () => { composing = true; });
+  trigger.addEventListener('compositionend', () => {
+    composing = false;
+    // 组字结束后的同一按键序列不再进入 typeahead；缓冲清空，下一次打印键重新开始。
+    typing = { buffer: '', time: 0 };
+  });
+
+  listbox.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+  });
+
+  listbox.addEventListener('click', (event) => {
+    if (!isOpen || !(event.target instanceof Element)) return;
+    const option = event.target.closest('[role="option"]');
+    if (!option || !listbox.contains(option)) return;
+    commit(option);
+  });
+
+  resetButton.addEventListener('click', reset);
+
+  popup.addEventListener('focusout', () => {
+    if (!isOpen) return;
+    close({ restoreFocus: false });
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!isOpen || !(event.target instanceof Node)) return;
+    if (trigger.contains(event.target) || popup.contains(event.target)) return;
+    close({ restoreFocus: false });
+  }, true);
+
+  syncSelected();
+  finishClose();
+})();
+</script>
+</body>
+</html>

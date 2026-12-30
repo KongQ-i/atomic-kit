@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>时间选择 · Time Picker</title>
+<meta name="description" content="设置数据看板的每日提醒时间：输入或微调小时与分钟，选一个常用时间，确认后生效，取消或按 Esc 不改动。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; padding: 20px 18px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.6 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; margin: 0 auto; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; }
+
+  .card {
+    padding: 18px; border: 1px solid var(--rail); border-radius: 20px;
+    background: var(--surface); box-shadow: var(--shadow);
+  }
+  #reminder-title { margin: 0 0 14px; font-size: var(--fs-title); line-height: 1.45; font-weight: 600; }
+
+  #time-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-height: 52px; padding: 0 14px;
+    border: 1px solid var(--rail); border-radius: 14px;
+    background: var(--raised); color: var(--ink);
+    font: 500 var(--fs-body)/1.4 var(--font); text-align: left;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+  #time-trigger:hover { border-color: var(--ink-2); }
+  #time-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #time-trigger[aria-expanded="true"] { border-color: var(--ink-2); }
+  .trigger__label { flex: 1 1 auto; min-width: 0; color: var(--ink-2); }
+  #time-value {
+    flex: none; color: var(--ink); font-size: var(--fs-title); font-weight: 600;
+    line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #time-trigger svg {
+    flex: none; width: 16px; height: 16px; color: var(--ink-2);
+    transition: transform 160ms ease;
+  }
+  #time-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+  #time-popup {
+    position: relative;
+    margin-top: 10px; padding: 14px; border: 1px solid var(--rail); border-radius: 16px;
+    background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+  }
+  #time-popup.is-entering { animation: time-enter 160ms ease-out both; }
+  #time-popup.is-leaving { animation: time-leave 160ms ease-in both; }
+  #time-popup.is-entering::after,
+  #time-popup.is-leaving::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: var(--surface);
+  }
+  #time-popup.is-entering::after { animation: time-wash 160ms ease-out both; }
+  #time-popup.is-leaving::after { animation: time-wash 160ms ease-in reverse both; }
+  @keyframes time-wash { to { opacity: 0; } }
+  @keyframes time-leave { to { opacity: 0; } }
+  @keyframes time-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  #time-popup-title { margin: 0 0 12px; font-size: var(--fs-body); line-height: 1.6; font-weight: 600; }
+
+  .time-row {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .time-input {
+    width: 84px; height: 52px; padding: 0; margin: 0;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--raised); color: var(--ink);
+    font: 600 var(--fs-num)/1 var(--font); font-variant-numeric: tabular-nums; text-align: center;
+    appearance: none; -webkit-appearance: none; -moz-appearance: textfield;
+    caret-color: var(--ink); -webkit-tap-highlight-color: transparent;
+    transition: border-color 160ms ease;
+  }
+  .time-input::-webkit-outer-spin-button,
+  .time-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .time-input:hover { border-color: var(--ink-2); }
+  .time-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .time-sep {
+    flex: none; color: var(--ink-2); font-size: var(--fs-num); font-weight: 600;
+    line-height: 1; user-select: none;
+  }
+
+  .presets {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+    margin-top: 14px;
+  }
+  .time-preset {
+    min-width: 0; min-height: 44px; padding: 0 4px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--raised); color: var(--ink);
+    font: 500 var(--fs-body)/1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+  .time-preset:hover { border-color: var(--ink-2); }
+  .time-preset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .action {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 48px; padding: 0 10px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--raised); color: var(--ink);
+    font: 600 var(--fs-body)/1.2 var(--font); white-space: nowrap;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+  .action:hover { border-color: var(--ink-2); }
+  .action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #apply-time { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+  #apply-time:hover { border-color: var(--accent); background: var(--ink-2); }
+  #apply-time:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+  }
+
+  @media (max-width: 360px) {
+    body { padding: 16px 12px; }
+    .card { padding: 14px; }
+    #time-popup { padding: 12px; }
+    .time-input { width: 76px; }
+    .presets { gap: 6px; }
+    .time-preset { padding: 0 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important; transition: none !important; scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>预约提醒</h1>
+
+  <section class="card" aria-labelledby="reminder-title">
+    <h2 id="reminder-title">数据看板提醒</h2>
+    <button id="time-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="time-popup">
+      <span class="trigger__label">提醒时间</span>
+      <span id="time-value">09:30</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+
+    <section id="time-popup" role="dialog" aria-modal="false" aria-labelledby="time-popup-title" hidden inert>
+      <h3 id="time-popup-title">选择提醒时间</h3>
+
+      <div class="time-row">
+        <label class="sr-only" for="hour-input">小时（24 小时制）</label>
+        <input id="hour-input" class="time-input" type="text" role="spinbutton" inputmode="numeric"
+               maxlength="2" autocomplete="off" spellcheck="false" aria-valuemin="0" aria-valuemax="23"
+               aria-valuenow="9" aria-valuetext="9 时" value="09">
+        <span class="time-sep" aria-hidden="true">:</span>
+        <label class="sr-only" for="minute-input">分钟</label>
+        <input id="minute-input" class="time-input" type="text" role="spinbutton" inputmode="numeric"
+               maxlength="2" autocomplete="off" spellcheck="false" aria-valuemin="0" aria-valuemax="59"
+               aria-valuenow="30" aria-valuetext="30 分" value="30">
+      </div>
+
+      <div class="presets" role="group" aria-label="常用时间">
+        <button class="time-preset" type="button" data-time="09:00" aria-label="设为 09:00">09:00</button>
+        <button class="time-preset" type="button" data-time="12:30" aria-label="设为 12:30">12:30</button>
+        <button class="time-preset" type="button" data-time="15:00" aria-label="设为 15:00">15:00</button>
+        <button class="time-preset" type="button" data-time="18:30" aria-label="设为 18:30">18:30</button>
+      </div>
+
+      <div class="actions">
+        <button id="cancel-time" class="action" type="button">取消</button>
+        <button id="apply-time" class="action" type="button">设定提醒</button>
+      </div>
+    </section>
+  </section>
+
+  <p id="time-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const FADE_MS = 160;
+  const BUFFER_MS = 1000;
+  const reduction = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const trigger = document.getElementById('time-trigger');
+  const valueEl = document.getElementById('time-value');
+  const popup = document.getElementById('time-popup');
+  const statusEl = document.getElementById('time-status');
+  const cancelButton = document.getElementById('cancel-time');
+  const applyButton = document.getElementById('apply-time');
+  const presets = Array.from(document.querySelectorAll('.time-preset'));
+  const fields = {
+    hour: { input: document.getElementById('hour-input'), max: 23, unit: '时', page: 1 },
+    minute: { input: document.getElementById('minute-input'), max: 59, unit: '分', page: 5 },
+  };
+  const ORDER = ['hour', 'minute'];
+
+  let applied = 570;
+  let draft = { hour: 9, minute: 30 };
+  let isOpen = false;
+  let closeTimer = 0;
+  let enterTimer = 0;
+  let enterWatch = 0;
+  let watchEnterTimer = 0;
+  let enterStarted = 0;
+  const buffers = { hour: { digit: null, at: 0, count: 0 }, minute: { digit: null, at: 0, count: 0 } };
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmt = (h, m) => `${pad(h)}:${pad(m)}`;
+  const wrap = (value, max) => ((value % (max + 1)) + (max + 1)) % (max + 1);
+
+  function say(text) {
+    if (statusEl.textContent === text) return;
+    statusEl.textContent = text;
+  }
+
+  function clearBuffer(key) {
+    buffers[key].digit = null;
+    buffers[key].at = 0;
+    buffers[key].count = 0;
+  }
+
+  function clearTimers() {
+    if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = 0; }
+    if (enterTimer) { window.clearTimeout(enterTimer); enterTimer = 0; }
+    if (watchEnterTimer) { window.clearTimeout(watchEnterTimer); watchEnterTimer = 0; }
+  }
+
+  /* 入场动画已开始但结束事件丢失时，逐个定时器帧检查（每帧都是新定时器，清掉即停） */
+  function watchEnter() {
+    watchEnterTimer = 0;
+    if (!isOpen || !popup.classList.contains('is-entering')) return;
+    if (getComputedStyle(popup).animationName !== 'time-enter') {
+      popup.classList.remove('is-entering');
+      return;
+    }
+    watchEnterTimer = window.setTimeout(watchEnter, 40);
+  }
+
+  function paintField(key) {
+    const field = fields[key];
+    const value = draft[key];
+    field.input.value = pad(value);
+    field.input.setAttribute('aria-valuenow', String(value));
+    field.input.setAttribute('aria-valuetext', `${value} ${field.unit}`);
+  }
+
+  function paintDraft(announce) {
+    ORDER.forEach(paintField);
+    if (announce) say(`待设定时间 ${fmt(draft.hour, draft.minute)}。`);
+  }
+
+  function setPart(key, value, { announce = true, keepBuffer = false } = {}) {
+    const next = wrap(value, fields[key].max);
+    draft[key] = next;
+    if (!keepBuffer) clearBuffer(key);
+    paintDraft(announce);
+  }
+
+  /* 数字缓冲：一位立即生效；≤1000ms 内第二位拼成两位数，超出范围则丢弃前一位 */
+  function typeDigit(key, digit) {
+    const field = fields[key];
+    const buffer = buffers[key];
+    const now = Date.now();
+    const fresh = buffer.digit !== null && now - buffer.at <= BUFFER_MS;
+    let value;
+    if (fresh && buffer.count === 1) {
+      const pair = buffer.digit * 10 + digit;
+      value = pair <= field.max ? pair : digit;
+      clearBuffer(key);
+    } else {
+      value = digit;
+      buffer.digit = digit;
+      buffer.count = 1;
+      buffer.at = now;
+    }
+    draft[key] = value;
+    paintDraft(true);
+  }
+
+  function typeDelete(key) {
+    clearBuffer(key);
+    draft[key] = 0;
+    paintDraft(true);
+  }
+
+  function syncTriggerValue() {
+    valueEl.textContent = fmt(Math.floor(applied / 60), applied % 60);
+  }
+
+  function openPopup() {
+    clearTimers();
+    draft = { hour: Math.floor(applied / 60), minute: applied % 60 };
+    ORDER.forEach(clearBuffer);
+    paintDraft(false);
+    isOpen = true;
+    popup.hidden = false;
+    popup.inert = false;
+    popup.classList.remove('is-leaving');
+    popup.classList.toggle('is-entering', !reduction.matches);
+    trigger.setAttribute('aria-expanded', 'true');
+    if (reduction.matches) {
+      popup.classList.remove('is-entering');
+    } else {
+      /* 动画结束后由 animationend（元素 + 伪元素）移除类；以 animationend 为准，
+         浏览器不再派发时由 240ms 兜底（动画已开始但结束事件丢失时，改为逐帧检查） */
+      enterStarted = 0;
+      watchEnterTimer = 0;
+      enterTimer = window.setTimeout(() => {
+        enterTimer = 0;
+        if (!isOpen) return;
+        if (enterStarted === 0) popup.classList.remove('is-entering');
+        else watchEnter();
+      }, 240);
+    }
+    fields.hour.input.focus();
+    fields.hour.input.select();
+  }
+
+  /* 关闭：立即 aria-expanded=false + inert；淡出结束后才 hidden，reduced-motion 同步 hidden */
+  function closePopup({ restoreFocus }) {
+    if (!isOpen) return;
+    isOpen = false;
+    clearTimers();
+    popup.classList.remove('is-entering');
+    trigger.setAttribute('aria-expanded', 'false');
+    popup.inert = true;
+    ORDER.forEach((key) => {
+      clearBuffer(key);
+      paintField(key);
+    });
+    if (restoreFocus) trigger.focus({ preventScroll: true });
+    if (reduction.matches) {
+      popup.classList.remove('is-leaving');
+      popup.hidden = true;
+      return;
+    }
+    popup.classList.add('is-leaving');
+    closeTimer = window.setTimeout(() => {
+      closeTimer = 0;
+      if (isOpen) return;
+      popup.classList.remove('is-leaving');
+      popup.hidden = true;
+    }, FADE_MS);
+  }
+
+  function cancel(restoreFocus) {
+    if (!isOpen) return;
+    closePopup({ restoreFocus });
+    say('已取消，提醒时间未更改。');
+  }
+
+  function apply() {
+    if (!isOpen) return;
+    applied = draft.hour * 60 + draft.minute;
+    syncTriggerValue();
+    closePopup({ restoreFocus: true });
+    say(`提醒时间已设为 ${fmt(draft.hour, draft.minute)}。`);
+  }
+
+  trigger.addEventListener('click', () => {
+    if (isOpen) cancel(true);
+    else openPopup();
+  });
+  cancelButton.addEventListener('click', () => cancel(true));
+  applyButton.addEventListener('click', apply);
+
+  presets.forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!isOpen) return;
+      const parts = String(button.dataset.time || '').split(':');
+      const hour = Number(parts[0]);
+      const minute = Number(parts[1]);
+      if (!Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) return;
+      ORDER.forEach(clearBuffer);
+      draft = { hour, minute };
+      paintDraft(true);
+    });
+  });
+
+  ORDER.forEach((key) => {
+    const field = fields[key];
+    const input = field.input;
+
+    input.addEventListener('keydown', (event) => {
+      if (!isOpen || event.isComposing) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const keyName = event.key;
+      let next = null;
+      if (keyName === 'ArrowUp') next = draft[key] + 1;
+      else if (keyName === 'ArrowDown') next = draft[key] - 1;
+      else if (keyName === 'PageUp') next = draft[key] + field.page;
+      else if (keyName === 'PageDown') next = draft[key] - field.page;
+      else if (keyName === 'Home') next = 0;
+      else if (keyName === 'End') next = field.max;
+      else if (keyName === 'Backspace' || keyName === 'Delete') {
+        event.preventDefault();
+        typeDelete(key);
+        return;
+      } else if (/^[0-9]$/.test(keyName)) {
+        event.preventDefault();
+        typeDigit(key, Number(keyName));
+        return;
+      } else if (keyName.length === 1) {
+        event.preventDefault();
+        return;
+      } else {
+        return;
+      }
+      event.preventDefault();
+      setPart(key, next);
+    });
+
+    /* 移动端虚拟键盘 / 输入法 / 拖放走 beforeinput，统一拦截非数字 */
+    input.addEventListener('beforeinput', (event) => {
+      if (!isOpen) return;
+      const type = event.inputType;
+      if (type === 'insertText') {
+        event.preventDefault();
+        const data = event.data === null || event.data === undefined ? '' : String(event.data);
+        if (data === '') return;
+        let handled = false;
+        for (const ch of data) {
+          if (/^[0-9]$/.test(ch)) {
+            typeDigit(key, Number(ch));
+            handled = true;
+          }
+        }
+        if (!handled) return;
+        return;
+      }
+      if (type === 'deleteContentBackward' || type === 'deleteContentForward' || type === 'deleteByCut' || type === 'deleteByDrag') {
+        event.preventDefault();
+        typeDelete(key);
+        return;
+      }
+      if (type === 'insertCompositionText' || type === 'insertFromComposition') {
+        event.preventDefault();
+        return;
+      }
+      if (type === 'insertFromPaste' || type === 'insertFromDrop' || type === 'insertReplacementText') {
+        event.preventDefault();
+        const data = event.dataTransfer ? event.dataTransfer.getData('text/plain') : String(event.data || '');
+        let handled = false;
+        for (const ch of data) {
+          if (/^[0-9]$/.test(ch)) {
+            typeDigit(key, Number(ch));
+            handled = true;
+          }
+        }
+        if (!handled) return;
+        return;
+      }
+      event.preventDefault();
+    });
+
+    input.addEventListener('blur', () => {
+      clearBuffer(key);
+      paintField(key);
+    });
+
+    input.addEventListener('paste', (event) => {
+      if (!isOpen) return;
+      event.preventDefault();
+      const text = event.clipboardData ? event.clipboardData.getData('text') : '';
+      for (const ch of text) {
+        if (/^[0-9]$/.test(ch)) typeDigit(key, Number(ch));
+      }
+    });
+  });
+
+  /* 入场动画结束（元素本身与 ::after 两层都会派发）时移除 is-entering */
+  popup.addEventListener('animationstart', (event) => {
+    if (event.target !== popup) return;
+    if (event.animationName === 'time-enter' || event.animationName === 'time-wash') enterStarted += 1;
+  });
+  popup.addEventListener('animationend', (event) => {
+    if (event.target !== popup) return;
+    if (event.animationName !== 'time-enter' && event.animationName !== 'time-wash') return;
+    if (!isOpen) return;
+    popup.classList.remove('is-entering');
+    if (enterTimer) { window.clearTimeout(enterTimer); enterTimer = 0; }
+  });
+  popup.addEventListener('animationcancel', (event) => {
+    if (event.target !== popup) return;
+    if (event.animationName !== 'time-enter' && event.animationName !== 'time-wash') return;
+    enterStarted = Math.max(0, enterStarted - 1);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (!isOpen || event.key !== 'Escape') return;
+    if (event.isComposing) return;
+    event.preventDefault();
+    cancel(true);
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!isOpen) return;
+    if (!(event.target instanceof Node)) return;
+    if (popup.contains(event.target) || trigger.contains(event.target)) return;
+    cancel(false);
+  }, true);
+
+  syncTriggerValue();
+})();
+</script>
+</body>
+</html>
