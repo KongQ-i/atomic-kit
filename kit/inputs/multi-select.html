@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>多选下拉 · Multi-Select</title>
+<meta name="description" content="项目标签多选下拉：支持 chips 移除、键盘方向键与回车切换、一键清空，弹层开关不改变焦点顺序。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px 18px;
+    background: var(--page);
+    color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; min-width: 0; }
+  h1 {
+    margin: 0 0 14px;
+    font-size: var(--fs-title);
+    line-height: 1.4;
+    font-weight: 650;
+    letter-spacing: -.01em;
+  }
+  .card {
+    padding: 20px;
+    border: 1px solid var(--rail);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  #ms-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  #ms-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+  }
+  #ms-chips:empty { display: none; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding-left: 12px;
+    border: 1px solid var(--rail);
+    border-radius: 12px;
+    background: var(--raised);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .chip > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .chip-remove {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--ink-2);
+    font: 400 18px/1 var(--font);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s, color .16s;
+  }
+  .chip-remove:hover { background: var(--accent-soft); color: var(--ink); }
+  .chip-remove:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .trigger-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+  }
+  #ms-trigger {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--rail);
+    border-radius: 14px;
+    background: var(--raised);
+    color: var(--ink);
+    font: 600 15px/1.4 var(--font);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color .16s, background-color .16s;
+  }
+  #ms-trigger:hover { border-color: var(--ink-2); }
+  #ms-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #ms-trigger[aria-expanded="true"] { border-color: var(--ink-2); background: var(--surface); }
+  #ms-value { min-width: 0; overflow-wrap: anywhere; }
+  .chevron {
+    flex: none;
+    display: block;
+    width: 18px;
+    height: 18px;
+    color: var(--ink-2);
+    transition: transform .16s;
+  }
+  #ms-trigger[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+
+  .action-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+  }
+  #ms-clear {
+    min-width: 64px;
+    width: auto;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--rail);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    font: 500 13px/1.5 var(--font);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s, border-color .16s;
+  }
+  #ms-clear:hover { background: var(--raised); border-color: var(--ink-2); }
+  #ms-clear:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  #ms-popup {
+    position: relative;
+    margin-top: 8px;
+    padding: 6px;
+    border: 1px solid var(--rail);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+  #ms-popup.is-entering { animation: ms-enter 160ms ease-out both; }
+  @keyframes ms-enter { from { opacity: 0; } to { opacity: 1; } }
+
+  #ms-listbox {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    outline: none;
+  }
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s;
+  }
+  .option + .option { margin-top: 2px; }
+  .option:hover { background: var(--raised); }
+  .option.is-active,
+  .option.is-active:hover { background: var(--accent-soft); }
+  .opt-label { min-width: 0; overflow-wrap: anywhere; }
+  .option[aria-selected="true"] .opt-label { font-weight: 600; }
+  .option[aria-disabled="true"],
+  .option[aria-disabled="true"]:hover {
+    background: transparent;
+    color: var(--ink-3);
+    cursor: not-allowed;
+  }
+  .opt-note {
+    flex: none;
+    color: var(--ink-3);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .option-check {
+    flex: none;
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin-left: auto;
+    color: var(--ink);
+    visibility: hidden;
+  }
+  .option[aria-selected="true"] .option-check { visibility: visible; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (max-width: 360px) {
+    body { padding: 16px 12px; }
+    .card { padding: 16px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>标签筛选</h1>
+
+  <section class="card">
+    <span id="ms-label">项目标签</span>
+    <div id="ms-chips"></div>
+    <div class="trigger-row">
+      <button id="ms-trigger" type="button" role="combobox" aria-haspopup="listbox"
+              aria-expanded="false" aria-controls="ms-listbox"
+              aria-labelledby="ms-label ms-value">
+        <span id="ms-value">已选 2 项</span>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </button>
+    </div>
+    <div class="action-row">
+      <button id="ms-clear" type="button">清空</button>
+    </div>
+
+    <div id="ms-popup" hidden>
+      <ul id="ms-listbox" role="listbox" aria-multiselectable="true" aria-labelledby="ms-label" tabindex="-1">
+        <li class="option" role="option" id="ms-opt-design" data-value="design" data-label="设计评审" aria-selected="true">
+          <span class="opt-label">设计评审</span>
+          <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </li>
+        <li class="option" role="option" id="ms-opt-dev" data-value="dev" data-label="前端开发" aria-selected="false">
+          <span class="opt-label">前端开发</span>
+          <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </li>
+        <li class="option" role="option" id="ms-opt-qa" data-value="qa" data-label="测试验收" aria-selected="true">
+          <span class="opt-label">测试验收</span>
+          <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </li>
+        <li class="option" role="option" id="ms-opt-ops" data-value="ops" data-label="运维发布" aria-selected="false" aria-disabled="true">
+          <span class="opt-label">运维发布</span>
+          <span class="opt-note">停用</span>
+          <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </li>
+        <li class="option" role="option" id="ms-opt-data" data-value="data" data-label="数据分析" aria-selected="false">
+          <span class="opt-label">数据分析</span>
+          <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <p id="ms-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+</main>
+
+<template id="ms-remove-icon">
+  <svg class="remove-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true" focusable="false">
+    <path d="M6 6l12 12M18 6L6 18"/>
+  </svg>
+</template>
+
+<script>
+(() => {
+  'use strict';
+
+  const ITEMS = [
+    { value: 'design', label: '设计评审', id: 'ms-opt-design' },
+    { value: 'dev', label: '前端开发', id: 'ms-opt-dev' },
+    { value: 'qa', label: '测试验收', id: 'ms-opt-qa' },
+    { value: 'ops', label: '运维发布', id: 'ms-opt-ops', disabled: true },
+    { value: 'data', label: '数据分析', id: 'ms-opt-data' }
+  ];
+
+  const trigger = document.getElementById('ms-trigger');
+  const triggerValue = document.getElementById('ms-value');
+  const clearButton = document.getElementById('ms-clear');
+  const chipsBox = document.getElementById('ms-chips');
+  const popup = document.getElementById('ms-popup');
+  const listbox = document.getElementById('ms-listbox');
+  const status = document.getElementById('ms-status');
+  const removeIconTemplate = document.getElementById('ms-remove-icon');
+  const options = Array.from(listbox.querySelectorAll('[role="option"]'));
+
+  const selected = new Set(['design', 'qa']);
+  let isOpen = false;
+  let activeId = null;
+
+  function itemByValue(value) {
+    return ITEMS.find((item) => item.value === value) || null;
+  }
+
+  function optionById(id) {
+    return options.find((option) => option.id === id) || null;
+  }
+
+  function isDisabled(option) {
+    return option.getAttribute('aria-disabled') === 'true';
+  }
+
+  function enabledOptions() {
+    return options.filter((option) => !isDisabled(option));
+  }
+
+  function firstEnabled() {
+    return enabledOptions()[0] || null;
+  }
+
+  function syncSelected() {
+    options.forEach((option) => {
+      const on = selected.has(option.dataset.value);
+      option.setAttribute('aria-selected', on ? 'true' : 'false');
+      option.classList.toggle('is-selected', on);
+    });
+    triggerValue.textContent = `已选 ${selected.size} 项`;
+  }
+
+  function renderChips() {
+    const nodes = ITEMS.filter((item) => selected.has(item.value)).map((item) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.dataset.chipValue = item.value;
+
+      const text = document.createElement('span');
+      text.textContent = item.label;
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'chip-remove';
+      remove.dataset.remove = item.value;
+      remove.setAttribute('aria-label', `移除 ${item.label}`);
+      remove.append(removeIconTemplate.content.firstElementChild.cloneNode(true));
+
+      chip.append(text, remove);
+      return chip;
+    });
+    chipsBox.replaceChildren(...nodes);
+  }
+
+  function refresh() {
+    syncSelected();
+    renderChips();
+  }
+
+  function syncActive(option) {
+    if (!option || isDisabled(option)) return;
+    activeId = option.id;
+    options.forEach((item) => {
+      item.classList.toggle('is-active', item === option);
+    });
+    trigger.setAttribute('aria-activedescendant', activeId);
+  }
+
+  function openingActive() {
+    const firstSelectedEnabled = options.find(
+      (option) => selected.has(option.dataset.value) && !isDisabled(option)
+    );
+    return firstSelectedEnabled || firstEnabled();
+  }
+
+  function playEnter() {
+    popup.classList.remove('is-entering');
+    void popup.offsetWidth;
+    popup.classList.add('is-entering');
+  }
+
+  function open() {
+    if (isOpen) return;
+    isOpen = true;
+    popup.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    const start = openingActive();
+    if (start) syncActive(start);
+    trigger.focus({ preventScroll: true });
+    playEnter();
+  }
+
+  function close(restoreFocus) {
+    if (!isOpen) return;
+    isOpen = false;
+    activeId = null;
+    popup.classList.remove('is-entering');
+    popup.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.removeAttribute('aria-activedescendant');
+    options.forEach((option) => option.classList.remove('is-active'));
+    if (restoreFocus) trigger.focus({ preventScroll: true });
+  }
+
+  function toggleValue(value) {
+    const item = itemByValue(value);
+    if (!item || item.disabled) return;
+    let message;
+    if (selected.has(value)) {
+      selected.delete(value);
+      message = `已取消 ${item.label}。`;
+    } else {
+      selected.add(value);
+      message = `已选中 ${item.label}。`;
+    }
+    refresh();
+    status.textContent = message;
+  }
+
+  function toggleActive() {
+    if (!isOpen || !activeId) return;
+    const option = optionById(activeId);
+    if (!option || isDisabled(option)) return;
+    toggleValue(option.dataset.value);
+  }
+
+  function moveBy(delta) {
+    const enabled = enabledOptions();
+    if (!enabled.length) return;
+    const current = enabled.findIndex((option) => option.id === activeId);
+    const base = current === -1 ? (delta > 0 ? -1 : 0) : current;
+    const next = enabled[(base + delta + enabled.length) % enabled.length];
+    syncActive(next);
+  }
+
+  function moveToEdge(last) {
+    const enabled = enabledOptions();
+    if (!enabled.length) return;
+    syncActive(last ? enabled[enabled.length - 1] : enabled[0]);
+  }
+
+  trigger.addEventListener('click', () => {
+    if (isOpen) close(true);
+    else open();
+  });
+
+  trigger.addEventListener('keydown', (event) => {
+    const key = event.key;
+    if (event.isComposing || key === 'Process' || key === 'Unidentified') return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    if (!isOpen) {
+      if (key === 'ArrowDown' || key === 'ArrowUp') {
+        event.preventDefault();
+        open();
+      }
+      return;
+    }
+
+    if (key === 'ArrowDown') {
+      event.preventDefault();
+      moveBy(1);
+    } else if (key === 'ArrowUp') {
+      event.preventDefault();
+      moveBy(-1);
+    } else if (key === 'Home') {
+      event.preventDefault();
+      moveToEdge(false);
+    } else if (key === 'End') {
+      event.preventDefault();
+      moveToEdge(true);
+    } else if (key === 'Enter' || key === ' ' || key === 'Spacebar') {
+      event.preventDefault();
+      toggleActive();
+    } else if (key === 'Escape') {
+      event.preventDefault();
+      close(true);
+    } else if (key === 'Tab') {
+      close(false);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (isOpen && event.key === 'Escape' && event.target !== trigger) {
+      event.preventDefault();
+      close(true);
+    }
+  });
+
+  listbox.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+  });
+
+  listbox.addEventListener('click', (event) => {
+    if (!isOpen || !(event.target instanceof Element)) return;
+    const option = event.target.closest('[role="option"]');
+    if (!option || !listbox.contains(option)) return;
+    if (isDisabled(option)) return;
+    syncActive(option);
+    toggleValue(option.dataset.value);
+    trigger.focus({ preventScroll: true });
+  });
+
+  chipsBox.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest('.chip-remove');
+    if (!button || !chipsBox.contains(button)) return;
+    const value = button.dataset.remove;
+    const item = itemByValue(value);
+    if (!item) return;
+
+    const allButtons = Array.from(chipsBox.querySelectorAll('.chip-remove'));
+    const originIndex = allButtons.indexOf(button);
+
+    selected.delete(value);
+    refresh();
+
+    const remaining = Array.from(chipsBox.querySelectorAll('.chip-remove'));
+    if (remaining.length > 0) {
+      const targetIndex = Math.min(Math.max(originIndex, 0), remaining.length - 1);
+      remaining[targetIndex].focus({ preventScroll: true });
+    } else {
+      trigger.focus({ preventScroll: true });
+    }
+    status.textContent = `已移除 ${item.label}。`;
+  });
+
+  clearButton.addEventListener('click', () => {
+    selected.clear();
+    refresh();
+    const currentActive = activeId ? optionById(activeId) : null;
+    if (isOpen && (!currentActive || isDisabled(currentActive))) {
+      const fallback = firstEnabled();
+      if (fallback) syncActive(fallback);
+    }
+    clearButton.focus({ preventScroll: true });
+    status.textContent = '已清空全部标签。';
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!isOpen || !(event.target instanceof Node)) return;
+    if (popup.contains(event.target) || trigger.contains(event.target) || clearButton.contains(event.target)) return;
+    close(false);
+  }, true);
+
+  popup.addEventListener('animationend', (event) => {
+    if (event.target === popup) popup.classList.remove('is-entering');
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>

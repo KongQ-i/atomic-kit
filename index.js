@@ -48,14 +48,14 @@ const GUIDE = `
 - 找组件：\`atomic_kit\`，参数 \`{ "action": "find", "query": "开关" }\`（中英文名、slug、分类、关键词都能搜），或 \`{ "action": "list", "category": "sliders" }\` 按分类列。
 - 取源码：\`{ "action": "get", "slug": "<slug>" }\`，返回完整单文件 HTML（内联样式与脚本、无外部依赖、MIT 可商用）。
 - 命中就基于它改写成项目里的组件，不要从零手搓同类控件；确无合适的再自己写，写完可以对照它的交互细节（键盘可达、prefers-reduced-motion、深浅色）自查。
-- 197 个组件：143 个原创/干净室重写分 10 类（controls 状态控件 / sliders 滑块与刻度 / inputs 输入与编辑 / pickers 选择与排序 / nav 导航与标签 / overlays 菜单与浮层 / feedback 反馈与状态 / gestures 拖拽与手势 / motion 加载与动效 / mechanisms 机械与模拟），另有 originals 类的 54 个 UI Moments 原版（36 个控件 + 18 个加载动效，MIT 衍生）。
+- 201 个组件：147 个原创/干净室重写分 10 类（controls 状态控件 / sliders 滑块与刻度 / inputs 输入与编辑 / pickers 选择与排序 / nav 导航与标签 / overlays 菜单与浮层 / feedback 反馈与状态 / gestures 拖拽与手势 / motion 加载与动效 / mechanisms 机械与模拟），另有 originals 类的 54 个 UI Moments 原版（36 个控件 + 18 个加载动效，MIT 衍生）。
 `;
 
 const SKILL = `# 控件与交互动效库（单一入口）
 
 一个入口，两层素材：
 
-- **atomic_kit** —— 197 个自包含单文件 UI 交互组件（MIT）：143 个原创/干净室重写 + 54 个 UI Moments 原版衍生（\`originals\` 分类：36 个控件 + 18 款加载动效）。样式与脚本内联、无依赖，整份拷进项目就能跑。
+- **atomic_kit** —— 201 个自包含单文件 UI 交互组件（MIT）：147 个原创/干净室重写 + 54 个 UI Moments 原版衍生（\`originals\` 分类：36 个控件 + 18 款加载动效）。样式与脚本内联、无依赖，整份拷进项目就能跑。
 - **UI Moments 原版源码** —— 需要对照上游整组页面或加载器模块时，请看公开上游 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）；本插件不捆绑上游完整仓库，离线时只能用库内已有的 54 个 \`originals/\` 衍生件和下面的索引说明。
 
 ## 什么时候用
@@ -151,7 +151,7 @@ export function apply(ctx) {
       disposers.push(tools.register({
         name: 'atomic_kit',
         description:
-          'Atomic 组件库：197 个可直接复用的 UI 交互组件（143 个原创/干净室重写 + 54 个 UI Moments 原版衍生，覆盖开关、滑块、输入、选择器、命令面板、模态对话框、导航、菜单浮层、反馈、拖拽手势、加载动效、机械模拟）。'
+          'Atomic 组件库：201 个可直接复用的 UI 交互组件（147 个原创/干净室重写 + 54 个 UI Moments 原版衍生，覆盖开关、滑块、输入、选择器、命令面板、模态对话框、导航、菜单浮层、反馈、拖拽手势、加载动效、机械模拟）。'
           + '做界面或控件之前先用它查一遍：{action:"find",query:"开关"} 搜、{action:"list",category:"sliders"} 按分类列、'
           + '{action:"get",slug:"guarded-switch"} 取完整单文件 HTML 源码（内联样式与脚本、无依赖、MIT）。',
         parameters: {
@@ -243,12 +243,12 @@ export function apply(ctx) {
       }));
     }
 
-    /* 4. 技能目录里也挂一条：控件与交互动效的单一入口（atomic_kit 197 组件 + UI Moments 原版源码） */
+    /* 4. 技能目录里也挂一条：控件与交互动效的单一入口（atomic_kit 201 组件 + UI Moments 原版源码） */
     const skills = ctx.get('skills');
     if (skills) {
       disposers.push(skills.register({
         name: 'atomic-components',
-        description: '控件与交互动效的单一入口：atomic_kit 197 个现成单文件组件（MIT，含 54 个 UI Moments 原版衍生）+ UI Moments 上游源码索引。做界面/控件/手势/动效前先查这里。',
+        description: '控件与交互动效的单一入口：atomic_kit 201 个现成单文件组件（MIT，含 54 个 UI Moments 原版衍生）+ UI Moments 上游源码索引。做界面/控件/手势/动效前先查这里。',
         whenToUse: '做网页/App/小程序/插件界面，需要开关、滑块、输入、选择器、导航、菜单浮层、反馈、拖拽手势、加载动效或机械模拟这类具体控件时；或需要 UI Moments 原版源码（弹簧、磁吸、阻尼、墨滴这类物理手感）时',
         source: 'runtime',
         content: SKILL,

@@ -1,9 +1,9 @@
 {
   "name": "@local/atomic-kit",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
-  "description": "Atomic 组件库：197 个自包含交互组件（143 个原创/干净室重写 + 54 个 UI Moments MIT 衍生）。Agent 可直接用 atomic_kit 工具检索/取源码，底栏面板可浏览预览。",
+  "description": "Atomic 组件库：201 个自包含交互组件（147 个原创/干净室重写 + 54 个 UI Moments MIT 衍生）。Agent 可直接用 atomic_kit 工具检索/取源码，底栏面板可浏览预览。",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

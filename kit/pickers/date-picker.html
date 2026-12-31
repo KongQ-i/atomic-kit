@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>单日期选择 · Date Picker</title>
+<meta name="description" content="预约到店单日期选择：支持日历点选、方向键跨月漫游、月份与年份翻页，确认后更新日期，取消不改动。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px -12px rgba(0,0,0,.18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0,0,0,.5), 0 12px 32px -16px rgba(0,0,0,.8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    padding: 24px 16px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; margin: 0 auto; }
+  h1 { margin: 0 0 12px; font-size: var(--fs-title); line-height: 1.4; font-weight: 650; letter-spacing: -.01em; }
+  .card {
+    padding: 14px; border: 1px solid var(--rail); border-radius: 16px;
+    background: var(--surface); box-shadow: var(--shadow);
+  }
+  #date-label { display: block; margin-bottom: 8px; font-size: var(--fs-body); font-weight: 500; color: var(--ink-2); }
+
+  #date-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-height: 48px; padding: 0 14px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--raised); color: var(--ink);
+    font: 600 15px/1.4 var(--font); font-variant-numeric: tabular-nums; text-align: left;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+  #date-trigger:hover { border-color: var(--ink-2); }
+  #date-trigger[aria-expanded="true"] { border-color: var(--ink-2); background: var(--surface); }
+  #date-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #date-trigger svg { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
+
+  #date-popup {
+    position: relative;
+    margin-top: 10px; padding: 8px 0 0; border-top: 1px solid var(--rail);
+    background: var(--surface); color: var(--ink);
+  }
+  #date-popup.is-entering { animation: date-enter 160ms ease-out both; }
+  @keyframes date-enter { from { opacity: 0; } to { opacity: 1; } }
+
+  .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .month-btn {
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: 10px; background: transparent; color: var(--ink);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease;
+  }
+  .month-btn:hover { background: var(--raised); }
+  .month-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .month-btn svg { width: 18px; height: 18px; }
+  #date-dialog-title {
+    margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+
+  #date-grid {
+    width: 100%; margin-top: 4px; border-collapse: collapse; table-layout: fixed;
+    font-variant-numeric: tabular-nums; text-align: center;
+  }
+  #date-grid th {
+    height: 30px; padding: 0; color: var(--ink-2);
+    font-size: var(--fs-cap); line-height: 1.4; font-weight: 500;
+  }
+  #date-grid td { height: 44px; padding: 0; }
+  .day-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; min-width: 0; height: 44px; min-height: 44px; padding: 0;
+    border: 0; border-radius: 8px; background: transparent; color: var(--ink);
+    font: 500 14px/1 var(--font); font-variant-numeric: tabular-nums;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease;
+  }
+  .day-btn:hover { background: var(--raised); }
+  .day-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .day-btn.is-disabled,
+  .day-btn.is-disabled:hover {
+    background: transparent; color: var(--ink-2); cursor: default;
+  }
+  td[aria-selected="true"] .day-btn,
+  td[aria-selected="true"] .day-btn:hover {
+    background: var(--accent); color: var(--surface); font-weight: 600;
+  }
+  .day-btn[aria-current="date"]:not(:focus-visible) { box-shadow: inset 0 0 0 1px var(--ink-2); }
+
+  .popup-footer { display: flex; justify-content: flex-end; margin-top: 8px; }
+  #cancel-date {
+    min-width: 72px; min-height: 44px; padding: 0 16px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--raised); color: var(--ink);
+    font: 600 var(--fs-body)/1.2 var(--font); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+  #cancel-date:hover { border-color: var(--ink-2); }
+  #cancel-date:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .outside-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px; margin-top: 14px; padding: 0 14px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: transparent; color: var(--ink);
+    font: 500 var(--fs-body)/1.2 var(--font); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease;
+  }
+  .outside-btn:hover { background: var(--surface); }
+  .outside-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+
+  @media (max-width: 380px) {
+    body { padding: 12px 0; }
+    .card { padding: 8px 4px; border-radius: 12px; }
+    #date-label { padding: 0 4px; }
+    #date-trigger { padding: 0 10px; }
+    .popup-footer { padding: 0 2px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important; transition: none !important; scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>预约日期</h1>
+  <section class="card" aria-labelledby="date-label">
+    <span id="date-label">预约到店日期</span>
+    <button id="date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false"
+            aria-controls="date-popup" aria-labelledby="date-label date-value">
+      <span id="date-value">2026-03-15</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <rect x="3" y="5" width="18" height="16" rx="3"/>
+        <path d="M8 3v4M16 3v4M3 10h18"/>
+      </svg>
+    </button>
+
+    <section id="date-popup" role="dialog" aria-modal="false" aria-labelledby="date-dialog-title" hidden>
+      <div class="calendar-head">
+        <button id="prev-month" class="month-btn" type="button" aria-label="上个月">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M15 6l-6 6 6 6"/>
+          </svg>
+        </button>
+        <h2 id="date-dialog-title">2026年3月</h2>
+        <button id="next-month" class="month-btn" type="button" aria-label="下个月">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M9 6l6 6-6 6"/>
+          </svg>
+        </button>
+      </div>
+
+      <table id="date-grid" role="grid" aria-labelledby="date-dialog-title">
+        <thead>
+          <tr>
+            <th scope="col">一</th>
+            <th scope="col">二</th>
+            <th scope="col">三</th>
+            <th scope="col">四</th>
+            <th scope="col">五</th>
+            <th scope="col">六</th>
+            <th scope="col">日</th>
+          </tr>
+        </thead>
+        <tbody id="date-body"></tbody>
+      </table>
+
+      <div class="popup-footer">
+        <button id="cancel-date" type="button">取消</button>
+      </div>
+    </section>
+    <p id="date-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  </section>
+  <button type="button" class="outside-btn">下一预约项</button>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const MIN = '2026-03-05';
+  const MAX = '2026-04-15';
+  const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  const trigger = document.getElementById('date-trigger');
+  const valueEl = document.getElementById('date-value');
+  const popup = document.getElementById('date-popup');
+  const titleEl = document.getElementById('date-dialog-title');
+  const grid = document.getElementById('date-grid');
+  const bodyEl = document.getElementById('date-body');
+  const prevBtn = document.getElementById('prev-month');
+  const nextBtn = document.getElementById('next-month');
+  const cancelBtn = document.getElementById('cancel-date');
+  const statusEl = document.getElementById('date-status');
+
+  let applied = '2026-03-15';
+  let isOpen = false;
+  let viewYear = 2026;
+  let viewMonth = 2;
+  let focusedDate = applied;
+
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const daysInMonth = (y, m0) => (m0 === 1 && isLeap(y) ? 29 : MONTH_DAYS[m0]);
+  const makeISO = (y, m0, d) => `${y}-${pad2(m0 + 1)}-${pad2(d)}`;
+
+  function parseISO(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    return { y: Number(m[1]), m0: Number(m[2]) - 1, d: Number(m[3]) };
+  }
+
+  function shiftDays(iso, amount) {
+    const p = parseISO(iso);
+    const dt = new Date(Date.UTC(p.y, p.m0, p.d + amount));
+    return makeISO(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
+  }
+
+  function shiftMonthsISO(iso, months) {
+    const p = parseISO(iso);
+    const total = p.y * 12 + p.m0 + months;
+    const ty = Math.floor(total / 12);
+    const tm0 = total - ty * 12;
+    const td = Math.min(p.d, daysInMonth(ty, tm0));
+    return makeISO(ty, tm0, td);
+  }
+
+  function syncViewFromISO(iso) {
+    const p = parseISO(iso);
+    viewYear = p.y;
+    viewMonth = p.m0;
+  }
+
+  function localTodayISO() {
+    const now = new Date();
+    return makeISO(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  function isDisabledISO(iso) {
+    return iso < MIN || iso > MAX;
+  }
+
+  function renderCalendar() {
+    titleEl.textContent = `${viewYear}年${viewMonth + 1}月`;
+    const leading = (new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay() + 6) % 7;
+    const count = daysInMonth(viewYear, viewMonth);
+    const totalCells = Math.ceil((leading + count) / 7) * 7;
+    const todayISO = localTodayISO();
+    const fragment = document.createDocumentFragment();
+    let row = null;
+
+    for (let i = 0; i < totalCells; i += 1) {
+      if (i % 7 === 0) {
+        row = document.createElement('tr');
+        row.setAttribute('role', 'row');
+        fragment.appendChild(row);
+      }
+      const td = document.createElement('td');
+      td.setAttribute('role', 'gridcell');
+      const dayNum = i - leading + 1;
+      if (dayNum >= 1 && dayNum <= count) {
+        const iso = makeISO(viewYear, viewMonth, dayNum);
+        td.setAttribute('aria-selected', String(iso === applied));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'day-btn';
+        btn.dataset.date = iso;
+        btn.tabIndex = iso === focusedDate ? 0 : -1;
+        btn.textContent = String(dayNum);
+        if (isDisabledISO(iso)) {
+          btn.setAttribute('aria-disabled', 'true');
+          btn.classList.add('is-disabled');
+        }
+        if (iso === todayISO) {
+          btn.setAttribute('aria-current', 'date');
+        }
+        td.appendChild(btn);
+      }
+      row.appendChild(td);
+    }
+    bodyEl.replaceChildren(fragment);
+  }
+
+  function focusDayButton(iso) {
+    const btn = bodyEl.querySelector(`.day-btn[data-date="${iso}"]`);
+    if (btn) btn.focus({ preventScroll: true });
+  }
+
+  function startEnterAnimation() {
+    popup.classList.remove('is-entering');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      void popup.offsetWidth;
+      popup.classList.add('is-entering');
+    }
+  }
+
+  function openPopup() {
+    focusedDate = applied;
+    syncViewFromISO(applied);
+    isOpen = true;
+    popup.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    renderCalendar();
+    focusDayButton(focusedDate);
+    startEnterAnimation();
+  }
+
+  function closePopup() {
+    isOpen = false;
+    popup.classList.remove('is-entering');
+    popup.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  function cancelAndClose() {
+    if (!isOpen) return;
+    closePopup();
+    trigger.focus({ preventScroll: true });
+    statusEl.textContent = '已取消，日期未更改。';
+  }
+
+  function moveFocusedDate(nextISO, moveDomFocus = true) {
+    focusedDate = nextISO;
+    syncViewFromISO(focusedDate);
+    renderCalendar();
+    if (moveDomFocus) focusDayButton(focusedDate);
+  }
+
+  trigger.addEventListener('click', () => {
+    if (isOpen) {
+      closePopup();
+      trigger.focus({ preventScroll: true });
+    } else {
+      openPopup();
+    }
+  });
+
+  prevBtn.addEventListener('click', () => {
+    moveFocusedDate(shiftMonthsISO(focusedDate, -1), false);
+  });
+
+  nextBtn.addEventListener('click', () => {
+    moveFocusedDate(shiftMonthsISO(focusedDate, 1), false);
+  });
+
+  cancelBtn.addEventListener('click', cancelAndClose);
+
+  bodyEl.addEventListener('mousedown', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const btn = event.target.closest('.day-btn');
+    if (btn && btn.getAttribute('aria-disabled') === 'true') {
+      event.preventDefault();
+    }
+  });
+
+  grid.addEventListener('click', (event) => {
+    if (!isOpen || !(event.target instanceof Element)) return;
+    const btn = event.target.closest('.day-btn');
+    if (!btn || !bodyEl.contains(btn)) return;
+    if (btn.getAttribute('aria-disabled') === 'true') return;
+    const iso = btn.dataset.date;
+    applied = iso;
+    valueEl.textContent = iso;
+    closePopup();
+    trigger.focus({ preventScroll: true });
+    statusEl.textContent = `已选择日期：${iso}。`;
+  });
+
+  grid.addEventListener('keydown', (event) => {
+    if (!isOpen || !(event.target instanceof Element)) return;
+    if (!event.target.closest('.day-btn')) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    let next = null;
+    switch (event.key) {
+      case 'ArrowLeft': next = shiftDays(focusedDate, -1); break;
+      case 'ArrowRight': next = shiftDays(focusedDate, 1); break;
+      case 'ArrowUp': next = shiftDays(focusedDate, -7); break;
+      case 'ArrowDown': next = shiftDays(focusedDate, 7); break;
+      case 'Home': {
+        const p = parseISO(focusedDate);
+        next = makeISO(p.y, p.m0, 1);
+        break;
+      }
+      case 'End': {
+        const p = parseISO(focusedDate);
+        next = makeISO(p.y, p.m0, daysInMonth(p.y, p.m0));
+        break;
+      }
+      case 'PageUp': next = shiftMonthsISO(focusedDate, event.shiftKey ? -12 : -1); break;
+      case 'PageDown': next = shiftMonthsISO(focusedDate, event.shiftKey ? 12 : 1); break;
+      default: return;
+    }
+    event.preventDefault();
+    moveFocusedDate(next);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (!isOpen || event.key !== 'Escape' || event.isComposing) return;
+    event.preventDefault();
+    cancelAndClose();
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!isOpen || !(event.target instanceof Node)) return;
+    if (popup.contains(event.target) || trigger.contains(event.target)) return;
+    closePopup();
+  }, true);
+
+  popup.addEventListener('animationend', (event) => {
+    if (event.target === popup && event.animationName === 'date-enter') {
+      popup.classList.remove('is-entering');
+    }
+  });
+
+  renderCalendar();
+})();
+</script>
+</body>
+</html>

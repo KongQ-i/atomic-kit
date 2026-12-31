@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>搜索补全 · Autocomplete</title>
+<meta name="description" content="城市搜索补全：按中文或拼音首字母筛选城市，支持方向键漫游、回车提交、Esc 还原与一键清空。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 20px 18px;
+    background: var(--page);
+    color: var(--ink);
+    font: 400 var(--fs-body)/1.6 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; min-width: 0; }
+  h1 {
+    margin: 0 0 12px;
+    font-size: var(--fs-title);
+    line-height: 1.4;
+    font-weight: 650;
+    letter-spacing: -.01em;
+  }
+  .card {
+    padding: 18px;
+    border: 1px solid var(--rail);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  #ac-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--ink-2);
+    font-size: var(--fs-body);
+    line-height: 1.5;
+  }
+  .ac-field {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 4px 3px 0;
+    border: 1px solid var(--rail);
+    border-radius: 14px;
+    background: var(--surface);
+    transition: border-color .16s;
+  }
+  .ac-field:focus-within { border-color: var(--ink-2); }
+  #ac-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px 12px 8px 14px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 400 15px/1.4 var(--font);
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #ac-input::placeholder { color: var(--ink-2); }
+  #ac-clear,
+  #ac-toggle {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s, color .16s;
+  }
+  #ac-clear:hover,
+  #ac-toggle:hover { background: var(--raised); color: var(--ink); }
+  #ac-input:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+  #ac-clear:focus-visible,
+  #ac-toggle:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  #ac-popup {
+    position: relative;
+    margin-top: 8px;
+    padding: 6px;
+    border: 1px solid var(--rail);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+  #ac-popup.is-entering { animation: ac-enter 160ms ease-out; }
+  @keyframes ac-enter {
+    from { opacity: .65; }
+    to { opacity: 1; }
+  }
+  #ac-listbox {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ac-option {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.4;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s;
+  }
+  .ac-option + .ac-option { margin-top: 2px; }
+  .ac-option:hover { background: var(--raised); }
+  .ac-option.is-active,
+  .ac-option.is-active:hover { background: var(--accent-soft); }
+  .ac-option[aria-selected="true"] { font-weight: 600; }
+  .ac-empty {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  @media (max-width: 360px) {
+    body { padding: 16px 12px; }
+    .card { padding: 14px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>城市搜索</h1>
+  <section class="card">
+    <label id="ac-label" for="ac-input">城市</label>
+    <div class="ac-field" id="ac-field">
+      <input id="ac-input" type="text" role="combobox" aria-autocomplete="list"
+             aria-expanded="false" aria-controls="ac-listbox" aria-labelledby="ac-label"
+             autocomplete="off" placeholder="输入城市名" value="">
+      <button id="ac-clear" type="button" aria-label="清空搜索">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+      <button id="ac-toggle" type="button" aria-label="展开城市列表">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M7 10l5 5 5-5"/>
+        </svg>
+      </button>
+    </div>
+    <div id="ac-popup" hidden>
+      <ul id="ac-listbox" role="listbox" aria-labelledby="ac-label"></ul>
+    </div>
+    <p id="ac-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const CITIES = [
+    { name: '北京', pinyin: 'beijing', id: 'ac-opt-beijing' },
+    { name: '上海', pinyin: 'shanghai', id: 'ac-opt-shanghai' },
+    { name: '广州', pinyin: 'guangzhou', id: 'ac-opt-guangzhou' },
+    { name: '深圳', pinyin: 'shenzhen', id: 'ac-opt-shenzhen' },
+    { name: '杭州', pinyin: 'hangzhou', id: 'ac-opt-hangzhou' },
+    { name: '成都', pinyin: 'chengdu', id: 'ac-opt-chengdu' },
+    { name: '西安', pinyin: 'xian', id: 'ac-opt-xian' },
+    { name: '重庆', pinyin: 'chongqing', id: 'ac-opt-chongqing' }
+  ];
+
+  const input = document.getElementById('ac-input');
+  const field = document.getElementById('ac-field');
+  const clearButton = document.getElementById('ac-clear');
+  const toggleButton = document.getElementById('ac-toggle');
+  const popup = document.getElementById('ac-popup');
+  const listbox = document.getElementById('ac-listbox');
+  const status = document.getElementById('ac-status');
+
+  let committedCity = '';
+  let activeId = null;
+
+  function filterCities() {
+    const q = input.value.trim();
+    if (q === '') return CITIES.slice();
+    const lower = q.toLowerCase();
+    return CITIES.filter((city) => city.name.includes(q) || city.pinyin.startsWith(lower));
+  }
+
+  function isOpen() {
+    return !popup.hidden;
+  }
+
+  function focusInput() {
+    input.focus({ preventScroll: true });
+  }
+
+  function scrollActiveIntoView() {
+    if (!activeId || popup.hidden) return;
+    const activeEl = document.getElementById(activeId);
+    if (activeEl && listbox.contains(activeEl)) {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function playEnter() {
+    popup.classList.remove('is-entering');
+    void popup.offsetWidth;
+    popup.classList.add('is-entering');
+  }
+
+  function renderSuggestions(matches, preferredActiveId) {
+    const fragment = document.createDocumentFragment();
+    let nextActiveId = null;
+
+    if (matches.length > 0) {
+      listbox.removeAttribute('aria-busy');
+      if (preferredActiveId && matches.some((city) => city.id === preferredActiveId)) {
+        nextActiveId = preferredActiveId;
+      }
+      matches.forEach((city) => {
+        const li = document.createElement('li');
+        li.className = 'ac-option';
+        li.setAttribute('role', 'option');
+        li.id = city.id;
+        li.setAttribute('data-value', city.name);
+        li.setAttribute('aria-selected', String(city.name === committedCity));
+        if (city.id === nextActiveId) li.classList.add('is-active');
+        li.textContent = city.name;
+        fragment.append(li);
+      });
+    } else {
+      listbox.setAttribute('aria-busy', 'true');
+      const empty = document.createElement('li');
+      empty.id = 'ac-empty';
+      empty.className = 'ac-empty';
+      empty.setAttribute('aria-hidden', 'true');
+      empty.textContent = '未找到匹配城市';
+      fragment.append(empty);
+    }
+
+    activeId = nextActiveId;
+    listbox.replaceChildren(fragment);
+
+    popup.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    toggleButton.setAttribute('aria-label', '收起城市列表');
+    if (activeId) input.setAttribute('aria-activedescendant', activeId);
+    else input.removeAttribute('aria-activedescendant');
+
+    playEnter();
+  }
+
+  function openWithActive(preferredActiveId) {
+    renderSuggestions(filterCities(), preferredActiveId);
+  }
+
+  function closePopup() {
+    popup.hidden = true;
+    popup.classList.remove('is-entering');
+    listbox.removeAttribute('aria-busy');
+    input.setAttribute('aria-expanded', 'false');
+    toggleButton.setAttribute('aria-label', '展开城市列表');
+    input.removeAttribute('aria-activedescendant');
+    listbox.querySelectorAll('.is-active').forEach((el) => el.classList.remove('is-active'));
+  }
+
+  function setActiveOnly(cityId) {
+    activeId = cityId;
+    listbox.querySelectorAll('[role="option"]').forEach((el) => {
+      const on = el.id === cityId;
+      el.classList.toggle('is-active', on);
+    });
+    if (activeId) input.setAttribute('aria-activedescendant', activeId);
+    else input.removeAttribute('aria-activedescendant');
+    scrollActiveIntoView();
+  }
+
+  function currentActiveIndex(options) {
+    return options.findIndex((el) => el.id === activeId);
+  }
+
+  function commit(city) {
+    if (!city) return;
+    committedCity = city.name;
+    input.value = city.name;
+    closePopup();
+    focusInput();
+    status.textContent = '已选择城市：' + city.name + '。';
+  }
+
+  popup.addEventListener('animationend', (event) => {
+    if (event.animationName === 'ac-enter') popup.classList.remove('is-entering');
+  });
+
+  input.addEventListener('input', () => {
+    const matches = filterCities();
+    renderSuggestions(matches, matches.length ? matches[0].id : null);
+    status.textContent = matches.length ? '找到 ' + matches.length + ' 个城市。' : '未找到匹配城市。';
+  });
+
+  input.addEventListener('keydown', (event) => {
+    if (event.isComposing || event.key === 'Process') return;
+    const key = event.key;
+
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      event.preventDefault();
+      if (!isOpen()) {
+        const matches = filterCities();
+        if (!matches.length) {
+          renderSuggestions(matches, null);
+          return;
+        }
+        const committedIndex = matches.findIndex((city) => city.name === committedCity);
+        let chosen;
+        if (key === 'ArrowDown') {
+          chosen = committedIndex !== -1 ? matches[committedIndex] : matches[0];
+        } else {
+          chosen = committedIndex !== -1 ? matches[committedIndex] : matches[matches.length - 1];
+        }
+        renderSuggestions(matches, chosen.id);
+        scrollActiveIntoView();
+      } else {
+        const options = Array.from(listbox.querySelectorAll('[role="option"]'));
+        if (!options.length) return;
+        const idx = currentActiveIndex(options);
+        const nextIndex = key === 'ArrowDown'
+          ? (idx === -1 ? 0 : (idx + 1) % options.length)
+          : (idx === -1 ? options.length - 1 : (idx - 1 + options.length) % options.length);
+        setActiveOnly(options[nextIndex].id);
+      }
+      return;
+    }
+
+    if (key === 'Home' || key === 'End') {
+      if (!isOpen()) return;
+      const options = Array.from(listbox.querySelectorAll('[role="option"]'));
+      if (!options.length) return;
+      event.preventDefault();
+      setActiveOnly(options[key === 'Home' ? 0 : options.length - 1].id);
+      return;
+    }
+
+    if (key === 'Enter') {
+      if (!isOpen() || !activeId) return;
+      event.preventDefault();
+      const activeEl = document.getElementById(activeId);
+      const name = activeEl ? activeEl.getAttribute('data-value') : '';
+      const city = CITIES.find((item) => item.name === name) || null;
+      commit(city);
+      return;
+    }
+
+    if (key === 'Escape') {
+      if (!isOpen()) return;
+      event.preventDefault();
+      closePopup();
+      input.value = committedCity;
+      focusInput();
+    }
+  });
+
+  listbox.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+  });
+
+  listbox.addEventListener('click', (event) => {
+    if (!isOpen() || !(event.target instanceof Element)) return;
+    const option = event.target.closest('[role="option"]');
+    if (!option || !listbox.contains(option)) return;
+    const city = CITIES.find((item) => item.id === option.id) || null;
+    commit(city);
+  });
+
+  toggleButton.addEventListener('click', () => {
+    if (!isOpen()) {
+      const matches = filterCities();
+      const committedMatch = matches.find((city) => city.name === committedCity);
+      openWithActive(committedMatch ? committedMatch.id : (matches[0] ? matches[0].id : null));
+      scrollActiveIntoView();
+    } else {
+      closePopup();
+      input.value = committedCity;
+    }
+    focusInput();
+  });
+
+  clearButton.addEventListener('click', () => {
+    committedCity = '';
+    input.value = '';
+    const matches = filterCities();
+    renderSuggestions(matches, matches[0].id);
+    focusInput();
+    status.textContent = '已清空搜索。';
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!isOpen() || !(event.target instanceof Node)) return;
+    if (popup.contains(event.target) || field.contains(event.target)) return;
+    closePopup();
+    input.value = committedCity;
+  }, true);
+})();
+</script>
+</body>
+</html>

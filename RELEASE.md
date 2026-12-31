@@ -1,8 +1,47 @@
-# Atomic 组件库 · 1.4.0
+# Atomic 组件库 · 1.5.0
+
+给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**201 个自包含单文件 HTML（147 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版新增单日期选择、多选下拉、搜索补全、气泡浮层四个原创组件（组件 197 → 201），补齐常用表单与浮层原语；同时修正 1.4 浏览器索引里四个新条目放错分组的问题。1.4.0 既有组件 HTML 未改。
+
+## 1.5.0 变更
+
+### 新增组件（197 → 201）
+
+- **单日期选择 `pickers/date-picker.html`**（slug `date-picker`，MIT，original implementation）：「预约日期」场景，触发按钮 `aria-haspopup="dialog"` 显示当前已选日期（初始 `2026-03-15`），文档流内展开非模态 `role="dialog"` 日历弹层。日历为 `table[role="grid"]`（周一开头，7 列，非当月补齐格为空格），可选范围 `2026-03-05` 至 `2026-04-15`，范围外日期按钮 `aria-disabled="true"` 仍可被方向键漫游聚焦但不接受选择。roving tabindex 恰好一个日期按钮 `tabindex="0"`；支持 ←/→ ±1 天、↑/↓ ±7 天（跨月自动切月并把焦点放到新日期按钮）、Home/End 当月首尾日、PageUp/PageDown 跨月同日（不足钳到月末）、Shift+PageUp/PageDown 跨年同日；今天设 `aria-current="date"`。点可用日（或在其上按 Enter/Space）立即提交、同步 `aria-selected` 与 `#date-value`、关闭弹层、焦点回触发按钮并播报 `已选择日期：YYYY-MM-DD。`；取消按钮 / Esc 不改值并播报 `已取消，日期未更改。`；再点触发按钮或外部点击关闭不改值不写 status；重开视图与焦点回到已应用日期；打开 160ms 淡入、关闭同步完成，reduced-motion 无动画。
+- **多选下拉 `inputs/multi-select.html`**（slug `multi-select`，MIT，original implementation）：「标签筛选 · 项目标签」场景，`button[role="combobox"]`（`aria-labelledby` 引用标签与「已选 N 项」摘要）+ 文档流内 `ul[role="listbox"][aria-multiselectable="true"]`，5 个选项（设计评审、测试验收初始选中；前端开发、数据分析未选；运维发布 `aria-disabled="true"` 标「停用」）。上方 chips 列表显示当前已选项，每个 chip 带 ≥44×44px 的移除按钮（含精确无障碍名称）。键盘焦点留在触发按钮，用 `aria-activedescendant` 与 `.is-active` 标记活动项：↑/↓ 跳过禁用并回绕，Home/End 到首尾可用项，Enter/Space 切换活动项选中且弹层保持打开（防原生 button 二次 click），Esc 关闭并保留已切换的选择，Tab 关闭并自然移焦；点击可用项切换选中并移活动项、点禁用项无效、点空白不关闭。chip 移除同步选中与摘要并按规则放置焦点；「清空」按钮一键清空全部选择（弹层原本打开则保持打开）；所有切换/移除/清空/外部关闭按契约播报状态。
+- **搜索补全 `inputs/autocomplete.html`**（slug `autocomplete`，MIT，original implementation）：「城市搜索」场景，`input[role="combobox"][aria-autocomplete="list"]`（初始空值）配「清空搜索」与展开/收起切换按钮。内置 8 个城市按固定顺序匹配中文子串或拼音前缀：仅聚焦输入框不自动弹层；键入即过滤并打开建议列表、活动项指向第一个匹配项并播报 `找到 N 个城市。`，无匹配时显示 `id="ac-empty"` 的非 option 提示并播报 `未找到匹配城市。`（移除 `aria-activedescendant`）。↑/↓ 循环移动高亮（`.is-active` 与 `aria-activedescendant` 同步，不改输入值）、Home/End 首尾；Enter 或点击 option 提交城市名到输入框与 `committedCity`、关闭弹层并播报 `已选择城市：城市名。`（`aria-selected` 标记已提交项而非高亮项）；Esc / 切换收起 / 外部点击关闭并把输入框还原为 `committedCity`（外部点击不强制移焦）；「清空搜索」清空值与已提交城市并打开全部 8 项建议；组字期间（`isComposing` / `Process`）不拦截方向键、Enter、Esc；打开 160ms 淡入、关闭同步完成，reduced-motion 无动画。
+- **气泡浮层 `overlays/popover.html`**（slug `popover`，MIT，original implementation）：「成员资料」卡片中的非模态锚定浮层（`role="dialog" aria-modal="false"`，`position: absolute` 紧跟触发按钮下方 8px、左对齐、宽度 `min(320px, 100%)`，不使用 `position: fixed` 或模态 `dialog`）。触发按钮可见文本与无障碍名称均为「查看详情」（`aria-haspopup="dialog"`、`aria-expanded` 同步）。打开后焦点移到成员姓名标题（`tabindex="-1"`）：Tab 自然经过「关注成员」→「关闭」→ 浮层外的「查看全部成员」按钮（离开浮层时浮层保持打开），Shift+Tab 自然回触发按钮（非模态不圈定焦点）。「关注成员」切换 `aria-pressed` 与「已关注」文本并播报 `已关注林晓。` / `已取消关注林晓。`，浮层不关、焦点留按钮、关注状态跨开关保留；Esc、关闭按钮、再点触发按钮、外部点击均同步关闭（前两种与 Esc 播报 `已关闭资料卡。` 并把焦点送回触发按钮；toggle 关闭与外部点击不写 status，外部点击不强制移焦）；reduced-motion 无动画。
+- 四个文件均自包含、单内联脚本、无外链、无网络请求、无 `eval` / `new Function` / `innerHTML`；沿用亮暗令牌与 `prefers-reduced-motion`。**原有 197 个组件 HTML 与 1.4.0 逐字节相同，未改动。**
+
+### 索引修正与元数据
+
+- **浏览器索引分组修正**：1.4 时 `kit/index.html` 把 `select`、`time-picker`、`scrollspy-section-nav`、`side-drawer` 四个 `<li>` 一并放进了「状态控件」`<ul>`，造成该组 22 个条目但角标为 18、其余四组各少 1 个条目。本版按 `manifest.json` 重建全部 11 个分组的 `<ul>`，现在每组 `<li>` 数量、角标与 manifest 分类计数完全一致（201 个唯一链接），并保留各新条目的 `data-tags`。
+- `kit/manifest.json` 版本升 `1.5.0`、`builtAt` 更新、201 条；4 条新记录插在各自分类现有条目末尾（inputs 先 `multi-select` 后 `autocomplete`），带 `license: "MIT"`、`source: "original implementation"` 与 `tags`；旧 197 条顺序与内容不变。
+- `kit/panel.html` 内嵌 DATA 由 manifest 同步更新（201 条与分组计数）；`index.js` 常驻提示 / 技能 / 工具描述的计数与描述同步 **201 / 147**；`package.json`、`locale/*.json` 同步 **1.5.0 / 201 / 147**。
+
+### 文档与版本
+
+- `README.md`、`RELEASE.md`、`docs/DETAIL.md`、`kit/README.md`、`kit/如何分享.md`、`NOTICE-ORIGINALS.md`（及 `kit/` 副本）同步 1.5.0 / 201 / 147+54 与 14 个原创实现；新增 `docs/v1.5.0-spec.md` 记录四个组件的交互契约与元数据约定。
+- `dist/atomic-kit-all-1.5.0.zip` 生成并删除 1.4.0 旧包；1.4.0 及更早的变更与验证记录保留在本文件下方作为历史。
+
+## 1.5.0 验证记录（2026-12-31）
+
+环境：Windows、无头 Edge（headless）、`playwright-core 1.66.1`、`axe-core 4.14.1`；独立 QA 与 lead 集成测试脚本在临时 QA 目录运行（未放进仓库与发布包），验收后清理。过程中宿主 DSH 曾重启两次，四个组件文件冻结哈希始终未变；最终结果为重新完整实跑（非 resume 续跑）的输出。
+
+- **团队 QA：2096 / 2096 项通过（0 失败）**：单日期选择 259、多选下拉 246、搜索补全 295、气泡浮层 173、接入集成 112、全库加载回归 1011（含 1005 次页面加载断言与 6 条汇总断言）。lead 另独立复核 manifest / 工具 mock / 索引分组归位 / 面板浏览器检索预览 **77 / 77 项通过**。
+- **静态**：四个新文件各只有一个内联 `<script>`（IIFE + `'use strict'`）且语法可编译；无重复 id；全文件无 `http://` / `https://` 字符串、外链标签、`@import` / `@font-face`、`eval` / `new Function` / `innerHTML` 赋值 / `document.write`；`html lang="zh-CN"`、doctype、viewport、`meta dsh-design`、精确 `title`、非空 `meta description` 齐全；初始态 `aria-controls` / `aria-labelledby` 引用均可解析；初始 status 为空。
+- **布局五模式**（390×844 浅色、390×844 深色、1280×900、320×568、390×844 reduced-motion）：四个页面关闭初始态在 390×844 均单屏（`scrollHeight <= innerHeight`）；五模式初始态与打开态（含单日期切月、多选全选 4 个启用项形成 4 chips、搜索补全 8 项全量列表、气泡浮层关注态）均无横向溢出、所有可见元素右缘 ≤ 视口 +1px；可见文字字号 ≥12px；所有可见 `button` / `input` / `[role=option]` / `.chip-remove` 渲染盒 ≥44×44px 且相邻按钮命中盒不重叠；0 console error / pageerror / http(s) 请求；reduced-motion 下 computed 动画/过渡为 none / 0s；气泡浮层打开后 `top - trigger.bottom ≈ 8px`、左缘差 ≤2px、内部按钮 `elementFromPoint` 命中自身不被遮挡。
+- **行为实测覆盖**：四个组件按契约逐项验证了键盘分支（含回绕、跳过禁用、Home/End/PageUp/PageDown/Shift 步进、Enter/Space 单次触发防二次 click、Esc、Tab/Shift+Tab 自然顺序与焦点归属）、所有打开与关闭路径的 `hidden` / `aria-expanded` / `aria-activedescendant` / `aria-selected` / `aria-pressed` / roving `tabindex` 同步、精确 status 文案与「不写 status = 保持前值不变」、重开回显与状态保留（多选即时生效、搜索补全 `committedCity` 还原、日期按 `applied` 重置视图、浮层关注状态保留）、非 reduced 160ms（150–180ms）opacity 淡入与重播、关闭同步 `hidden`、静置 650ms 无残留 rAF/interval/setTimeout 与无无限动画；搜索补全 `isComposing` / `Process` 合成事件不拦截。
+- **axe-core**（WCAG 标签 `wcag2a` / `wcag2aa` / `wcag21a` / `wcag21aa` / `wcag22aa`）：四个组件各在 390 浅/深色扫 3 态（关闭、打开默认、打开非默认修改态）= **24 次扫描，全部 0 violations 且累计 0 incomplete**。
+- **全库回归**：11 个分类目录下组件 HTML 恰好 201 个（不含 `index.html`、`panel.html`）× 5 种模式 = **1005 次加载全部通过**（390 浅、390 深、1280、320、390 reduced 各 201/201），标题非空、0 console error / pageerror / 外链请求；**原有 197 个组件 HTML 与 1.4.0（git HEAD）逐字节相同**。
+- **接入与检索**：integration 112 / 112 与 lead 独立复核 77 / 77 通过——manifest 1.5.0 / 201、`builtAt` 更新、分类计数 inputs 15 / pickers 15 / overlays 16、4 条新记录字段与 tags 正确且位于各自分类末尾（inputs 先 `multi-select` 后 `autocomplete`）、旧 197 条与 Git HEAD 顺序与内容一致；`package.json` 1.5.0、`locale` 201/147、两份 NOTICE 14 个原创实现清单同步；`index.js` mock 上下文里工具/提示/技能均含 201 与 147，`find` 中英文关键词包含对应新 slug、`list` 201 行各分类条数正确、`get` 返回与磁盘一致的源码、webServer 路由返回 1.5.0/201 manifest 与 4 个新 HTML 且拦截越界路径；`kit/index.html` 每组 `li` 数 = 角标 = manifest 分类数（1.4 分组错位已修复）、浏览器检索与 Escape 恢复 201；`kit/panel.html` 初始 `201 / 201`、DATA 组计数正确、检索并点击后 iframe 真实加载对应组件且标题正确、0 错误 0 外链。
+- **过程中修掉的测试口径问题（非实现缺陷，组件未为此改动）**：① Playwright `page.click` 对 `aria-disabled="true"` 有内建可点击门控，禁用项改用手动坐标 `page.mouse.click` 测试真实 pointerdown/click；② 「不写 status」语义为保持进入路径前文本不变，早期测试误断言恒为空串，改为快照前值比较（空与非空前值均覆盖）；③ `file://` 下父页跨源读 iframe `contentDocument` 为 null，改用 Playwright 帧树读取；④ 搜索补全一张截图里第二行出现浅灰底，经 computed style 与 `matches(':hover')` 核查是弹层上移后静止鼠标悬停触发的 `:hover` 而非活动项 `.is-active`，截图前移开鼠标重拍后画面单高亮正确；⑤ 索引页 4 个新条目 `data-tags` 末尾补充 slug，使按带连字符的 slug 也能检索（manifest `tags` 不变）。
+- **限制**：仅无头 Edge（Chromium）+ 合成键盘/鼠标输入；未做真实读屏器（NVDA/VoiceOver）朗读、实体触屏设备与非 Chromium 浏览器测试（日期/多选/搜索补全内部没有基于 touch 专用事件流的手势逻辑，主要监听 pointer/click/keydown，风险低）；`beforeinput` 与 IME 仅以合成事件验证；axe 只按 WCAG A/AA 标签，不含 best-practice；既有 197 个组件沿用此前深度审查，本轮只对全库做五模式加载回归。
+
+## 1.4.0 变更（历史：产品补缺包 · 第三批）
 
 给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**197 个自包含单文件 HTML（143 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版是「产品补缺包」第三批：新增滚动高亮导航、时间选择、下拉选择、侧边抽屉四个原创组件（组件 193 → 197），`docs/v1.2.0-spec.md` 的 7 个候选至此全部落地；1.3.0 既有组件未改。
 
-## 1.4.0 变更（产品补缺包 · 第三批）
+## 1.4.0 变更（历史：产品补缺包 · 第三批）
 
 ### 新增组件（193 → 197）
 
@@ -22,7 +61,7 @@
 - `README.md`、`RELEASE.md`、`docs/DETAIL.md`、`kit/README.md`、`kit/如何分享.md`、`NOTICE-ORIGINALS.md`（及 `kit/` 副本）同步 1.4.0 / 197 / 143+54 与 10 个原创实现；新增 `docs/v1.4.0-spec.md` 记录四个组件的交互契约、元数据与验收要点；`docs/v1.2.0-spec.md` 状态更新为 7 项全部实现。
 - `dist/atomic-kit-all-1.4.0.zip` 重新生成并删除 1.3.0 旧包；1.3.0 及更早的变更与验证记录保留在本文件下方作为历史。
 
-## 1.4.0 验证记录（2026-12-30）
+## 1.4.0 验证记录（历史，2026-12-30）
 
 环境：Windows、无头 Edge（headless）、`playwright-core 1.66.1`、`axe-core 4.14.1`；测试脚本在会话工作区临时运行（未放入发布包），测试后清理。
 
@@ -196,14 +235,14 @@
 npm run build:release      # node scripts/build-release.mjs
 ```
 
-Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.4.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
+Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.5.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
 
-## 组件（197）
+## 组件（201）
 
-`controls/` 18 · `sliders/` 10 · `inputs/` 13 · `pickers/` 14 · `nav/` 5 · `overlays/` 15 · `feedback/` 14 · `gestures/` 13 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
+`controls/` 18 · `sliders/` 10 · `inputs/` 15 · `pickers/` 15 · `nav/` 5 · `overlays/` 16 · `feedback/` 14 · `gestures/` 13 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
 
 各分类的组件举例与完整说明见根目录 [`README.md`](README.md)、机器可读清单 `kit/manifest.json` 与可视化索引 `kit/index.html`。更早的 136 个组件时的排查与视觉巡检记录见 `kit/README.md`（历史段落，不代表当前版本）。
 
 ## 许可
 
-整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。143 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，10 个是 v1.2.0–v1.4.0 新增的原创实现（命令面板、模态对话框、六位验证码、可撤销提示条、列表滑出操作、日期范围选择、滚动高亮导航、时间选择、下拉选择、侧边抽屉）；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。
+整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。147 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，14 个是 v1.2.0–v1.5.0 新增的原创实现（命令面板、模态对话框、六位验证码、可撤销提示条、列表滑出操作、日期范围选择、滚动高亮导航、时间选择、下拉选择、侧边抽屉、单日期选择、多选下拉、搜索补全、气泡浮层）；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>气泡浮层 · Popover</title>
+<meta name="description" content="非模态锚定气泡浮层：点击触发按钮查看成员资料，浮层内可切换关注状态，支持 Tab 自然离开与 Esc、外部点击关闭。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px -12px rgba(0,0,0,.18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0,0,0,.5), 0 12px 32px -16px rgba(0,0,0,.8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  [hidden] { display: none !important; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+  body {
+    margin: 0; display: flex; justify-content: center; align-items: center;
+    padding: 24px 20px; background: var(--page); color: var(--ink);
+    font: 400 14px/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; }
+  h1 { margin: 0 0 16px; font-size: var(--fs-title); line-height: 1.4; font-weight: 650; letter-spacing: -.01em; }
+
+  .card {
+    padding: 20px; background: var(--surface);
+    border: 1px solid var(--rail); border-radius: 16px; box-shadow: var(--shadow);
+  }
+
+  .anchor-zone {
+    position: relative; display: block; font-size: 0; line-height: 0;
+    margin-bottom: 168px;
+  }
+  #popover-trigger {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 48px; padding: 12px 18px;
+    border: 1px solid var(--accent); border-radius: 12px;
+    background: var(--accent); color: var(--surface);
+    font: 600 14px/1.2 var(--font); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s ease, border-color .16s ease;
+  }
+  #popover-trigger:hover { opacity: .9; }
+  #popover-trigger:focus-visible,
+  #popover-action:focus-visible,
+  #popover-close:focus-visible,
+  #next-control:focus-visible,
+  #popover-title:focus-visible {
+    outline: 2px solid var(--ink); outline-offset: 2px;
+  }
+  #popover-title:focus-visible { border-radius: 4px; }
+
+  #member-popover {
+    position: absolute; left: 0; top: calc(100% + 8px); width: min(320px, 100%); z-index: 10;
+    padding: 16px; border: 1px solid var(--rail); border-radius: 14px;
+    background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+  }
+  #popover-title { margin: 0 0 4px; font-size: var(--fs-title); line-height: 1.4; font-weight: 650; }
+  #member-popover p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+
+  .popover-actions { display: flex; flex-direction: row; gap: 10px; margin-top: 16px; }
+  #popover-action, #popover-close {
+    flex: 1 1 0; min-width: 44px; min-height: 44px; padding: 10px 12px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    font: 600 14px/1.2 var(--font); cursor: pointer; text-align: center;
+    white-space: nowrap; -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s ease, border-color .16s ease;
+  }
+  #popover-action { background: var(--raised); color: var(--ink); }
+  #popover-action[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  #popover-close { background: var(--surface); color: var(--ink); }
+  #popover-action:hover, #popover-close:hover { border-color: var(--ink-2); }
+  #popover-action[aria-pressed="true"]:hover { border-color: var(--accent); }
+
+  #next-control {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px; padding: 10px 16px;
+    border: 1px solid var(--rail); border-radius: 10px;
+    background: var(--surface); color: var(--ink);
+    font: 500 14px/1.2 var(--font); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s ease, border-color .16s ease;
+  }
+  #next-control:hover { background: var(--raised); }
+
+  @keyframes popover-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  #member-popover.is-entering { animation: popover-enter 160ms ease-out; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important; transition: none !important; scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>成员资料</h1>
+  <div class="card">
+    <div class="anchor-zone">
+      <button id="popover-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="member-popover">查看详情</button>
+      <section id="member-popover" role="dialog" aria-modal="false" aria-labelledby="popover-title" hidden>
+        <h2 id="popover-title" tabindex="-1">林晓</h2>
+        <p>产品设计负责人</p>
+        <div class="popover-actions">
+          <button id="popover-action" type="button" aria-pressed="false">关注成员</button>
+          <button id="popover-close" type="button">关闭</button>
+        </div>
+      </section>
+    </div>
+    <button id="next-control" type="button">查看全部成员</button>
+    <p id="popover-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const trigger = document.getElementById('popover-trigger');
+  const popover = document.getElementById('member-popover');
+  const title = document.getElementById('popover-title');
+  const actionBtn = document.getElementById('popover-action');
+  const closeBtn = document.getElementById('popover-close');
+  const status = document.getElementById('popover-status');
+
+  let following = false;
+
+  function isOpen() {
+    return !popover.hidden;
+  }
+
+  function playEnter() {
+    popover.classList.remove('is-entering');
+    void popover.offsetWidth;
+    popover.classList.add('is-entering');
+  }
+
+  function openPopover() {
+    popover.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    playEnter();
+    title.focus({ preventScroll: true });
+  }
+
+  function closePopover() {
+    popover.classList.remove('is-entering');
+    popover.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  trigger.addEventListener('click', () => {
+    if (isOpen()) {
+      closePopover();
+      trigger.focus({ preventScroll: true });
+    } else {
+      openPopover();
+    }
+  });
+
+  actionBtn.addEventListener('click', () => {
+    following = !following;
+    actionBtn.setAttribute('aria-pressed', String(following));
+    actionBtn.textContent = following ? '已关注' : '关注成员';
+    status.textContent = following ? '已关注林晓。' : '已取消关注林晓。';
+  });
+
+  closeBtn.addEventListener('click', () => {
+    closePopover();
+    trigger.focus({ preventScroll: true });
+    status.textContent = '已关闭资料卡。';
+  });
+
+  document.addEventListener('keydown', event => {
+    if (!isOpen()) return;
+    if (event.key === 'Escape' || event.key === 'Esc') {
+      event.preventDefault();
+      closePopover();
+      trigger.focus({ preventScroll: true });
+      status.textContent = '已关闭资料卡。';
+    }
+  });
+
+  document.addEventListener('pointerdown', event => {
+    if (!isOpen()) return;
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    if (popover.contains(target) || trigger.contains(target)) return;
+    closePopover();
+  });
+
+  popover.addEventListener('animationend', event => {
+    if (event.animationName === 'popover-enter') {
+      popover.classList.remove('is-entering');
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,8 +1,8 @@
 {
   "name": "atomic-kit",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "license": "MIT",
-  "builtAt": "2026-12-30T02:58:37Z",
+  "builtAt": "2026-12-31T13:50:03Z",
   "components": [
     {
       "path": "controls/guarded-switch.html",
@@ -558,6 +558,54 @@
       ]
     },
     {
+      "path": "inputs/multi-select.html",
+      "slug": "multi-select",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "多选下拉",
+        "en": "Multi-Select"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "多选",
+        "多选下拉",
+        "多选选择器",
+        "标签选择",
+        "chips",
+        "multi select",
+        "multiselect",
+        "listbox",
+        "aria-multiselectable"
+      ]
+    },
+    {
+      "path": "inputs/autocomplete.html",
+      "slug": "autocomplete",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "搜索补全",
+        "en": "Autocomplete"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "搜索补全",
+        "自动补全",
+        "自动完成",
+        "联想",
+        "搜索建议",
+        "autocomplete",
+        "autosuggest",
+        "typeahead",
+        "combobox"
+      ]
+    },
+    {
       "path": "pickers/date-range-picker.html",
       "slug": "date-range-picker",
       "set": "pickers",
@@ -757,6 +805,29 @@
         "time picker",
         "time input",
         "spinbutton"
+      ]
+    },
+    {
+      "path": "pickers/date-picker.html",
+      "slug": "date-picker",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "单日期选择",
+        "en": "Date Picker"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "单日期",
+        "日期选择",
+        "日历",
+        "日期",
+        "date picker",
+        "calendar",
+        "datepicker",
+        "date grid"
       ]
     },
     {
@@ -1056,6 +1127,29 @@
         "side drawer",
         "side sheet",
         "panel"
+      ]
+    },
+    {
+      "path": "overlays/popover.html",
+      "slug": "popover",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "气泡浮层",
+        "en": "Popover"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "气泡浮层",
+        "气泡卡片",
+        "浮层",
+        "弹出层",
+        "popover",
+        "pop over",
+        "非模态浮层",
+        "anchored popover"
       ]
     },
     {

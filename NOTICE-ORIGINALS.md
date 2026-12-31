@@ -12,9 +12,9 @@ Clean-room rewrites — 133 components in 10 category directories.
 - **未使用其任何代码**：只读它的行为描述作为功能规格，实现全部重写，因此可以 MIT 授权并商用。
 - Behavior descriptions reference DawnUI (PolyForm Noncommercial 1.0.0). No DawnUI code is used; implementations are original. Licensed MIT.
 
-## 2. v1.2.0–v1.4.0 原创实现（10 个，MIT）
+## 2. v1.2.0–v1.5.0 原创实现（14 个，MIT）
 
-v1.2.0–v1.4.0 originals — 10 components, MIT.
+v1.2.0–v1.5.0 originals — 14 components, MIT.
 
 - `overlays/command-palette.html`（命令面板）
 - `overlays/modal-dialog.html`（模态对话框）
@@ -26,6 +26,10 @@ v1.2.0–v1.4.0 originals — 10 components, MIT.
 - `pickers/time-picker.html`（时间选择，v1.4.0）
 - `inputs/select.html`（下拉选择，v1.4.0）
 - `overlays/side-drawer.html`（侧边抽屉，v1.4.0）
+- `pickers/date-picker.html`（单日期选择，v1.5.0）
+- `inputs/multi-select.html`（多选下拉，v1.5.0）
+- `inputs/autocomplete.html`（搜索补全，v1.5.0）
+- `overlays/popover.html`（气泡浮层，v1.5.0）
 - 对照通用交互模式与公开行为规格独立实现，未借用任何第三方源码；`manifest.json` 中 `license: "MIT"`、`source: "original implementation"`。
 - Independently implemented from common interaction patterns and public behavior specifications; no third-party source code was used.
 
