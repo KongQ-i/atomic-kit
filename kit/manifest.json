@@ -1,8 +1,8 @@
 {
   "name": "atomic-kit",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "license": "MIT",
-  "builtAt": "2026-12-31T13:50:03Z",
+  "builtAt": "2027-01-01T13:47:16.253Z",
   "components": [
     {
       "path": "controls/guarded-switch.html",
@@ -828,6 +828,30 @@
         "calendar",
         "datepicker",
         "date grid"
+      ]
+    },
+    {
+      "path": "pickers/color-picker.html",
+      "slug": "color-picker",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "颜色选择器",
+        "en": "Color Picker"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "颜色选择",
+        "取色器",
+        "调色盘",
+        "色板",
+        "hex",
+        "hsl",
+        "color picker",
+        "swatch",
+        "color"
       ]
     },
     {

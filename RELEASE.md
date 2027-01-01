@@ -1,4 +1,34 @@
-# Atomic 组件库 · 1.5.0
+# Atomic 组件库 · 1.6.0
+
+给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**202 个自包含单文件 HTML（148 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版新增颜色选择器一个原创组件（组件 201 → 202），补齐表单主题色/外观自定义场景；1.5.0 既有 201 个组件 HTML 未改。
+
+## 1.6.0 变更
+
+### 新增组件（201 → 202）
+
+- **颜色选择器 `pickers/color-picker.html`**（slug `color-picker`，MIT，original implementation）：「品牌主题色」场景，触发按钮 `#cp-trigger`（`aria-haspopup="dialog"`、内部色块 `#cp-trigger-fill` + `#cp-value` 显示当前色值，初始 `#2563EB`）在卡片文档流内展开非模态 `role="dialog"` `#cp-popup`（`aria-modal="false"`，不遮罩不锁背景）。弹层从上到下：44px 高的 Hex 输入 `#cp-hex`（配 44×44 预览块 `#cp-preview` / `#cp-preview-fill`）→ 12 色预设 `role="radiogroup"`（4 列网格，按钮 `role="radio"`、`aria-checked` 仅在 `draftAlpha===100` 且 hex 匹配时置真，roving tabindex 恰好一个 `tabindex="0"`）→ 色相（0–360°）、饱和度（0–100%）、亮度（0–100%）、不透明度（0–100%）四个原生 `<input type="range">`（自身高 44px）配同名 `<label>` 与 `<output>` → 「取消」「应用颜色」操作按钮。草稿色与已应用色分离：滑块 `input` 实时按 HSL 公式重算草稿 hex 与预览但不写状态；打开、选预设与合法 Hex 输入时用精确 hex 更新滑块、不反向重算覆盖草稿 hex（防四舍五入漂移）；Hex 支持 3 位（展开）与 6 位（可省 `#`，统一大写 6 位），非法输入设 `aria-invalid="true"` 且不影响已提交色。提交（点「应用颜色」或 Hex 框非组字 Enter）写回 `#cp-value` 与触发器色块、同步关闭、焦点回触发器并播报 `已应用颜色：…。`（alpha=100 为 `#RRGGBB`，alpha<100 为 `#RRGGBBAA`，末两位为 `Math.round(alpha*255/100)` 的大写 hex）；取消 / Esc 播报 `已取消，颜色未更改。` 并回焦触发器；非法 Hex 提交保持打开、焦点留 Hex 框并播报 `颜色格式不正确，请输入 6 位或 3 位十六进制色值。`；再点触发器或外部 `pointerdown` 关闭不改值、不写 status、不强拉焦点；重开回显已提交色。预设键盘支持 ←/→ ±1 回绕、↑/↓ ±4（mod 12）回绕、Home/End 首尾并选中；Tab 自然顺序 `#cp-hex` → 当前 roving 预设 → 四个滑块 → 取消 → 应用 → 外部 `#cp-next`，Shift+Tab 从 Hex 回触发器，全程浮层保持打开。所有可见文字 ≥14px，全部按钮与输入框 ≥44×44px；打开为单次 160ms opacity 关键帧淡入（`.is-entering` 于 `animationend` 移除），关闭同步 `hidden`，reduced-motion 下无动画。
+- 文件自包含、单内联脚本（IIFE + `'use strict'`）、无外链、无网络请求、无 `eval` / `new Function` / `innerHTML =` / `http(s)` 字符串；沿用亮暗令牌与 `prefers-reduced-motion`。**原有 201 个组件 HTML 与 1.5.0 逐字节相同，未改动。**
+
+### 元数据、文档与版本
+
+- `kit/manifest.json` 版本升 `1.6.0`、`builtAt` 更新、202 条；新记录插在 `pickers` 末尾（`date-picker` 之后），带 `license: "MIT"`、`source: "original implementation"` 与 9 个 `tags`；旧 201 条顺序与内容不变。分类计数 pickers 15 → 16，其余不变（合计 202；原创/干净室重写 147 → 148）。
+- `kit/panel.html` DATA 同步 202 条与分组计数；`kit/index.html` 标题/h1 改 202，`pickers` 组新增条目并把角标改为 16（11 组保持每组 `li` 数 = 角标 = manifest 分类数且顺序一致），新条目 `data-tags` 含全部 tags 与 slug `color-picker`；`index.js`、`package.json`、`locale/*.json` 同步 **202 / 148 / 1.6.0**。
+- `README.md`、`docs/DETAIL.md`、`kit/README.md`、`kit/如何分享.md`、`RELEASE.md` 与两份 `NOTICE-ORIGINALS.md`（v1.2.0–v1.6.0 原创实现 15 个）同步更新；新增 `docs/v1.6.0-spec.md` 契约文档；`dist/atomic-kit-all-1.6.0.zip` 生成并删除 1.5.0 旧包。1.5.0 及更早记录保留在下方作为历史。
+
+## 1.6.0 验证记录（2027-01-01）
+
+环境：Windows、无头 Edge（headless）、`playwright-core 1.66.1`、`axe-core 4.14.1`；独立 QA 与 lead 集成测试脚本在临时 QA 目录运行（未放进仓库与发布包），验收后清理。最终全量 `node qa.mjs --smoke` 为 **fresh 完整实跑（非 resume 续跑）** 输出；四个组件文件以外的原有 201 个 HTML 未改，测试前后冻结文件哈希无漂移。首轮 QA 曾报 15 条红灯：其中 5 条经核实是测试自身口径问题（alpha 滑块 input 按契约也会重算 draftHex、取消后重开应保留取消播报、展开态 trigger 背景按 date-picker 惯例覆盖为 `--surface` 等），3 条对应文档/zip 尚未完成发布的中间态（已补齐），另有 2 条同类重复断言一并修正口径；**最终实现缺陷为 0**。文档验证数字填入后重新打包，并再次跑严格无占位 integration 终验。
+
+- **团队 QA：1927 / 1927 项通过（0 失败）**：颜色选择器 `cp` 套件 846/846（11.2s）、接入集成 `integration` 套件 71/71（1.8s）、全库加载回归 `smoke` 套件 1010/1010（56.1s，含 202×5=1010 次页面加载）。lead 另用独立脚本复核 manifest / 工具 mock / 路由 / 索引 / 面板（本地 HTTP 实测检索与 iframe 预览）**44 / 44 项通过**。
+- **静态**：单内联 `<script>`（IIFE + `'use strict'`）且 `vm.Script` 编译通过；无重复 id；全文件无 `http://` / `https://` 字符串（含注释与 SVG）、外链标签、`@import` / `@font-face`、`eval` / `new Function` / `innerHTML` 赋值 / `document.write`；`lang="zh-CN"`、doctype、viewport、`meta dsh-design`、精确 `title`（`颜色选择器 · Color Picker`）、非空 `meta description`、精确 `h1`（`品牌主题色`）齐全；初始 `aria-*` 引用均可解析；初始 `status` 为空。
+- **布局与排版（五模式 × 关闭 / 打开默认 / 打开非默认）**：五模式为 390×844 浅色、390×844 深色、1280×900、320×568、390×844 reduced-motion；关闭初始态在 390×844 单屏（`scrollHeight <= innerHeight`）；各模式开/关态均无横向溢出、可见元素右缘 ≤ 视口 +1px；所有可见文字 **≥14px**（无眉标/副标题/说明小字）；所有可见 `button` 与 `input`（含四个 range 滑块与 Hex 输入）实测渲染盒 ≥44×44px 且两两命中盒不重叠；关闭态 `#cp-trigger` 背景精确 `var(--raised)`，打开态按库内惯例为 `var(--surface)`；0 console error / pageerror / http(s) 请求；reduced-motion 下 computed `animation`/`transition` 均为 none / 0s 且 `getAnimations()` 为 0。
+- **行为覆盖**：打开同步 draft 并焦点落 `#cp-hex`、打开时再点 trigger 关闭不写 status；12 色预设点击与 `←/→ ±1`、`↑/↓ ±4`（mod 12 回绕）、`Home/End` 选中并移动焦点、`aria-checked` 仅在 `alpha===100` 且 hex 精确相等时置真、roving `tabindex` 恒恰好一个 `0`；四个滑块 `input` 重算 `hslToHex` 与 `<output>` 文本、打开/选预设/合法 Hex 输入防往返漂移（如 `#EAB308` 滑块回算虽为 `#E7B008` 但不动滑块时草稿精确保持 `#EAB308`）；Hex 支持 3 位翻倍与 6 位、可带 `#`、大小写规范化，非法输入 `aria-invalid="true"` 不改草稿与预览，Enter（含 `isComposing` 组字忽略）与点击「应用颜色」均校验提交；提交后 `#cp-value` 精确为 `formatApplied`（如 alpha 50 → `#2563EB80`）且 `#cp-trigger-fill` computed `rgb/rgba` 匹配；取消 / 各处 Esc 精确播报 `已取消，颜色未更改。`，非法提交播报 `颜色格式不正确，请输入 6 位或 3 位十六进制色值。`；外部 `pointerdown`（`#cp-next`、`h1`、body 空白）关闭不改值、保持原 status 文本、不强拉焦点；重开回显最近一次 applied；Tab 完整序列 `cp-hex → roving preset → hue → sat → light → alpha → cancel → apply → cp-next` 与 Shift+Tab 回 trigger 全程浮层不关；每次打开为 160ms 单次 `cp-enter` opacity 动画、`animationend` 移除 `.is-entering`、重开可重播；实现 0 定时器 0 rAF，静置 650ms 无任何残留句柄。
+- **axe-core 4.14.1**（tags `wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa`）：6 次扫描（390 浅/深 × 关闭 / 打开默认 / 打开非默认）全部 **0 violations、0 incomplete**（实现者另自测 10 次不同态扫描也全部 0 violations、0 incomplete）。
+- **接入与检索**：manifest 1.6.0 / 202 / `builtAt` 更新，新记录位于 `pickers` 末尾（`date-picker` 之后），9 个 `tags` 精确，剔除后与 HEAD 旧 201 条逐条深相等且顺序不变；`pickers` 分类计数 15→16，其余不变；11 分类目录 HTML 恰 202；旧 201 个组件 HTML `git diff HEAD` 为 0。`package.json` / `locale` / 两份 NOTICE（15 个 v1.2–v1.6 原创）同步；`index.js` mock 上下文里工具描述/常驻提示/技能均为 202/148 无旧计数残留，`find` 多关键词命中 `color-picker`、`list pickers` 16 条、`get` 与磁盘源码一致、路由返回 200 且字节一致并拦截路径穿越。`kit/index.html` 11 组「角标 = `li` 数 = manifest 分类数」且组内 href 顺序与 manifest 完全一致（含新条目 slug 检索），`kit/panel.html` DATA 202 且检索点击后 iframe 真实加载标题 `颜色选择器 · Color Picker`。
+- **发布包**：`dist/atomic-kit-all-1.6.0.zip`（生成后重新填入最终验证数字再打包，删除旧 1.5.0 包）；解包/包内条目校验确认版本元数据 1.6.0 / 202、包内关键文件哈希与仓库逐字节一致，且不含 `scripts/`、`node_modules`、`.git` 或旧 zip。严格无占位 integration 复验 71/71 通过。
+- **限制**：仅无头 Edge（Chromium）+ 合成键盘/鼠标输入；未做真实读屏器（NVDA/VoiceOver）朗读、实体触屏设备与非 Chromium 浏览器测试（组件交互基于原生 input/range/button 与 pointer/click/keydown，无 touch 专用事件流，风险低）；axe 只按 WCAG A/AA 标签，不含 best-practice；既有 201 个组件沿用此前深度审查，本轮只对全库做五模式加载回归。
+
+## 1.5.0 变更（历史）
 
 给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**201 个自包含单文件 HTML（147 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版新增单日期选择、多选下拉、搜索补全、气泡浮层四个原创组件（组件 197 → 201），补齐常用表单与浮层原语；同时修正 1.4 浏览器索引里四个新条目放错分组的问题。1.4.0 既有组件 HTML 未改。
 
@@ -235,14 +265,14 @@
 npm run build:release      # node scripts/build-release.mjs
 ```
 
-Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.5.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
+Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.6.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
 
-## 组件（201）
+## 组件（202）
 
-`controls/` 18 · `sliders/` 10 · `inputs/` 15 · `pickers/` 15 · `nav/` 5 · `overlays/` 16 · `feedback/` 14 · `gestures/` 13 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
+`controls/` 18 · `sliders/` 10 · `inputs/` 15 · `pickers/` 16 · `nav/` 5 · `overlays/` 16 · `feedback/` 14 · `gestures/` 13 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
 
 各分类的组件举例与完整说明见根目录 [`README.md`](README.md)、机器可读清单 `kit/manifest.json` 与可视化索引 `kit/index.html`。更早的 136 个组件时的排查与视觉巡检记录见 `kit/README.md`（历史段落，不代表当前版本）。
 
 ## 许可
 
-整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。147 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，14 个是 v1.2.0–v1.5.0 新增的原创实现（命令面板、模态对话框、六位验证码、可撤销提示条、列表滑出操作、日期范围选择、滚动高亮导航、时间选择、下拉选择、侧边抽屉、单日期选择、多选下拉、搜索补全、气泡浮层）；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。
+整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。148 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，15 个是 v1.2.0–v1.6.0 新增的原创实现（命令面板、模态对话框、六位验证码、可撤销提示条、列表滑出操作、日期范围选择、滚动高亮导航、时间选择、下拉选择、侧边抽屉、单日期选择、多选下拉、搜索补全、气泡浮层、颜色选择器）；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。
