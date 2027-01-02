@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<link rel="icon" href="data:,">
+<title>数字步进输入 · Number Input</title>
+<meta name="description" content="购买数量步进输入：通过加减按钮、键盘方向键或直接输入调整 1 到 10 之间的整数。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 32px -16px rgba(0, 0, 0, .8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    padding: 24px 16px;
+    background: var(--page);
+    color: var(--ink);
+    font: 400 14px/1.5 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; margin: 0 auto; }
+  h1 {
+    margin: 0 0 12px;
+    font-size: var(--fs-title);
+    line-height: 1.4;
+    font-weight: 650;
+    letter-spacing: -.01em;
+  }
+  .card {
+    padding: 14px;
+    border: 1px solid var(--rail);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  #ni-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .step-btn {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 12px;
+    border: 1px solid var(--rail);
+    background: var(--raised);
+    color: var(--ink);
+    font: 600 14px/1 var(--font);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .step-btn:hover { border-color: var(--ink-2); }
+  .step-btn[aria-disabled="true"] { color: var(--ink-3); cursor: default; }
+  .step-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .field {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 48px;
+    padding: 0 8px;
+    border: 1px solid var(--rail);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    text-align: center;
+    font: 600 17px/1.4 var(--font);
+    font-variant-numeric: tabular-nums;
+  }
+  .field:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #ni-status {
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  #ni-status:empty { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>购买数量</h1>
+  <section class="card">
+    <label id="ni-label" for="ni-input">数量</label>
+    <div class="stepper">
+      <button type="button" id="ni-dec" class="step-btn">减少</button>
+      <input id="ni-input" class="field" type="text" role="spinbutton" inputmode="numeric" autocomplete="off" spellcheck="false" value="3" aria-labelledby="ni-label" aria-valuemin="1" aria-valuemax="10" aria-valuenow="3">
+      <button type="button" id="ni-inc" class="step-btn">增加</button>
+    </div>
+    <div id="ni-status" role="status" aria-live="polite" aria-atomic="true"></div>
+  </section>
+</main>
+<script>
+(() => {
+  'use strict';
+
+  const MIN = 1;
+  const MAX = 10;
+
+  const dec = document.getElementById('ni-dec');
+  const inc = document.getElementById('ni-inc');
+  const input = document.getElementById('ni-input');
+  const statusEl = document.getElementById('ni-status');
+
+  let value = 3;
+
+  function say(text) {
+    statusEl.textContent = text;
+  }
+
+  function clamp(n) {
+    return Math.min(MAX, Math.max(MIN, n));
+  }
+
+  function setValue(n) {
+    value = clamp(n);
+    input.value = String(value);
+    input.setAttribute('aria-valuenow', String(value));
+    if (value === MIN) dec.setAttribute('aria-disabled', 'true');
+    else dec.removeAttribute('aria-disabled');
+    if (value === MAX) inc.setAttribute('aria-disabled', 'true');
+    else inc.removeAttribute('aria-disabled');
+  }
+
+  function commitDraft() {
+    if (input.value === '') {
+      input.value = String(value);
+      say('数量不能为空，已恢复为 ' + value + '。');
+      return;
+    }
+    const n = parseInt(input.value, 10);
+    if (n < MIN || n > MAX) {
+      const clamped = clamp(n);
+      setValue(clamped);
+      say('数量超出范围，已调整为 ' + clamped + '。');
+      return;
+    }
+    if (n !== value) {
+      setValue(n);
+      say('数量已调整为 ' + n + '。');
+    } else {
+      input.value = String(value);
+    }
+  }
+
+  dec.addEventListener('click', () => {
+    if (dec.getAttribute('aria-disabled') === 'true') return;
+    setValue(value - 1);
+    say('数量已调整为 ' + value + '。');
+  });
+
+  inc.addEventListener('click', () => {
+    if (inc.getAttribute('aria-disabled') === 'true') return;
+    setValue(value + 1);
+    say('数量已调整为 ' + value + '。');
+  });
+
+  [dec, inc].forEach((btn) => {
+    btn.addEventListener('mousedown', (event) => {
+      if (btn.getAttribute('aria-disabled') === 'true') event.preventDefault();
+    });
+  });
+
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (value < MAX) {
+        setValue(value + 1);
+        say('数量已调整为 ' + value + '。');
+      } else {
+        setValue(MAX);
+      }
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (value > MIN) {
+        setValue(value - 1);
+        say('数量已调整为 ' + value + '。');
+      } else {
+        setValue(MIN);
+      }
+      return;
+    }
+    if (event.key === 'Home') {
+      event.preventDefault();
+      if (value !== MIN) {
+        setValue(MIN);
+        say('数量已调整为 1。');
+      } else {
+        setValue(MIN);
+      }
+      return;
+    }
+    if (event.key === 'End') {
+      event.preventDefault();
+      if (value !== MAX) {
+        setValue(MAX);
+        say('数量已调整为 10。');
+      } else {
+        setValue(MAX);
+      }
+      return;
+    }
+    if (event.key === 'Enter') {
+      if (event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      commitDraft();
+    }
+  });
+
+  input.addEventListener('input', () => {
+    const cleaned = input.value.replace(/[^\d]/g, '');
+    if (cleaned !== input.value) {
+      input.value = cleaned;
+    }
+  });
+
+  input.addEventListener('blur', () => {
+    commitDraft();
+  });
+
+  setValue(value);
+})();
+</script>
+</body>
+</html>

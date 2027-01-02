@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<link rel="icon" href="data:,">
+<title>穿梭框 · Transfer</title>
+<meta name="description" content="权限分配穿梭框：左右两栏多选列表，支持勾选、全选与半选、加入移除、双击穿梭以及保存权限。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px -12px rgba(0,0,0,.18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0,0,0,.5), 0 12px 32px -16px rgba(0,0,0,.8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    padding: 24px 16px;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; margin: 0 auto; }
+  h1 {
+    margin: 0 0 12px;
+    font-size: var(--fs-title);
+    line-height: 1.4;
+    font-weight: 650;
+    letter-spacing: -.01em;
+  }
+  .card {
+    padding: 14px;
+    border: 1px solid var(--rail);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .cols {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .panel {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .panel-head h2 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.4;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .count {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .all-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    margin: 0 0 6px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.2;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .all-btn[aria-disabled="true"] {
+    color: var(--ink-3);
+    cursor: default;
+  }
+  .all-btn:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .box {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border: 1.5px solid var(--ink-2);
+    border-radius: 4px;
+    background: transparent;
+  }
+  .all-btn .box { width: 18px; height: 18px; }
+  .opt .box { width: 16px; height: 16px; }
+  .all-btn[aria-disabled="true"] .box { border-color: var(--ink-3); }
+
+  .all-btn[aria-checked="true"] .box,
+  .opt[aria-selected="true"] .box {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .all-btn[aria-checked="true"] .box::after,
+  .opt[aria-selected="true"] .box::after {
+    content: "";
+    display: block;
+    border-left: 2px solid var(--surface);
+    border-bottom: 2px solid var(--surface);
+    transform: translateY(-1px) rotate(-45deg);
+  }
+  .all-btn[aria-checked="true"] .box::after { width: 9px; height: 5px; }
+  .opt[aria-selected="true"] .box::after { width: 8px; height: 4px; }
+  .all-btn[aria-checked="mixed"] .box::after {
+    content: "";
+    display: block;
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--ink);
+  }
+
+  .panel ul[role="listbox"] {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 4px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.2;
+    color: var(--ink);
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .opt:hover { background: var(--raised); }
+  .opt[aria-selected="true"] { background: var(--accent-soft); }
+  .opt:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+  .opt .label { white-space: nowrap; }
+
+  .empty {
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+
+  .mid {
+    flex: none;
+    width: 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+  }
+  #tr-add,
+  #tr-remove {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--rail);
+    border-radius: 10px;
+    background: var(--raised);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #tr-add[aria-disabled="true"],
+  #tr-remove[aria-disabled="true"] {
+    color: var(--ink-3);
+    cursor: default;
+  }
+  #tr-add:focus-visible,
+  #tr-remove:focus-visible,
+  #tr-save:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  #tr-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--surface);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #tr-status {
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  #tr-status:empty { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>权限分配</h1>
+  <section class="card">
+    <div class="cols">
+      <section class="panel" aria-labelledby="tr-left-title">
+        <div class="panel-head">
+          <h2 id="tr-left-title">待选</h2>
+          <span id="tr-left-count" class="count">4</span>
+        </div>
+        <button type="button" id="tr-left-all" role="checkbox" aria-checked="false" aria-disabled="false" aria-label="全选待选项" class="all-btn"><span class="box" aria-hidden="true"></span>全选</button>
+        <ul id="tr-left-list" role="listbox" aria-multiselectable="true" aria-labelledby="tr-left-title"></ul>
+        <p id="tr-left-empty" class="empty" hidden>暂无待选项</p>
+      </section>
+      <div class="mid">
+        <button type="button" id="tr-add" aria-disabled="true">加入</button>
+        <button type="button" id="tr-remove" aria-disabled="true">移除</button>
+      </div>
+      <section class="panel" aria-labelledby="tr-right-title">
+        <div class="panel-head">
+          <h2 id="tr-right-title">已选</h2>
+          <span id="tr-right-count" class="count">2</span>
+        </div>
+        <button type="button" id="tr-right-all" role="checkbox" aria-checked="false" aria-disabled="false" aria-label="全选已选项" class="all-btn"><span class="box" aria-hidden="true"></span>全选</button>
+        <ul id="tr-right-list" role="listbox" aria-multiselectable="true" aria-labelledby="tr-right-title"></ul>
+        <p id="tr-right-empty" class="empty" hidden>暂无已选项</p>
+      </section>
+    </div>
+  </section>
+  <button type="button" id="tr-save">保存权限</button>
+  <div id="tr-status" role="status" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const DATA = [
+    { id: 'report', label: '查看报表', side: 'right' },
+    { id: 'export', label: '导出数据', side: 'left' },
+    { id: 'member', label: '管理成员', side: 'left' },
+    { id: 'approve', label: '审批流程', side: 'right' },
+    { id: 'setting', label: '系统设置', side: 'left' },
+    { id: 'audit', label: '审计日志', side: 'left' }
+  ];
+
+  const items = DATA.map((entry) => ({ id: entry.id, label: entry.label, side: entry.side }));
+  const checked = { left: new Set(), right: new Set() };
+  const roving = { left: 'export', right: 'report' };
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  const lists = { left: $('tr-left-list'), right: $('tr-right-list') };
+  const counts = { left: $('tr-left-count'), right: $('tr-right-count') };
+  const empties = { left: $('tr-left-empty'), right: $('tr-right-empty') };
+  const allBtns = { left: $('tr-left-all'), right: $('tr-right-all') };
+  const addBtn = $('tr-add');
+  const removeBtn = $('tr-remove');
+  const saveBtn = $('tr-save');
+  const statusEl = $('tr-status');
+
+  function itemById(id) {
+    for (let i = 0; i < items.length; i += 1) {
+      if (items[i].id === id) return items[i];
+    }
+    return null;
+  }
+
+  function itemsOf(side) {
+    return items.filter((item) => item.side === side);
+  }
+
+  function optionEl(id) {
+    return document.getElementById('tr-opt-' + id);
+  }
+
+  function setStatus(text) {
+    statusEl.textContent = text;
+  }
+
+  function joinLabels(list) {
+    return list.map((item) => item.label).join('、');
+  }
+
+  function syncAllButton(side) {
+    const btn = allBtns[side];
+    const sideItems = itemsOf(side);
+    let selected = 0;
+    sideItems.forEach((item) => {
+      if (checked[side].has(item.id)) selected += 1;
+    });
+    let state = 'false';
+    if (sideItems.length > 0) {
+      if (selected === sideItems.length) state = 'true';
+      else if (selected > 0) state = 'mixed';
+    }
+    btn.setAttribute('aria-checked', state);
+    btn.setAttribute('aria-disabled', sideItems.length === 0 ? 'true' : 'false');
+  }
+
+  function syncMoveButtons() {
+    addBtn.setAttribute('aria-disabled', checked.left.size > 0 ? 'false' : 'true');
+    removeBtn.setAttribute('aria-disabled', checked.right.size > 0 ? 'false' : 'true');
+  }
+
+  function renderColumn(side) {
+    const list = lists[side];
+    const sideItems = itemsOf(side);
+    if (sideItems.length === 0) {
+      roving[side] = null;
+    } else if (!sideItems.some((item) => item.id === roving[side])) {
+      roving[side] = sideItems[0].id;
+    }
+    while (list.firstChild) list.removeChild(list.firstChild);
+    sideItems.forEach((item) => {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      li.id = 'tr-opt-' + item.id;
+      li.className = 'opt';
+      li.setAttribute('data-id', item.id);
+      li.setAttribute('aria-selected', checked[side].has(item.id) ? 'true' : 'false');
+      li.setAttribute('tabindex', roving[side] === item.id ? '0' : '-1');
+      const box = document.createElement('span');
+      box.className = 'box';
+      box.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = item.label;
+      li.appendChild(box);
+      li.appendChild(label);
+      list.appendChild(li);
+    });
+    counts[side].textContent = String(sideItems.length);
+    empties[side].hidden = sideItems.length !== 0;
+    if (sideItems.length === 0) list.setAttribute('aria-busy', 'true');
+    else list.removeAttribute('aria-busy');
+    syncAllButton(side);
+  }
+
+  function renderAll() {
+    renderColumn('left');
+    renderColumn('right');
+    syncMoveButtons();
+  }
+
+  function toggleOption(id) {
+    const item = itemById(id);
+    if (!item) return;
+    const side = item.side;
+    const el = optionEl(id);
+    if (!el) return;
+    const next = !checked[side].has(id);
+    if (next) checked[side].add(id);
+    else checked[side].delete(id);
+    el.setAttribute('aria-selected', next ? 'true' : 'false');
+    syncAllButton(side);
+    syncMoveButtons();
+    setStatus((next ? '已勾选：' : '已取消勾选：') + item.label + '。');
+  }
+
+  function onAllClick(side) {
+    const btn = allBtns[side];
+    if (btn.getAttribute('aria-disabled') === 'true') return;
+    const sideItems = itemsOf(side);
+    if (sideItems.length === 0) return;
+    const allSelected = sideItems.every((item) => checked[side].has(item.id));
+    if (allSelected) {
+      sideItems.forEach((item) => {
+        checked[side].delete(item.id);
+        const el = optionEl(item.id);
+        if (el) el.setAttribute('aria-selected', 'false');
+      });
+      setStatus(side === 'left' ? '待选列表已取消全选。' : '已选列表已取消全选。');
+    } else {
+      sideItems.forEach((item) => {
+        checked[side].add(item.id);
+        const el = optionEl(item.id);
+        if (el) el.setAttribute('aria-selected', 'true');
+      });
+      setStatus(side === 'left' ? '待选列表已全选。' : '已选列表已全选。');
+    }
+    syncAllButton(side);
+    syncMoveButtons();
+  }
+
+  function moveChecked(fromSide) {
+    const btn = fromSide === 'left' ? addBtn : removeBtn;
+    if (btn.getAttribute('aria-disabled') === 'true') return;
+    const sourceItems = itemsOf(fromSide);
+    const moving = sourceItems.filter((item) => checked[fromSide].has(item.id));
+    if (moving.length === 0) return;
+    const toSide = fromSide === 'left' ? 'right' : 'left';
+    const oldRovingIdx = sourceItems.findIndex((item) => item.id === roving[fromSide]);
+    moving.forEach((item) => {
+      item.side = toSide;
+      checked[fromSide].delete(item.id);
+      checked[toSide].delete(item.id);
+    });
+    const remaining = itemsOf(fromSide);
+    if (remaining.length === 0) {
+      roving[fromSide] = null;
+    } else if (!remaining.some((item) => item.id === roving[fromSide])) {
+      const idx = Math.min(Math.max(oldRovingIdx, 0), remaining.length - 1);
+      roving[fromSide] = remaining[idx].id;
+    }
+    const targetItems = itemsOf(toSide);
+    if (!targetItems.some((item) => item.id === roving[toSide])) {
+      roving[toSide] = targetItems[0].id;
+    }
+    renderAll();
+    setStatus((fromSide === 'left' ? '已加入：' : '已移回：') + joinLabels(moving) + '。');
+  }
+
+  function moveOne(id) {
+    const item = itemById(id);
+    if (!item) return;
+    const fromSide = item.side;
+    const toSide = fromSide === 'left' ? 'right' : 'left';
+    const sourceItems = itemsOf(fromSide);
+    const oldIdx = sourceItems.findIndex((entry) => entry.id === id);
+    item.side = toSide;
+    checked[fromSide].delete(id);
+    checked[toSide].delete(id);
+    const remaining = itemsOf(fromSide);
+    if (remaining.length === 0) {
+      roving[fromSide] = null;
+    } else if (!remaining.some((entry) => entry.id === roving[fromSide])) {
+      const idx = Math.min(Math.max(oldIdx, 0), remaining.length - 1);
+      roving[fromSide] = remaining[idx].id;
+    }
+    roving[toSide] = id;
+    renderAll();
+    setStatus((fromSide === 'left' ? '已加入：' : '已移回：') + item.label + '。');
+    const target = optionEl(id);
+    if (target) target.focus({ preventScroll: true });
+  }
+
+  function onSave() {
+    const rightItems = itemsOf('right');
+    if (rightItems.length === 0) {
+      setStatus('已保存 0 项权限。');
+    } else {
+      setStatus('已保存：' + joinLabels(rightItems) + '。');
+    }
+  }
+
+  function optionFromEvent(event, list) {
+    const target = event.target;
+    if (!(target instanceof Element)) return null;
+    const opt = target.closest('.opt');
+    if (!opt || opt.parentElement !== list) return null;
+    return opt;
+  }
+
+  function onListClick(event) {
+    const list = event.currentTarget;
+    const opt = optionFromEvent(event, list);
+    if (!opt) return;
+    opt.focus({ preventScroll: true });
+    toggleOption(opt.getAttribute('data-id'));
+  }
+
+  function onListDblClick(event) {
+    const list = event.currentTarget;
+    const opt = optionFromEvent(event, list);
+    if (!opt) return;
+    moveOne(opt.getAttribute('data-id'));
+  }
+
+  function onListKeydown(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const list = event.currentTarget;
+    const opt = optionFromEvent(event, list);
+    if (!opt) return;
+    const key = event.key;
+    if (key === ' ' || key === 'Spacebar' || key === 'Enter') {
+      if (event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      toggleOption(opt.getAttribute('data-id'));
+      return;
+    }
+    if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return;
+    event.preventDefault();
+    const opts = Array.prototype.slice.call(list.children);
+    const current = opts.indexOf(opt);
+    if (current < 0 || opts.length === 0) return;
+    let nextIdx = 0;
+    if (key === 'ArrowDown') nextIdx = (current + 1) % opts.length;
+    else if (key === 'ArrowUp') nextIdx = (current - 1 + opts.length) % opts.length;
+    else if (key === 'Home') nextIdx = 0;
+    else nextIdx = opts.length - 1;
+    const target = opts[nextIdx];
+    const side = list === lists.left ? 'left' : 'right';
+    roving[side] = target.getAttribute('data-id');
+    opts.forEach((entry) => {
+      entry.setAttribute('tabindex', entry === target ? '0' : '-1');
+    });
+    target.focus({ preventScroll: true });
+  }
+
+  lists.left.addEventListener('click', onListClick);
+  lists.right.addEventListener('click', onListClick);
+  lists.left.addEventListener('dblclick', onListDblClick);
+  lists.right.addEventListener('dblclick', onListDblClick);
+  lists.left.addEventListener('keydown', onListKeydown);
+  lists.right.addEventListener('keydown', onListKeydown);
+
+  allBtns.left.addEventListener('click', () => onAllClick('left'));
+  allBtns.right.addEventListener('click', () => onAllClick('right'));
+  [allBtns.left, allBtns.right].forEach((btn) => {
+    btn.addEventListener('mousedown', (event) => {
+      if (btn.getAttribute('aria-disabled') === 'true') event.preventDefault();
+    });
+  });
+
+  addBtn.addEventListener('click', () => moveChecked('left'));
+  removeBtn.addEventListener('click', () => moveChecked('right'));
+  [addBtn, removeBtn].forEach((btn) => {
+    btn.addEventListener('mousedown', (event) => {
+      if (btn.getAttribute('aria-disabled') === 'true') event.preventDefault();
+    });
+  });
+
+  saveBtn.addEventListener('click', onSave);
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<link rel="icon" href="data:,">
+<title>级联选择 · Cascader</title>
+<meta name="description" content="收货地区三级联动选择：省份到城市到区县逐级展开，点选叶子区县即提交并回显完整路径。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f4f4f5;
+    --surface: #fff;
+    --raised: #ececee;
+    --ink: #18181b;
+    --ink-2: #616168;
+    --ink-3: #626269;
+    --rail: #e4e4e7;
+    --accent: #18181b;
+    --accent-soft: #e8e8ea;
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px -12px rgba(0,0,0,.18);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --fs-cap: 12px;
+    --fs-body: 13px;
+    --fs-title: 17px;
+    --fs-num: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0c;
+      --surface: #141416;
+      --raised: #1e1e21;
+      --ink: #fafafa;
+      --ink-2: #a8a8b0;
+      --ink-3: #9a9aa3;
+      --rail: #27272a;
+      --accent: #fafafa;
+      --accent-soft: #28282c;
+      --shadow: 0 1px 2px rgba(0,0,0,.5), 0 12px 32px -16px rgba(0,0,0,.8);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    padding: 24px 16px;
+    background: var(--page); color: var(--ink);
+    font: 400 var(--fs-body)/1.5 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage { width: 100%; max-width: 420px; margin: 0 auto; }
+  h1 { margin: 0 0 12px; font-size: var(--fs-title); line-height: 1.4; font-weight: 650; letter-spacing: -.01em; }
+  .card {
+    padding: 14px; border: 1px solid var(--rail); border-radius: 16px;
+    background: var(--surface); box-shadow: var(--shadow);
+  }
+
+  #cs-label {
+    display: block; margin-bottom: 8px;
+    font-size: 14px; line-height: 1.4; font-weight: 500; color: var(--ink-2);
+  }
+  #cs-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-height: 48px; padding: 0 14px;
+    border: 1px solid var(--rail); border-radius: 12px;
+    background: var(--raised); color: var(--ink);
+    font: 600 15px/1.4 var(--font); text-align: left;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  #cs-trigger:hover { border-color: var(--ink-2); }
+  #cs-trigger[aria-expanded="true"] { border-color: var(--ink-2); background: var(--surface); }
+  #cs-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #cs-trigger svg { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
+  #cs-value {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
+  }
+  #cs-value.is-placeholder { color: var(--ink-2); font-weight: 500; }
+
+  #cs-popup {
+    position: relative;
+    margin-top: 10px; padding: 8px 0 0;
+    border-top: 1px solid var(--rail);
+    background: var(--surface); color: var(--ink);
+  }
+  #cs-popup.is-entering { animation: cs-enter 160ms ease-out both; }
+  @keyframes cs-enter { from { opacity: .65; } to { opacity: 1; } }
+  #cs-title { margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 600; }
+  .cols { display: flex; gap: 4px; align-items: stretch; }
+  .col {
+    list-style: none; margin: 0; padding: 0;
+    flex: 1 1 0; min-width: 0; min-height: 132px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .opt {
+    display: flex; align-items: center; justify-content: space-between; gap: 2px;
+    width: 100%; min-height: 44px; padding: 0 6px;
+    border-radius: 8px;
+    font-size: 14px; line-height: 1.2; color: var(--ink);
+    white-space: nowrap; cursor: pointer; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .opt:hover { background: var(--raised); }
+  .opt[aria-selected="true"] { background: var(--accent-soft); font-weight: 600; }
+  .opt:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .opt-label { white-space: nowrap; }
+  .chev { flex: none; font-size: 14px; line-height: 1; color: var(--ink-3); }
+
+  #cs-status {
+    margin-top: 12px;
+    font-size: 14px; line-height: 1.5; color: var(--ink-2);
+  }
+  #cs-status:empty { display: none; }
+
+  #cs-next {
+    min-height: 44px; margin-top: 12px; padding: 0 16px;
+    border: 0; border-radius: 12px;
+    background: var(--ink); color: var(--surface);
+    font: 600 14px/1.2 var(--font);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  #cs-next:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>收货地区</h1>
+  <section class="card">
+    <label id="cs-label" for="cs-trigger">所在地区</label>
+    <button type="button" id="cs-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="cs-popup" aria-labelledby="cs-label cs-value">
+      <span id="cs-value" class="is-placeholder">请选择地区</span>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+    <div id="cs-popup" role="dialog" aria-modal="false" aria-labelledby="cs-title" hidden>
+      <h2 id="cs-title">选择地区</h2>
+      <div id="cs-columns" class="cols"></div>
+    </div>
+    <div id="cs-status" role="status" aria-live="polite" aria-atomic="true"></div>
+  </section>
+  <button type="button" id="cs-next">下一步</button>
+</main>
+<script>
+(() => {
+  'use strict';
+
+  const TREE = [
+    { id: 'zj', name: '浙江省', children: [
+      { id: 'hz', name: '杭州市', children: [
+        { id: 'xh', name: '西湖区' },
+        { id: 'bj', name: '滨江区' }
+      ] },
+      { id: 'nb', name: '宁波市', children: [
+        { id: 'hs', name: '海曙区' },
+        { id: 'yz', name: '鄞州区' }
+      ] }
+    ] },
+    { id: 'js', name: '江苏省', children: [
+      { id: 'nj', name: '南京市', children: [
+        { id: 'xw', name: '玄武区' },
+        { id: 'gl', name: '鼓楼区' }
+      ] },
+      { id: 'sz', name: '苏州市', children: [
+        { id: 'gs', name: '姑苏区' },
+        { id: 'wz', name: '吴中区' }
+      ] }
+    ] },
+    { id: 'sc', name: '四川省', children: [
+      { id: 'cd', name: '成都市', children: [
+        { id: 'jj', name: '锦江区' },
+        { id: 'wh', name: '武侯区' }
+      ] },
+      { id: 'my', name: '绵阳市', children: [
+        { id: 'fc', name: '涪城区' },
+        { id: 'yx', name: '游仙区' }
+      ] }
+    ] }
+  ];
+
+  const COL_NAMES = ['省份', '城市', '区县'];
+
+  const trigger = document.getElementById('cs-trigger');
+  const valueEl = document.getElementById('cs-value');
+  const popup = document.getElementById('cs-popup');
+  const columnsEl = document.getElementById('cs-columns');
+  const statusEl = document.getElementById('cs-status');
+  const nextBtn = document.getElementById('cs-next');
+
+  let applied = null;
+  let draft = [];
+  let isOpen = false;
+  let rovingNodeId = null;
+
+  function findNode(id) {
+    for (const prov of TREE) {
+      if (prov.id === id) return prov;
+      for (const city of prov.children) {
+        if (city.id === id) return city;
+        for (const dist of city.children) {
+          if (dist.id === id) return dist;
+        }
+      }
+    }
+    return null;
+  }
+
+  function nodesAtLevel(level) {
+    if (level === 0) return TREE;
+    const parent = findNode(draft[level - 1]);
+    return parent && parent.children ? parent.children : [];
+  }
+
+  function pathText(ids) {
+    const parts = [];
+    for (const id of ids) {
+      const node = findNode(id);
+      parts.push(node ? node.name : '');
+    }
+    return parts.join(' / ');
+  }
+
+  function renderColumns() {
+    const levels = [0];
+    if (draft.length >= 1) levels.push(1);
+    if (draft.length >= 2) levels.push(2);
+    const fragment = document.createDocumentFragment();
+
+    for (const level of levels) {
+      const list = document.createElement('ul');
+      list.className = 'col';
+      list.id = 'cs-col-' + level;
+      list.setAttribute('role', 'listbox');
+      list.setAttribute('aria-label', COL_NAMES[level]);
+
+      const nodes = nodesAtLevel(level);
+      for (const node of nodes) {
+        const item = document.createElement('li');
+        item.className = 'opt';
+        item.id = 'cs-opt-' + node.id;
+        item.setAttribute('role', 'option');
+        item.setAttribute('data-id', node.id);
+        item.setAttribute('data-level', String(level));
+        item.setAttribute('aria-selected', draft[level] === node.id ? 'true' : 'false');
+        item.tabIndex = node.id === rovingNodeId ? 0 : -1;
+
+        const label = document.createElement('span');
+        label.className = 'opt-label';
+        label.textContent = node.name;
+        item.appendChild(label);
+
+        if (level < 2) {
+          const chev = document.createElement('span');
+          chev.className = 'chev';
+          chev.setAttribute('aria-hidden', 'true');
+          chev.textContent = '›';
+          item.appendChild(chev);
+        }
+        list.appendChild(item);
+      }
+      fragment.appendChild(list);
+    }
+    columnsEl.replaceChildren(fragment);
+  }
+
+  function focusOption(nodeId) {
+    const el = document.getElementById('cs-opt-' + nodeId);
+    if (el) el.focus({ preventScroll: true });
+  }
+
+  function setRoving(nodeId, shouldFocus) {
+    rovingNodeId = nodeId;
+    const targetId = 'cs-opt-' + nodeId;
+    const items = columnsEl.querySelectorAll('.opt');
+    for (const item of items) {
+      item.tabIndex = item.id === targetId ? 0 : -1;
+    }
+    if (shouldFocus) focusOption(nodeId);
+  }
+
+  function startEnterAnimation() {
+    popup.classList.remove('is-entering');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    void popup.offsetWidth;
+    popup.classList.add('is-entering');
+  }
+
+  function openPopup() {
+    draft = applied ? applied.slice() : [];
+    isOpen = true;
+    popup.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    rovingNodeId = applied ? applied[2] : TREE[0].id;
+    renderColumns();
+    focusOption(rovingNodeId);
+    startEnterAnimation();
+  }
+
+  function closePopup() {
+    if (!isOpen) return;
+    isOpen = false;
+    popup.hidden = true;
+    popup.classList.remove('is-entering');
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  function commitLeaf(nodeId) {
+    if (draft.length < 2) return;
+    applied = draft.slice(0, 2).concat(nodeId);
+    const text = pathText(applied);
+    valueEl.textContent = text;
+    valueEl.classList.remove('is-placeholder');
+    closePopup();
+    trigger.focus({ preventScroll: true });
+    statusEl.textContent = '已选择：' + text + '。';
+  }
+
+  function activate(nodeId, level) {
+    if (level === 2) {
+      commitLeaf(nodeId);
+      return;
+    }
+    if (draft[level] === nodeId && draft.length > level + 1) {
+      setRoving(draft[level + 1], false);
+      renderColumns();
+      focusOption(draft[level + 1]);
+      return;
+    }
+    draft = draft.slice(0, level);
+    draft.push(nodeId);
+    const nextNodes = nodesAtLevel(level + 1);
+    rovingNodeId = nextNodes.length ? nextNodes[0].id : null;
+    renderColumns();
+    if (rovingNodeId) focusOption(rovingNodeId);
+  }
+
+  trigger.addEventListener('click', () => {
+    if (isOpen) {
+      closePopup();
+      trigger.focus({ preventScroll: true });
+    } else {
+      openPopup();
+    }
+  });
+
+  columnsEl.addEventListener('click', (event) => {
+    if (!isOpen || !(event.target instanceof Element)) return;
+    const option = event.target.closest('.opt');
+    if (!option || !columnsEl.contains(option)) return;
+    activate(option.getAttribute('data-id'), Number(option.getAttribute('data-level')));
+  });
+
+  popup.addEventListener('keydown', (event) => {
+    if (!isOpen) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!(event.target instanceof Element)) return;
+    const option = event.target.closest('.opt');
+    if (!option || !popup.contains(option)) return;
+
+    const key = event.key;
+    const level = Number(option.getAttribute('data-level'));
+    const nodeId = option.getAttribute('data-id');
+
+    if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
+      event.preventDefault();
+      const column = option.parentElement;
+      if (!column) return;
+      const items = column.querySelectorAll('.opt');
+      if (!items.length) return;
+      let index = Array.prototype.indexOf.call(items, option);
+      let nextIndex = index;
+      if (key === 'ArrowDown') nextIndex = (index + 1) % items.length;
+      else if (key === 'ArrowUp') nextIndex = (index - 1 + items.length) % items.length;
+      else if (key === 'Home') nextIndex = 0;
+      else nextIndex = items.length - 1;
+      const target = items[nextIndex];
+      setRoving(target.getAttribute('data-id'), true);
+      return;
+    }
+
+    if (key === 'ArrowLeft') {
+      event.preventDefault();
+      if (level > 0) setRoving(draft[level - 1], true);
+      return;
+    }
+
+    if (key === 'ArrowRight' || key === 'Enter' || key === ' ' || key === 'Spacebar') {
+      event.preventDefault();
+      activate(nodeId, level);
+      return;
+    }
+
+    if (key === 'Escape') {
+      event.preventDefault();
+      closePopup();
+      trigger.focus({ preventScroll: true });
+      return;
+    }
+
+    if (key === 'Tab') {
+      event.preventDefault();
+      closePopup();
+      if (event.shiftKey) trigger.focus({ preventScroll: true });
+      else nextBtn.focus({ preventScroll: true });
+    }
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!isOpen || !(event.target instanceof Node)) return;
+    if (popup.contains(event.target) || trigger.contains(event.target)) return;
+    closePopup();
+  }, true);
+
+  popup.addEventListener('animationend', (event) => {
+    if (event.target === popup && event.animationName === 'cs-enter') {
+      popup.classList.remove('is-entering');
+    }
+  });
+})();
+</script>
+</body>
+</html>

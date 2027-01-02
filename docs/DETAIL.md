@@ -1,6 +1,6 @@
 # Atomic 组件库插件
 
-给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库（包名 `@local/atomic-kit`，当前 1.6.0，MIT）。装好之后有四条入口，让 Agent 和你在做界面时都能直接用上这 202 个组件（148 个原创/干净室重写 + 54 个 UI Moments 原版衍生）。安装、更新与总览见仓库根目录 `README.md`。
+给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库（包名 `@local/atomic-kit`，当前 1.7.0，MIT）。装好之后有四条入口，让 Agent 和你在做界面时都能直接用上这 206 个组件（152 个原创/干净室重写 + 54 个 UI Moments 原版衍生）。安装、更新与总览见仓库根目录 `README.md`。
 
 ## 1. Agent 工具 `atomic_kit`（核心）
 
@@ -24,11 +24,11 @@ atomic_kit { "action": "get",   "slug": "guarded-switch" } → 返回完整单�
 
 ## 4. 面板
 
-会话底栏还有一个「组件库」按钮，点开是两栏面板：左边按 11 个分类列出 202 个组件（可按名称或关键词搜索，如「弹窗」「撤销」「日期范围」「下拉选择」「单日期」「多选」「搜索补全」「气泡浮层」「颜色选择」），右边实时预览，工具栏能复制源码或在新标签打开。
+会话底栏还有一个「组件库」按钮，点开是两栏面板：左边按 11 个分类列出 206 个组件（可按名称或关键词搜索，如「弹窗」「撤销」「日期范围」「下拉选择」「单日期」「多选」「搜索补全」「气泡浮层」「颜色选择」「右键菜单」「穿梭框」「级联选择」「数字步进」），右边实时预览，工具栏能复制源码或在新标签打开。
 
 ## 组件从哪来
 
-插件自带 `kit/` 目录（202 个组件 HTML + `index.html` 索引 + `manifest.json` 清单 + README + LICENSE + `NOTICE-ORIGINALS.md`）。Host 侧把它们挂在 `GET /atomic-kit/*`，面板预览和 `get` 都读同一份。
+插件自带 `kit/` 目录（206 个组件 HTML + `index.html` 索引 + `manifest.json` 清单 + README + LICENSE + `NOTICE-ORIGINALS.md`）。Host 侧把它们挂在 `GET /atomic-kit/*`，面板预览和 `get` 都读同一份。
 
 ## 限制
 

@@ -1,8 +1,38 @@
-# Atomic 组件库 · 1.6.0
+# Atomic 组件库 · 1.7.0
 
-给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**202 个自包含单文件 HTML（148 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版新增颜色选择器一个原创组件（组件 201 → 202），补齐表单主题色/外观自定义场景；1.5.0 既有 201 个组件 HTML 未改。
+给 DeepSeek Harness 的 Agent 就绪 UI 交互组件库：**206 个自包含单文件 HTML（152 个原创/干净室重写 + 54 个 UI Moments MIT 衍生），MIT 许可。** 本版新增右键菜单、穿梭框、级联选择、数字步进输入四个原创组件（组件 202 → 206），补齐高频选择与菜单原语；1.6.0 既有 202 个组件 HTML 未改。
 
-## 1.6.0 变更
+## 1.7.0 变更
+
+### 新增组件（202 → 206）
+
+- **右键菜单 `overlays/context-menu.html`**（slug `context-menu`，MIT，original implementation）：「文件列表」卡片内 5 个文件行按钮（季度报告.pdf、预算表.xlsx、设计稿.fig、合同扫描件.pdf、会议纪要.md），右键任意行（`contextmenu` + `preventDefault`）或焦点在行上按 `Shift+F10` / `ContextMenu` 键弹出 `role="menu" aria-label="文件操作"` 的 `position: fixed` 菜单（宽 220px、`max-width: calc(100vw - 16px)`），按指针 / 行锚点定位并 clamp 到视口 8px 边距内（空间足够时 left/top 精确等于指针）；卡片空白处右键只阻止默认菜单不打开，卡片外不拦截。菜单项顺序：打开 `#cm-open`、复制链接 `#cm-copy`、归档 `#cm-archive`（`aria-disabled="true"`）、`role="separator"`、删除 `#cm-delete`；打开后焦点落第一个可用项，roving `tabindex` 唯一为 `0`，来源行 `aria-expanded="true"`。菜单键盘：↑/↓ 跳过禁用回绕、Home/End、Enter/Space 执行、Esc 关闭回来源行不写 status、Tab/Shift+Tab 关闭并把焦点交还来源行后让浏览器自然续走（第 2 行 Tab 到第 3 行、第 5 行 Tab 到 `#cm-upload`）。外部 `pointerdown`（含点其他行/上传按钮/h1/空白）关闭菜单、不写 status、不强拉焦点；点击禁用项（含 mousedown 阻止夺焦）无任何变化。动作精确播报：`已打开：{文件名}。`、`已复制链接：{文件名}。`、`已删除：{文件名}。`（删除移除该行，焦点到下一个剩余行 / 末行删除则前一行 / 删光到 `h1`），前三者执行后焦点回来源行；删除后可在剩余行再次打开菜单。打开为单次 160ms opacity 关键帧淡入，关闭同步 `hidden`，reduced 无动画；`#cm-upload`「上传文件」为卡片外主按钮（外部焦点站）。
+- **穿梭框 `pickers/transfer.html`**（slug `transfer`，MIT，original implementation）：「权限分配」左右双 `ul[role="listbox"][aria-multiselectable="true"]` + 中间「加入 / 移除」按钮 + 每栏「全选」`button[role="checkbox"]`（支持 `aria-checked` `true` / `false` / `mixed`）+ 卡片外「保存权限」。6 项权限固定全局顺序：查看报表（`report`）、导出数据（`export`）、管理成员（`member`）、审批流程（`approve`）、系统设置（`setting`）、审计日志（`audit`）；初始左栏「待选」4 项（导出数据、管理成员、系统设置、审计日志）、右栏「已选」2 项（查看报表、审批流程），两栏计数 `#tr-left-count` / `#tr-right-count` 同步。每栏恰好一个 roving `tabindex="0"` 选项（初始 `tr-opt-export` / `tr-opt-report`）。选项 `role="option"`、`aria-selected` 表示勾选：单击或 Space/Enter 切换勾选（就地更新 DOM，不重建列表以保 `dblclick`）并播报 `已勾选：X。` / `已取消勾选：X。`；↑/↓ 回绕、Home/End 仅在同栏移焦点与 roving，不切换不播报；全选按钮点击（空栏 `aria-disabled="true"` 无效）在「全选 / 取消全选」间切换并播报 `待选列表已全选。` / `待选列表已取消全选。` / `已选列表已全选。` / `已选列表已取消全选。`；`#tr-add` / `#tr-remove` 以 `aria-disabled` 表示源栏无勾选，点击把源栏已勾选项移到对侧（按全局顺序显示、清空被移项勾选、保留目标侧其他勾选），焦点留移动按钮，播报 `已加入：A、B。` / `已移回：A。`；`dblclick` 只移动被双击单项并把焦点移到目标栏该项（设为新 roving、源栏 roving 重算），播报 `已加入：X。` / `已移回：X。`；某栏为空时显示 `暂无待选项` / `暂无已选项` 且其全选框 `aria-disabled="true"`、`aria-checked="false"`；`#tr-save` 播报 `已保存：A、B。` 或 `已保存 0 项权限。`。Tab 顺序自然：左全选 → 左栏 roving 选项 → 加入 → 移除 → 右全选 → 右栏 roving 选项 → 保存权限；320px 宽下两栏各约 94px，选项 4 字标签完整单行不裁切。
+- **级联选择 `pickers/cascader.html`**（slug `cascader`，MIT，original implementation）：「收货地区」三级联动（浙江省 → 杭州市 / 宁波市 → 西湖区 / 滨江区 / 海曙区 / 鄞州区；江苏省 → 南京市 / 苏州市 → 玄武区 / 鼓楼区 / 姑苏区 / 吴中区；四川省 → 成都市 / 绵阳市 → 锦江区 / 武侯区 / 涪城区 / 游仙区，节点 id 全局唯一如 `zj`/`hz`/`xh`）。触发按钮 `#cs-trigger`（`aria-haspopup="dialog"`，`#cs-value` 初始 `请选择地区` 带 `.is-placeholder`，关闭态背景 `var(--raised)`、展开态 `var(--surface)`）下方文档流内展开非模态 `role="dialog"` `#cs-popup`（`aria-modal="false"`，含标题 `选择地区` 与 `#cs-columns`），按下拉路径渲染 1–3 列 `ul[role="listbox"]`（列 `aria-label` 省份/城市/区县），每列 `li[role="option"]` 高 44px、分支带 `›` 箭头；全弹层恰好一个已渲染选项 `tabindex="0"`（当前焦点项）。打开：`draft = applied ? applied.slice() : []`，焦点到已提交叶子（3 列）或首个省 `#cs-opt-zj`（初始空）；再点 trigger / Esc（焦点回 trigger）/ 外部 pointerdown（不强拉焦点）/ Tab（焦点到 `#cs-next`）/ Shift+Tab（焦点回 trigger）均关闭不提交、不写 status、下次打开重新回显 `applied`。键盘：↑/↓ 同列回绕、Home/End 同列首尾只移焦点；← 回父列对应项（第 0 列无动作）；→ / Enter / Space 与鼠标点击一致地「激活」当前项：分支已选中且更深层有选中 → 保持 draft 并聚焦下一层已选项，否则截断 draft 到该层并选中分支、聚焦新下一列第一项（不提交不写 status）；叶子 → 立即提交，`#cs-value` 显示三级文案以 ` / ` 连接（去占位类）、关闭弹层、焦点回 trigger、精确播报 `已选择：浙江省 / 杭州市 / 西湖区。`。打开为单次 160ms opacity 关键帧淡入，关闭同步 `hidden`，reduced 无动画；`#cs-next`「下一步」为卡片外主按钮（外部焦点站）。
+- **数字步进输入 `inputs/number-input.html`**（slug `number-input`，MIT，original implementation）：「购买数量」`#ni-dec`（按钮文字「减少」）/ `#ni-input`（`role="spinbutton"`、`aria-labelledby="ni-label"`、`aria-valuemin="1"`、`aria-valuemax="10"`、`aria-valuenow` 同步、初始值 `3`）/ `#ni-inc`（按钮文字「增加」），三个控件渲染高 48px，卡片内 `#ni-status` 播报。按钮点击 ±1；值到 1 时 `#ni-dec` 设 `aria-disabled="true"`（到 10 时 `#ni-inc` 设），否则移除该属性；禁用态点击/键盘无动作、不播报、焦点不动。输入框 ↑/↓ ±1、Home → 1、End → 10（以已提交值为基准、覆盖未提交草稿；实际变化才播报 `数量已调整为 {n}。`，边界无变化不播报）；输入事件即时剥除非数字字符、不播报不改 `aria-valuenow`；Enter（组字 `isComposing`/229 时不拦截）与 `blur` 执行提交：空串恢复原值并播报 `数量不能为空，已恢复为 {value}。`；越界（<1 或 >10）钳制并把输入框规范为 `1` 或 `10`、播报 `数量超出范围，已调整为 {clamped}。`（即使钳制值等于旧值）；范围内且变化 → 更新并播报 `数量已调整为 {n}。`；范围内且相同 → 仅规范显示（如 `03`→`3`）不播报。Tab 顺序 `#ni-dec` → `#ni-input` → `#ni-inc`。无弹层无动画，reduced 同样无动画/过渡。
+- 四个文件均自包含、单内联 `<script>`（IIFE + `'use strict'`）、无外链、无网络请求、无 `eval` / `new Function` / `innerHTML =` / `http(s)` 字符串；沿用亮暗令牌与 `prefers-reduced-motion`；所有可见文字 ≥14px。**原有 202 个组件 HTML 与 1.6.0 逐字节相同，未改动。**
+
+### 元数据、文档与版本
+
+- `kit/manifest.json` 版本升 `1.7.0`、`builtAt` 更新、206 条；新记录追加在各分类末尾（inputs 末尾 `number-input`；pickers 末尾先 `transfer` 后 `cascader`；overlays 末尾 `context-menu`），带 `license: "MIT"`、`source: "original implementation"` 与各自 `tags`；旧 202 条顺序与内容不变。分类计数 inputs 15 → 16、pickers 16 → 18、overlays 16 → 17，其余不变（合计 206；原创/干净室重写 148 → 152）。
+- `kit/panel.html` DATA 同步 206 条与分组计数；`kit/index.html` 标题/h1 改 206，三个分类组追加新条目并更新角标（inputs 16 / pickers 18 / overlays 17），11 组保持每组 `li` 数 = 角标 = manifest 分类数且顺序一致，新条目 `data-tags` 含全部 tags 与 slug；`index.js`、`package.json`、`locale/*.json` 同步 **206 / 152 / 1.7.0**。
+- `README.md`、`docs/DETAIL.md`、`kit/README.md`、`kit/如何分享.md`、`RELEASE.md` 与两份 `NOTICE-ORIGINALS.md`（v1.2.0–v1.7.0 原创实现 19 个）同步更新；新增 `docs/v1.7.0-spec.md` 契约文档；`dist/atomic-kit-all-1.7.0.zip` 生成并删除 1.6.0 旧包。1.6.0 及更早记录保留在下方作为历史。
+
+## 1.7.0 验证记录（2027-01-02）
+
+环境：Windows、无头 Edge（headless）、`playwright-core 1.66.1`、`axe-core 4.14.1`；独立 QA 与 lead 集成测试脚本在临时 QA 目录运行（未放进仓库与发布包），验收后清理。独立 QA 子代理在首轮排错后因供应商限流中断，其测试脚本与断点结果已全部落盘，由 lead 直接执行 fresh 全量 `node qa.mjs --smoke` 得到最终输出，随后填数、重新打包并跑 `--strict-placeholders` 终验。最终实现的 4 个组件文件测试前后哈希无漂移。
+
+- **团队 QA：6900 / 6900 项通过（0 失败）**：右键菜单 `cm` 755/755（8.8s）、穿梭框 `tr` 1937/1937（11.0s）、级联选择 `cs` 2002/2002（17.9s）、数字步进输入 `ni` 670/670（15.5s）、接入集成 `integration` 468/468（1.8s，非 strict 首轮跳过 3 条占位/打包检查，填数打包后由 strict 补跑）、全库加载回归 `smoke` 1068/1068（39.7s，含 1030 次页面加载 + 38 条汇总断言），合计耗时 112.3s。lead 另用独立脚本复核 manifest / 工具 mock / 路由 / 索引 / 面板（本地 HTTP 实测检索与 iframe 预览）**83 / 83 项通过**。填数并打包后运行 `node qa.mjs --only=integration --strict-placeholders`：integration **516 / 516** 通过（较非 strict 多出的 48 条为占位清零、dist 仅 1.7.0 包、包内关键文件与磁盘逐字节一致等 strict 检查），合并汇总（四个组件套件与 smoke 复用本次 fresh 实跑断点）**6948 / 6948** 通过、0 失败。
+- **首轮排错归因（均非实现缺陷，最终实现缺陷为 0）**：① 穿梭框——`aria-disabled` 属性建议改为始终输出 `"true"`/`"false"`、1.5px 边框在 Chromium 1x 下计算为 1px、测试脚本变量未定义等测试口径问题；实现侧按契约给空栏 `listbox` 补了 `aria-busy="true"`（消除 axe 对空 listbox 的 `aria-required-children` incomplete）。② 级联选择——测试把分支箭头 `›`（`aria-hidden` 装饰）算进了「可见文字集合」、关闭态 Tab 起点受前序步骤焦点影响并非实现问题。③ 数字步进输入——程序化 `focus()` 后光标在开头导致 `type('7')` 变成 `73` 被钳到 10、程序化 focus 不触发 `:focus-visible`；另按 lead 要求把按钮从 `−`/`+` 符号 + `aria-label="减少数量"` 改为直接显示文字「减少 / 增加」，消除了 axe `label-content-name-mismatch` 与纯符号对比度 incomplete。④ 接入集成——技能 `description` 原先只写「206 个组件」缺「152 个原创」，lead 已补齐。三处组件文件按上述微调后重新冻结哈希即最终值。
+- **静态**：四个文件各只有一个内联 `<script>`（IIFE + `'use strict'`）且 `vm.Script` 编译通过；无重复 id；全文件无 `http://` / `https://` 字符串（含注释与 SVG）、外链标签、`@import` / `@font-face`、`eval` / `new Function` / `innerHTML` 赋值 / `document.write`；`lang="zh-CN"`、doctype、viewport、`meta dsh-design`、精确 `title` 与非空 `description`、精确 `h1`（文件列表 / 权限分配 / 收货地区 / 购买数量）齐全；初始 `aria-*` 与 `for` 引用均可解析；初始 `status` 为空。四个实现者另各自跑过多状态自测（静态与令牌/计算样式、五模式多状态布局与目标尺寸、逐项行为、hover/focus-visible 对比度与多状态 axe 扫描），全部通过，明细未纳入发布包。
+- **布局五模式**（390×844 浅色、390×844 深色、1280×900、320×568、390×844 reduced-motion）：四个页面初始态在 390×844 均单屏（`scrollHeight <= innerHeight`）；各组件多状态（右键菜单关闭/打开/删除后/聚焦不同项；穿梭框初始、勾选 mixed、全选、移空左/右栏、移动后、保存后；级联选择关闭、打开 1 列、2 列分支、3 列已应用；数字步进输入初始、值 1 禁用、值 10 禁用、空值/超范围状态等）均无横向溢出、可见元素右缘 ≤ 视口 +1px；可见文字全部 **≥14px**（无眉标/副标题/说明小字）；所有可见 `button`、`input`、`[role=option]`、`[role=menuitem]`、`[role=checkbox]` 渲染盒 ≥44×44px 且相邻命中盒不重叠；穿梭框选项与级联选择三列选项文字完整单行显示（`scrollWidth <= clientWidth`，320 下穿梭框两栏各约 93px、级联选择三列各约 83px）；0 console error / pageerror / http(s) 请求；reduced-motion 下 computed `animation`/`transition` 均为 none / 0s 且 `getAnimations()` 为空。
+- **行为实测覆盖**：**右键菜单**——真实右键 / Shift+F10 / ContextMenu 键打开、焦点落 `#cm-open` 且唯一 `tabindex=0`、来源行 `aria-expanded` 切换、菜单位置等于指针/锚点并在视口 8px 内 clamp（320 下靠右内收）、卡片空白右键不打开、`↑/↓` 跳过 `#cm-archive` 回绕、Home/End、Enter/Space 执行、点击禁用项无变化不夺焦、Esc 回来源行不写 status、Tab 从第 2 行→第 3 行 / 第 5 行→`#cm-upload`、Shift+Tab→前一行、外部 `pointerdown`（`#cm-upload`/h1/空白/行）关闭不写 status 且不强拉焦点、三个动作精确 `已打开：…。`/`已复制链接：…。`/`已删除：…。` 与删除后焦点去向（下一行 / 前一行 / 删光后 h1）、删除后可再次打开、160ms 单次 `cm-enter` opacity 动画与 animationend 清理、重开可重播、静置 650ms 无残留定时器/rAF。**穿梭框**——初始 4/2 项计数与唯一 roving tabindex；单击就地更新 `aria-selected`（DOM 节点不重建）并精确 `已勾选：X。`/`已取消勾选：X。`；Space/Enter `preventDefault` 切换不滚动；↑/↓ 回绕、Home/End 仅同栏移焦不切换不播报；全选按钮 false/mixed↔true 与四条精确文案（空栏 `aria-disabled="true"` 无效）；`#tr-add`/`#tr-remove` 禁用态真实坐标点击无动作、启用时按全局顺序移动并清空源勾选、保留目标侧勾选、计数/空态/全选/按钮/roving 同步、焦点留按钮、精确 `已加入：A、B。`/`已移回：A。`；`dblclick` 单双击穿梭（移一项、焦点到新元素且为新 roving、源栏 roving 重算）；空栏显示 `暂无待选项`/`暂无已选项`、`ul` 带 `aria-busy="true"`、全选 disabled+false、非空栏移除 `aria-busy`；保存按钮两种精确文案；完整 Tab/Shift+Tab 顺序与移动后顺序；静置 650ms 无残留。**级联选择**——初始占位与 aria；打开焦点（空→`#cs-opt-zj`，已提交→叶子）、1/2/3 列渲染与每列 `aria-selected`、全弹层唯一 `tabindex=0`；↑/↓ 回绕、Home/End 同列移焦；← 逐级回父列（第 0 列无动作）；→/Enter/Space/点击一致激活分支（已选且更深层有选中→保持 draft 聚焦下一层已选项；否则截断选中分支并聚焦新下一列第一项，不提交不播报）；叶子立即提交（`#cs-value` 三级文案 ` / ` 连接、去占位类、关闭、焦点回 trigger、精确 `已选择：…。`）；完整路径下点别省会截断草稿但不改已提交值；Esc/再点 trigger/外部 pointerdown（焦点自然到 `#cs-next`）/Tab（焦点到 `#cs-next`）/Shift+Tab（回 trigger）均关闭不提交不写 status；重开回显最近一次 applied；160ms `cs-enter` 单次动画与 animationend 清理、重开重播；静置 650ms 无残留。**数字步进输入**——初始 3 / aria-valuenow=3；点击按钮 ±1 并 `数量已调整为 {n}。`；值 1/10 时对应按钮 `aria-disabled="true"`（真实坐标点击无动作不播报）否则移除；↑/↓/Home/End 以已提交值为基准、实际变化才播报、边界规范输入框；`input` 事件剥离非数字、不播报不改 `aria-valuenow`；Enter 与 blur 提交：空串 `数量不能为空，已恢复为 {value}。`、越界 `数量超出范围，已调整为 {clamped}。`（钳制值等于旧值也播报）、范围内变化 `数量已调整为 {n}。`、范围内相同仅规范化（`03`→`3`）不播报；`isComposing`/229 Enter 不拦截；blur→click 两段播报（输入 7 后点增加 → 先 7 再 8）；禁用按钮 mousedown 阻止 blur 提交；Tab 顺序 减少→输入框→增加；静置 650ms 无残留。
+- **axe-core 4.14.1**（tags `wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa`）：四个组件各 **6 次扫描**（390 浅/深 × 各自 3 个状态：右键菜单关闭/打开默认/打开中间态；穿梭框初始/状态A 勾选 mixed/状态B；级联选择关闭/打开 1 列/三列已展开；数字步进输入初始/值 1 禁用/值 10+超范围状态），共 **24 次扫描全部 0 violations、0 incomplete**。实现者另做多状态扫描（右键菜单 14 次、穿梭框 21 次含空栏、级联选择 8 次、数字步进输入 6 次）同样全部 0 违规 0 incomplete。
+- **接入与检索**：manifest 1.7.0 / 206 / `builtAt` 更新；四个新记录字段、group 与 tags 精确，追加位置正确（inputs 末尾 number-input；pickers 末尾先 transfer 后 cascader；overlays 末尾 context-menu）；剔除 4 条后与 HEAD 旧 202 条逐条深相等且顺序不变；分类计数 inputs 16 / pickers 18 / overlays 17，其余不变，11 分类目录 HTML 恰 206；旧 202 个组件 HTML `git diff HEAD -- kit/` 零修改。`package.json` 1.7.0 与描述 206/152、`locale` zh/en、两份 NOTICE（19 个 v1.2–v1.7 原创）及五份文档同步；`index.js` mock 上下文里工具描述 / 常驻提示 / 技能 description 与 content 均含 206 与 152 且无旧计数，`find` 中英文关键词与 slug 命中四个新组件、`list` 分类条数正确、`get` 返回与磁盘源码一致、路由返回 200 且字节一致并拦截路径穿越。`kit/index.html` 11 组「角标 = `li` 数 = manifest 分类数」且组内 href 顺序与 manifest 完全一致，4 个新条目 `data-tags` 含全部 tags 与 slug，浏览器检索 / Escape / 清空恢复 206；`kit/panel.html` DATA 206、初始 `206 / 206`，检索并点击四个新组件后经 `page.frames()` 验证 iframe 真实加载且 `<title>` 精确；0 console/page 错误 0 外链请求。
+- **发布包**：`dist/atomic-kit-all-1.7.0.zip` 在填入最终验证数字后重新生成并删除 1.6.0 旧包；解包核对包内 `plugin/` 关键文件与仓库逐字节一致、版本元数据 1.7.0 / 206、不含 `scripts/`、`node_modules`、`.git` 或旧 zip。随后 `node qa.mjs --only=integration --strict-placeholders` 终验 **516 / 516** 通过（占位清零、dist 仅 1.7.0 包、包内 16 个关键文件哈希一致）。
+- **限制**：仅无头 Edge（Chromium）+ 合成键盘/鼠标输入；未做真实读屏器（NVDA/VoiceOver）朗读、实体触屏设备与非 Chromium 浏览器测试（组件交互基于原生 button/input 与 pointer/contextmenu/click/keydown/dblclick，无 touch 专用事件流，风险低）；axe 只按 WCAG A/AA 标签，不含 best-practice；既有 202 个组件沿用此前深度审查，本轮只对全库做五模式加载回归。
+
+## 1.6.0 变更（历史）
 
 ### 新增组件（201 → 202）
 
@@ -15,7 +45,7 @@
 - `kit/panel.html` DATA 同步 202 条与分组计数；`kit/index.html` 标题/h1 改 202，`pickers` 组新增条目并把角标改为 16（11 组保持每组 `li` 数 = 角标 = manifest 分类数且顺序一致），新条目 `data-tags` 含全部 tags 与 slug `color-picker`；`index.js`、`package.json`、`locale/*.json` 同步 **202 / 148 / 1.6.0**。
 - `README.md`、`docs/DETAIL.md`、`kit/README.md`、`kit/如何分享.md`、`RELEASE.md` 与两份 `NOTICE-ORIGINALS.md`（v1.2.0–v1.6.0 原创实现 15 个）同步更新；新增 `docs/v1.6.0-spec.md` 契约文档；`dist/atomic-kit-all-1.6.0.zip` 生成并删除 1.5.0 旧包。1.5.0 及更早记录保留在下方作为历史。
 
-## 1.6.0 验证记录（2027-01-01）
+## 1.6.0 验证记录（历史，2027-01-01）
 
 环境：Windows、无头 Edge（headless）、`playwright-core 1.66.1`、`axe-core 4.14.1`；独立 QA 与 lead 集成测试脚本在临时 QA 目录运行（未放进仓库与发布包），验收后清理。最终全量 `node qa.mjs --smoke` 为 **fresh 完整实跑（非 resume 续跑）** 输出；四个组件文件以外的原有 201 个 HTML 未改，测试前后冻结文件哈希无漂移。首轮 QA 曾报 15 条红灯：其中 5 条经核实是测试自身口径问题（alpha 滑块 input 按契约也会重算 draftHex、取消后重开应保留取消播报、展开态 trigger 背景按 date-picker 惯例覆盖为 `--surface` 等），3 条对应文档/zip 尚未完成发布的中间态（已补齐），另有 2 条同类重复断言一并修正口径；**最终实现缺陷为 0**。文档验证数字填入后重新打包，并再次跑严格无占位 integration 终验。
 
@@ -248,7 +278,7 @@
 
 公开仓库本身是 DSH 可安装的插件根：`index.js`、`client.js`、`cordis.patch.yml`、`icon.svg`、`package.json`、`kit/`、`locale/`、`docs/`、`LICENSE`、`NOTICE-ORIGINALS.md`、`README.md`、`RELEASE.md`（维护者另有 `scripts/`）。在 DSH 里通过插件索引安装，或用「添加插件 → 选本地目录」指向仓库根目录。
 
-`dist/atomic-kit-all-1.4.0.zip` 是给人工下载的离线合集（不进入 Git，随 GitHub Releases 提供），解压后的结构：
+`dist/atomic-kit-all-1.7.0.zip` 是给人工下载的离线合集（不进入 Git，随 GitHub Releases 提供），解压后的结构：
 
 | 目录 | 面向 | 用法 |
 |---|---|---|
@@ -265,14 +295,14 @@
 npm run build:release      # node scripts/build-release.mjs
 ```
 
-Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.6.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
+Node 22+，仅用内置模块，无第三方依赖。产物 `dist/atomic-kit-all-<version>.zip`（当前 1.7.0）。条目确定性排序、POSIX `/` 路径、UTF-8 文件名；默认以 `package.json` 的修改时间作为 zip 时间戳（可用 `--mtime <ISO 时间>` 覆盖）。脚本会先校验版本元数据、许可文件与公开文本，再输出大小、条目数与 SHA-256，并清理 `dist/` 里的旧版本包。
 
-## 组件（202）
+## 组件（206）
 
-`controls/` 18 · `sliders/` 10 · `inputs/` 15 · `pickers/` 16 · `nav/` 5 · `overlays/` 16 · `feedback/` 14 · `gestures/` 13 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
+`controls/` 18 · `sliders/` 10 · `inputs/` 16 · `pickers/` 18 · `nav/` 5 · `overlays/` 17 · `feedback/` 14 · `gestures/` 13 · `motion/` 29 · `mechanisms/` 12 · `originals/` 54
 
 各分类的组件举例与完整说明见根目录 [`README.md`](README.md)、机器可读清单 `kit/manifest.json` 与可视化索引 `kit/index.html`。更早的 136 个组件时的排查与视觉巡检记录见 `kit/README.md`（历史段落，不代表当前版本）。
 
 ## 许可
 
-整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。148 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，15 个是 v1.2.0–v1.6.0 新增的原创实现（命令面板、模态对话框、六位验证码、可撤销提示条、列表滑出操作、日期范围选择、滚动高亮导航、时间选择、下拉选择、侧边抽屉、单日期选择、多选下拉、搜索补全、气泡浮层、颜色选择器）；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。
+整体 MIT（Copyright (c) 2026 KongQ-i，见 `LICENSE`）。152 个原创/干净室重写里，133 个是 DawnUI 行为描述的干净室重写，19 个是 v1.2.0–v1.7.0 新增的原创实现（命令面板、模态对话框、六位验证码、可撤销提示条、列表滑出操作、日期范围选择、滚动高亮导航、时间选择、下拉选择、侧边抽屉、单日期选择、多选下拉、搜索补全、气泡浮层、颜色选择器、右键菜单、穿梭框、级联选择、数字步进输入）；54 个 `originals/` 是 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT，© 2026 guanmo-ai）原版拆分件，文件头保留来源注释，`NOTICE-ORIGINALS.md` 收录上游许可全文。

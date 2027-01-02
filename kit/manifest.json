@@ -1,8 +1,8 @@
 {
   "name": "atomic-kit",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "license": "MIT",
-  "builtAt": "2027-01-01T13:47:16.253Z",
+  "builtAt": "2027-01-02T06:25:16.183Z",
   "components": [
     {
       "path": "controls/guarded-switch.html",
@@ -606,6 +606,31 @@
       ]
     },
     {
+      "path": "inputs/number-input.html",
+      "slug": "number-input",
+      "set": "inputs",
+      "category": "inputs",
+      "group": "输入与编辑 · Inputs & Editing",
+      "name": {
+        "zh": "数字步进输入",
+        "en": "Number Input"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "数字输入",
+        "数字步进",
+        "步进输入",
+        "数量输入",
+        "计数器",
+        "number input",
+        "numberinput",
+        "numeric",
+        "spinbutton",
+        "stepper"
+      ]
+    },
+    {
       "path": "pickers/date-range-picker.html",
       "slug": "date-range-picker",
       "set": "pickers",
@@ -852,6 +877,52 @@
         "color picker",
         "swatch",
         "color"
+      ]
+    },
+    {
+      "path": "pickers/transfer.html",
+      "slug": "transfer",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "穿梭框",
+        "en": "Transfer"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "穿梭框",
+        "权限分配",
+        "双向列表",
+        "转移列表",
+        "transfer",
+        "dual listbox",
+        "shuttle",
+        "list transfer"
+      ]
+    },
+    {
+      "path": "pickers/cascader.html",
+      "slug": "cascader",
+      "set": "pickers",
+      "category": "pickers",
+      "group": "选择与排序 · Pickers & Sorting",
+      "name": {
+        "zh": "级联选择",
+        "en": "Cascader"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "级联选择",
+        "级联菜单",
+        "省市选择",
+        "地区选择",
+        "多级选择",
+        "cascader",
+        "cascade select",
+        "region picker"
       ]
     },
     {
@@ -1174,6 +1245,29 @@
         "pop over",
         "非模态浮层",
         "anchored popover"
+      ]
+    },
+    {
+      "path": "overlays/context-menu.html",
+      "slug": "context-menu",
+      "set": "overlays",
+      "category": "overlays",
+      "group": "菜单与浮层 · Menus & Overlays",
+      "name": {
+        "zh": "右键菜单",
+        "en": "Context Menu"
+      },
+      "license": "MIT",
+      "source": "original implementation",
+      "tags": [
+        "右键菜单",
+        "上下文菜单",
+        "右击菜单",
+        "快捷菜单",
+        "context menu",
+        "contextmenu",
+        "right click menu",
+        "menu"
       ]
     },
     {
